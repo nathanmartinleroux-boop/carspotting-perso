@@ -2,13 +2,15 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://cdn.jsdelivr.net https://vision.googleapis.com; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://cdn.jsdelivr.net https://vision.googleapis.com; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self';">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#080b10">
+<meta name="referrer" content="no-referrer">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>SpotGarage</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style-additions.css">
 </head>
 <body>
 <header>
@@ -24,31 +26,24 @@
   </nav>
 </header>
 <main>
-  <!-- AJOUT -->
   <section id="ajout" class="panel active">
     <div class="section-head"><h2>Nouveau spotting</h2><p>Prends une photo ou importe une ancienne — la reconnaissance tourne automatiquement.</p></div>
     <div class="photo-boxes">
-      <label class="photo-box">
-        <input type="file" accept="image/*" capture="environment" id="input-cam" hidden>
-        <span>📸<br>Appareil photo</span>
-      </label>
-      <label class="photo-box">
-        <input type="file" accept="image/*" id="input-gal" hidden>
-        <span>🖼️<br>Galerie<br><small>(photos passées)</small></span>
-      </label>
+      <label class="photo-box"><input type="file" accept="image/*" capture="environment" id="input-cam" hidden><span>📸<br>Appareil photo</span></label>
+      <label class="photo-box"><input type="file" accept="image/*" id="input-gal" hidden><span>🖼️<br>Galerie<br><small>(photos passées)</small></span></label>
     </div>
     <div id="preview-zone" class="hidden"><img id="preview" alt="Aperçu"></div>
     <div id="ai-status" class="ai-result hidden"></div>
     <div id="ai-result" class="ai-result hidden">
       <div id="ai-text"></div>
-      <div id="ai-sugg" class="sugg-list"></div>
+      <div class="sugg-list" id="ai-sugg"></div>
       <button id="ai-apply" class="mini-btn">Appliquer le meilleur</button>
       <button id="ai-dismiss" class="mini-btn ghost">Modifier moi-même</button>
     </div>
-    <form id="form" class="glass">
-      <div class="field"><label>Marque</label><input type="text" id="marque" placeholder="Porsche" list="marques-list" required autocomplete="off" maxlength="40"></div>
+    <form id="form" class="glass" autocomplete="off">
+      <div class="field"><label>Marque</label><input type="text" id="marque" placeholder="Porsche" list="marques-list" required maxlength="40"></div>
       <datalist id="marques-list"></datalist>
-      <div class="field"><label>Modèle</label><input type="text" id="modele" placeholder="911 GT3 RS" list="modeles-list" required autocomplete="off" maxlength="60"></div>
+      <div class="field"><label>Modèle</label><input type="text" id="modele" placeholder="911 GT3 RS" list="modeles-list" required maxlength="60"></div>
       <datalist id="modeles-list"></datalist>
       <div class="field"><label>Immatriculation <small>(optionnel)</small></label><input type="text" id="immat" placeholder="AA-123-BB" maxlength="20"></div>
       <div class="row2">
@@ -68,7 +63,6 @@
       <button type="submit" id="btn-save">💾 Enregistrer le spotting</button>
     </form>
   </section>
-  <!-- COLLECTION -->
   <section id="liste" class="panel">
     <div class="section-head"><h2>Ma collection <span class="pill" id="count">0</span></h2></div>
     <input type="search" id="search" placeholder="🔎 Marque, modèle, lieu, plaque…">
@@ -78,10 +72,10 @@
       <div class="field"><label>Année du modèle</label><select id="f-annee"><option value="">Toutes</option></select></div>
       <div class="field"><label>Prix</label><select id="f-prix">
         <option value="">Tous</option>
-        <option value="0-50000">< 50 k€</option>
+        <option value="0-50000">&lt; 50 k€</option>
         <option value="50000-200000">50 – 200 k€</option>
         <option value="200000-1000000">200 k€ – 1 M€</option>
-        <option value="1000000-999999999">> 1 M€</option>
+        <option value="1000000-999999999">&gt; 1 M€</option>
       </select></div>
       <div class="field wide"><label>Trier par</label><select id="f-sort">
         <option value="date-desc">Plus récents</option>
@@ -95,10 +89,9 @@
     <div id="grid"></div>
     <p id="empty" class="empty">Aucune voiture trouvée. Va spotter ! 😄</p>
   </section>
-  <!-- STATS -->
   <section id="stats" class="panel">
     <div class="section-head"><h2>Tableau de bord</h2><p>Toute ton activité de spotting, en chiffres.</p></div>
-    <div class="filters glass" id="stats-filters">
+    <div class="filters glass">
       <div class="field"><label>Période</label><select id="st-periode">
         <option value="all">Tout l'historique</option>
         <option value="30">30 derniers jours</option>
@@ -126,27 +119,21 @@
     <div class="chart-card glass"><h3>Cumul par marque</h3><canvas id="chart-marques" height="220"></canvas></div>
   </section>
 </main>
-<!-- FICHE DÉTAILLE -->
-<div id="detail" class="modal hidden">
-  <div class="modal-content"><button id="detail-close" class="close">✕</button><div id="detail-body"></div></div>
-</div>
-<div id="lightbox" class="modal hidden">
-  <img id="lightbox-img" alt=""><button id="lightbox-close" class="close">✕</button>
-</div>
-<!-- RÉGLAGES -->
+<div id="detail" class="modal hidden"><div class="modal-content"><button id="detail-close" class="close">✕</button><div id="detail-body"></div></div></div>
+<div id="lightbox" class="modal hidden"><img id="lightbox-img" alt=""><button id="lightbox-close" class="close">✕</button></div>
 <div id="settings" class="modal hidden">
   <div class="modal-content"><button id="settings-close" class="close">✕</button>
     <h2>Réglages</h2>
     <h3>Reconnaissance Google Vision</h3>
     <p class="help">Colle une clé API Google Cloud Vision (gratuite jusqu'à 1 000 analyses/mois). Elle reste stockée uniquement sur ton téléphone, jamais dans l'appli ni en ligne.</p>
-    <input type="password" id="gv-key" placeholder="Clé API Google (AIza…)" autocomplete="off">
+    <input type="password" id="gv-key" placeholder="Clé API Google (AIza…)">
     <button id="gv-save" class="mini-btn">💾 Enregistrer la clé</button>
     <button id="gv-clear" class="mini-btn ghost">Supprimer la clé</button>
     <p id="gv-state" class="help"></p>
     <h3>Installer l'appli</h3>
-    <p class="help">Menu Chrome (⋮) → « Ajouter à l'écran d'accueil » : c'est une vraie appli, utilisable hors ligne.</p>
+    <p class="help">Sur la version en ligne : menu Chrome (⋮) → « Ajouter à l'écran d'accueil ». L'appli fonctionne ensuite hors ligne.</p>
     <button id="btn-download" class="primary">⬇️ Télécharger l'appli (fichier .html)</button>
-    <p class="help">Fichier à ouvrir avec Chrome sur ton téléphone. Tes spots restent sur l'appareil.</p>
+    <p class="help">Fichier autonome à ouvrir avec Chrome. La reconnaissance Google et les graphiques demandent une connexion au premier usage.</p>
   </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
