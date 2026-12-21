@@ -1,0 +1,13 @@
+/* Ajouts SpotGarage */
+.brand{justify-content:space-between}
+.icon-btn{background:var(--card);border:1px solid var(--border);color:var(--txt);width:36px;height:36px;border-radius:99px;font-size:1.05rem;flex:none}
+.sugg-list{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chip{background:#12283f;border:1px solid #1f6feb;color:#eaf1f8;border-radius:99px;padding:7px 12px;font-size:.82rem;font-weight:700}
+.chip.both{border-color:var(--accent2);background:#0e2a1c}
+.chip small{color:var(--muted);font-weight:600;margin-left:4px}
+.src-line{font-size:.74rem;color:var(--muted);margin-top:6px}
+.src-line b.on{color:var(--accent2)}
+.help{color:var(--muted);font-size:.78rem;line-height:1.5;margin:8px 0 10px}
+#settings input{margin-bottom:8px}
+#settings .primary{margin-top:14px}
+.d-tap{cursor:zoom-in}

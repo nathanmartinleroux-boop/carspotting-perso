@@ -2,17 +2,20 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://cdn.jsdelivr.net https://vision.googleapis.com; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#080b10">
 <link rel="manifest" href="manifest.json">
-<title>CarSpot Perso</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>SpotGarage</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
   <div class="brand">
     <div class="logo">🚗</div>
-    <div><h1>CarSpot <em>Perso</em></h1><small id="header-sub">Ton garage personnel</small></div>
+    <div><h1>Spot<em>Garage</em></h1><small>Ton garage personnel, tes statistiques</small></div>
+    <button id="btn-settings" class="icon-btn" aria-label="Réglages">⚙️</button>
   </div>
   <nav>
     <button class="tab active" data-tab="ajout">➕<span>Spotter</span></button>
@@ -23,7 +26,7 @@
 <main>
   <!-- AJOUT -->
   <section id="ajout" class="panel active">
-    <div class="section-head"><h2>Nouveau spotting</h2><p>Prends une photo ou importe une ancienne — l'IA t'aide.</p></div>
+    <div class="section-head"><h2>Nouveau spotting</h2><p>Prends une photo ou importe une ancienne — la reconnaissance tourne automatiquement.</p></div>
     <div class="photo-boxes">
       <label class="photo-box">
         <input type="file" accept="image/*" capture="environment" id="input-cam" hidden>
@@ -37,16 +40,17 @@
     <div id="preview-zone" class="hidden"><img id="preview" alt="Aperçu"></div>
     <div id="ai-status" class="ai-result hidden"></div>
     <div id="ai-result" class="ai-result hidden">
-      🤖 <span id="ai-text"></span>
-      <button id="ai-apply" class="mini-btn">Appliquer</button>
+      <div id="ai-text"></div>
+      <div id="ai-sugg" class="sugg-list"></div>
+      <button id="ai-apply" class="mini-btn">Appliquer le meilleur</button>
       <button id="ai-dismiss" class="mini-btn ghost">Modifier moi-même</button>
     </div>
     <form id="form" class="glass">
-      <div class="field"><label>Marque</label><input type="text" id="marque" placeholder="Porsche" list="marques-list" required></div>
+      <div class="field"><label>Marque</label><input type="text" id="marque" placeholder="Porsche" list="marques-list" required autocomplete="off" maxlength="40"></div>
       <datalist id="marques-list"></datalist>
-      <div class="field"><label>Modèle</label><input type="text" id="modele" placeholder="911 GT3 RS" list="modeles-list" required></div>
+      <div class="field"><label>Modèle</label><input type="text" id="modele" placeholder="911 GT3 RS" list="modeles-list" required autocomplete="off" maxlength="60"></div>
       <datalist id="modeles-list"></datalist>
-      <div class="field"><label>Immatriculation <small>(optionnel)</small></label><input type="text" id="immat" placeholder="AA-123-BB"></div>
+      <div class="field"><label>Immatriculation <small>(optionnel)</small></label><input type="text" id="immat" placeholder="AA-123-BB" maxlength="20"></div>
       <div class="row2">
         <div class="field"><label>Catégorie</label>
           <select id="categorie">
@@ -59,8 +63,8 @@
         </div>
         <div class="field"><label>Date</label><input type="date" id="date" required></div>
       </div>
-      <div class="field"><label>Lieu</label><input type="text" id="lieu" placeholder="Paris, Monaco…"></div>
-      <div class="field"><label>Notes</label><textarea id="notes" placeholder="Couleur, contexte, rencontre…"></textarea></div>
+      <div class="field"><label>Lieu</label><input type="text" id="lieu" placeholder="Paris, Monaco…" maxlength="80"></div>
+      <div class="field"><label>Notes</label><textarea id="notes" placeholder="Couleur, contexte, rencontre…" maxlength="2000"></textarea></div>
       <button type="submit" id="btn-save">💾 Enregistrer le spotting</button>
     </form>
   </section>
@@ -128,6 +132,22 @@
 </div>
 <div id="lightbox" class="modal hidden">
   <img id="lightbox-img" alt=""><button id="lightbox-close" class="close">✕</button>
+</div>
+<!-- RÉGLAGES -->
+<div id="settings" class="modal hidden">
+  <div class="modal-content"><button id="settings-close" class="close">✕</button>
+    <h2>Réglages</h2>
+    <h3>Reconnaissance Google Vision</h3>
+    <p class="help">Colle une clé API Google Cloud Vision (gratuite jusqu'à 1 000 analyses/mois). Elle reste stockée uniquement sur ton téléphone, jamais dans l'appli ni en ligne.</p>
+    <input type="password" id="gv-key" placeholder="Clé API Google (AIza…)" autocomplete="off">
+    <button id="gv-save" class="mini-btn">💾 Enregistrer la clé</button>
+    <button id="gv-clear" class="mini-btn ghost">Supprimer la clé</button>
+    <p id="gv-state" class="help"></p>
+    <h3>Installer l'appli</h3>
+    <p class="help">Menu Chrome (⋮) → « Ajouter à l'écran d'accueil » : c'est une vraie appli, utilisable hors ligne.</p>
+    <button id="btn-download" class="primary">⬇️ Télécharger l'appli (fichier .html)</button>
+    <p class="help">Fichier à ouvrir avec Chrome sur ton téléphone. Tes spots restent sur l'appareil.</p>
+  </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
