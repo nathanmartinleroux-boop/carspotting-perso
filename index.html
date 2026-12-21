@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0d0d10">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Mon Carspotting</title>
+<style>
+:root{--bg:#0d0d10;--card:#17171c;--accent:#ff2d55;--txt:#f2f2f5;--muted:#8b8b95;--ok:#30d158}
+*{margin:0;padding:0;box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif}
+body{background:var(--bg);color:var(--txt);min-height:100vh;padding-bottom:90px}
+header{padding:20px 16px 8px;display:flex;align-items:center;justify-content:space-between}
+h1{font-size:22px;font-weight:800}
+h1 span{color:var(--accent)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:12px 16px}
+.stat{background:var(--card);border-radius:14px;padding:12px;text-align:center}
+.stat b{display:block;font-size:22px}
+.stat small{color:var(--muted);font-size:11px}
+#list{padding:8px 16px;display:flex;flex-direction:column;gap:10px}
+.card{background:var(--card);border-radius:16px;overflow:hidden;display:flex}
+.card img{width:110px;height:110px;object-fit:cover;background:#222}
+.card .info{flex:1;padding:10px 12px;display:flex;flex-direction:column;justify-content:center}
+.card .brand{color:var(--accent);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px}
+.card .model{font-weight:700;font-size:15px}
+.card .meta{color:var(--muted);font-size:11px;margin-top:4px}
+.card button{align-self:center;margin-right:10px;background:none;border:none;color:var(--muted);font-size:18px;padding:8px;cursor:pointer}
+.empty{text-align:center;color:var(--muted);padding:60px 20px;font-size:14px}
+#fab{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--accent);color:#fff;border:none;border-radius:999px;padding:16px 34px;font-size:16px;font-weight:700;box-shadow:0 8px 24px rgba(255,45,85,.4);cursor:pointer}
+#sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;z-index:10}
+#sheet.open{display:flex}
+.sheet-in{background:#1c1c22;width:100%;border-radius:24px 24px 0 0;padding:20px 20px 40px;display:flex;flex-direction:column;gap:12px}
+input,select{background:#26262e;border:none;border-radius:12px;padding:14px;color:var(--txt);font-size:15px;width:100%}
+#photoBtn{background:#26262e;border:1px dashed #444;border-radius:12px;padding:14px;color:var(--muted);cursor:pointer;font-size:14px}
+#preview{max-height:140px;border-radius:12px;align-self:center;display:none}
+.btn{background:var(--accent);border:none;border-radius:12px;padding:14px;color:#fff;font-size:16px;font-weight:700;cursor:pointer}
+.row{display:flex;gap:10px}
+#searchBar{margin:8px 16px}
+select option{background:#1c1c22}
+</style>
+</head>
+<body>
+<header><h1>Mon <span>Carspotting</span></h1><small id="count" style="color:var(--muted)"></small></header>
+<div class="stats">
+  <div class="stat"><b id="sTotal">0</b><small>Voitures</small></div>
+  <div class="stat"><b id="sBrands">0</b><small>Marques</small></div>
+  <div class="stat"><b id="sRare">0</b><small>Rares 🔥</small></div>
+</div>
+<div id="searchBar"><input id="search" placeholder="🔍 Rechercher…" oninput="render()"></div>
+<div id="list"></div>
+<button id="fab" onclick="openSheet()">+ Voiture</button>
+
+<div id="sheet" onclick="if(event.target===this)closeSheet()">
+<div class="sheet-in">
+  <h2 style="margin-bottom:4px">Nouvelle spot 🚗</h2>
+  <input type="file" accept="image/*" capture="environment" id="photoInput" hidden onchange="loadPhoto(this)">
+  <button id="photoBtn" onclick="document.getElementById('photoInput').click()">📷 Prendre / choisir une photo</button>
+  <img id="preview" alt="">
+  <select id="brand">
+    <option value="">Marque…</option>
+  </select>
+  <input id="model" placeholder="Modèle (ex. Porsche 911 GT3)">
+  <div class="row">
+    <input id="place" placeholder="Lieu (optionnel)">
+    <select id="rarity"><option value="">Commune</option><option value="rare">Rare</option><option value="dream">Dream car 🔥</option></select>
+  </div>
+  <button class="btn" onclick="saveSpot()">Enregistrer</button>
+</div>
+</div>
+
+<script>
+const BRANDS=["Abarth","Alfa Romeo","Aston Martin","Audi","Bentley","BMW","Bugatti","Cadillac","Chevrolet","Citroën","Corvette","Dacia","DS","Ferrari","Fiat","Ford","Honda","Hyundai","Jaguar","Jeep","Koenigsegg","Lamborghini","Land Rover","Lexus","Lotus","Maserati","Mazda","McLaren","Mercedes","Mini","Mitsubishi","Nissan","Pagani","Peugeot","Polestar","Porsche","Renault
