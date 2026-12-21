@@ -2,8 +2,9 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#080b10">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://cdn.jsdelivr.net https://vision.googleapis.com https://nominatim.openstreetmap.org; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self';">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
 <meta name="referrer" content="no-referrer">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -15,80 +16,131 @@
 <header>
   <div class="brand">
     <div class="logo">SG</div>
-    <div><strong>SpotGarage</strong><small>Votre garage, partout</small></div>
+    <div><h1>Spot<em>Garage</em></h1><small>Tes spots, tes stats, ton garage</small></div>
+    <button id="btn-settings" class="icon-btn" aria-label="Réglages">⚙</button>
   </div>
   <nav>
-    <button type="button" data-tab="ajout">Ajouter</button>
-    <button type="button" data-tab="liste">Collection</button>
-    <button type="button" data-tab="stats">Statistiques</button>
-    <button type="button" data-tab="enc">Encyclopédie</button>
+    <button class="tab active" data-tab="ajout"><span class="ti">＋</span><span>Spotter</span></button>
+    <button class="tab" data-tab="liste"><span class="ti">▦</span><span>Collection</span></button>
+    <button class="tab" data-tab="stats"><span class="ti">▥</span><span>Stats</span></button>
+    <button class="tab" data-tab="enc"><span class="ti">▤</span><span>Encyclopédie</span></button>
   </nav>
-  <button type="button" id="settings-btn" aria-label="Réglages">⚙</button>
 </header>
 <main>
   <section id="ajout" class="panel active">
-    <h1>Une rencontre à immortaliser</h1>
-    <p>Photographiez, identifiez, gardez en mémoire les automobiles qui vous croisent.</p>
+    <div class="section-head"><h2>Nouveau spotting</h2><p>Prends une photo ou importe-en une : date, heure et lieu sont remplis depuis la photo, la reconnaissance se lance seule.</p></div>
     <div class="photo-boxes">
-      <label for="photo">Importer une photo</label><input id="photo" type="file" accept="image/*" hidden>
+      <label class="photo-box"><input type="file" accept="image/*" capture="environment" id="input-cam" hidden><span class="pi">▣</span><b>Appareil photo</b></label>
+      <label class="photo-box"><input type="file" accept="image/*" id="input-gal" hidden><span class="pi">▤</span><b>Galerie</b><small>photos passées</small></label>
     </div>
+    <div id="preview-zone" class="hidden"><img id="preview" alt="Aperçu"><div id="photo-meta" class="photo-meta"></div></div>
     <div id="ai-status" class="recog hidden"></div>
     <div id="ai-result" class="recog hidden">
       <div id="ai-text"></div>
+      <button id="ai-dismiss" class="mini-btn ghost">Fermer</button>
     </div>
     <form id="form" class="glass" autocomplete="off">
       <div class="row2">
-        <label>Marque<select id="marque" required></select></label>
-        <label>Modèle<input id="modele" required></label>
+        <div class="field"><label>Marque</label><input type="text" id="marque" placeholder="Porsche" list="marques-list" required maxlength="40"></div>
+        <div class="field"><label>Modèle / variante</label><input type="text" id="modele" placeholder="911 GT3 RS" list="modeles-list" required maxlength="60"></div>
       </div>
-      <label>Année<input id="annee" type="number" min="1886" max="2035"></label>
+      <datalist id="marques-list"></datalist><datalist id="modeles-list"></datalist>
+      <div id="model-card" class="model-card hidden"></div>
+      <div class="field"><label>Immatriculation <small>(optionnel)</small></label><input type="text" id="immat" placeholder="AA-123-BB" maxlength="20"></div>
       <div class="row2">
-        <label>Pays<input id="pays"></label><label>Lieu<input id="lieu"></label>
+        <div class="field"><label>Date</label><input type="date" id="date" required></div>
+        <div class="field"><label>Heure</label><input type="time" id="heure"></div>
       </div>
-      <button type="submit">Ajouter à ma collection</button>
+      <div class="field"><label>Lieu</label><input type="text" id="lieu" placeholder="Paris, Monaco…" maxlength="80"><small id="lieu-src" class="src-line"></small></div>
+      <div class="field"><label>Notes</label><textarea id="notes" placeholder="Couleur, contexte, rencontre…" maxlength="2000"></textarea></div>
+      <div id="custom-block" class="hidden">
+        <div class="row2">
+          <div class="field"><label>Prix estimé (€) <small>si modèle inconnu</small></label><input type="number" id="prix-perso" min="0" step="1000" placeholder="120000"></div>
+          <div class="field"><label>Type</label><select id="categorie"><option value="Sportive">Sportive</option><option value="Luxe">Luxe</option><option value="Classique">Classique</option><option value="Quotidienne">Quotidienne</option><option value="Rarissime">Rarissime</option></select></div>
+        </div>
+      </div>
+      <div id="rarete-line" class="rarete-line hidden"><span class="rl">Rareté</span><span id="rarete-badge" class="badge"></span><small id="rarete-why"></small></div>
+      <button type="submit" id="btn-save">Enregistrer le spot</button>
     </form>
   </section>
   <section id="liste" class="panel">
-    <h1>Ma collection</h1>
+    <div class="section-head"><h2>Collection <span class="pill" id="count">0</span></h2></div>
+    <input type="search" id="search" placeholder="Marque, modèle, variante, lieu, plaque…">
     <div class="filters glass">
-      <select id="filter-brand"><option value="">Toutes les marques</option></select>
-      <select id="filter-year"><option value="">Toutes les années</option></select>
-      <select id="filter-rarity"><option value="">Toutes les raretés</option></select>
+      <div class="field"><label>Rareté</label><select id="f-cat"><option value="">Toutes</option></select></div>
+      <div class="field"><label>Marque</label><select id="f-marque"><option value="">Toutes</option></select></div>
+      <div class="field"><label>Année du modèle</label><select id="f-annee"><option value="">Toutes</option></select></div>
+      <div class="field"><label>Prix</label><select id="f-prix">
+        <option value="">Tous</option><option value="0-50000">&lt; 50 k€</option><option value="50000-200000">50 – 200 k€</option><option value="200000-1000000">200 k€ – 1 M€</option><option value="1000000-99999999999">&gt; 1 M€</option>
+      </select></div>
+      <div class="field wide"><label>Trier par</label><select id="f-sort">
+        <option value="date-desc">Plus récents</option><option value="date-asc">Plus anciens</option><option value="rarete-desc">Plus rares</option><option value="prix-desc">Prix décroissant</option><option value="prix-asc">Prix croissant</option><option value="puissance-desc">Puissance</option><option value="marque-asc">Marque A→Z</option>
+      </select></div>
     </div>
     <div id="grid"></div>
+    <p id="empty" class="empty">Aucune voiture trouvée. Va spotter !</p>
   </section>
   <section id="stats" class="panel">
-    <h1>Votre activité</h1>
-    <div class="filters glass"><select id="stats-period"></select><select id="stats-brand"></select></div>
-    <div class="stat-cards">
-      <div><strong id="stat-total"></strong><span>Véhicules repérés</span></div>
-      <div><strong id="stat-brands"></strong><span>Marques distinctes</span></div>
-      <div><strong id="stat-countries"></strong><span>Pays représentés</span></div>
-      <div><strong id="stat-rare"></strong><span>Modèles rares</span></div>
+    <div class="section-head"><h2>Tableau de bord</h2><p>Toute ton activité de spotting, en chiffres.</p></div>
+    <div class="filters glass">
+      <div class="field"><label>Période</label><select id="st-periode"><option value="all">Tout l'historique</option><option value="30">30 derniers jours</option><option value="90">3 derniers mois</option><option value="365">12 derniers mois</option></select></div>
+      <div class="field"><label>Marque</label><select id="st-marque"><option value="">Toutes</option></select></div>
+      <div class="field"><label>Rareté</label><select id="st-cat"><option value="">Toutes</option></select></div>
     </div>
-    <div id="stats-charts"></div>
+    <div class="stat-cards">
+      <div class="card"><b id="s-total">0</b><span>Repérées</span></div>
+      <div class="card c-legend"><b id="s-rare">0</b><span>Légendaires & très rares</span></div>
+      <div class="card"><b id="s-month">0</b><span>Ce mois-ci</span></div>
+      <div class="card c-green"><b id="s-valeur">—</b><span>Valeur totale</span></div>
+      <div class="card"><b id="s-top">—</b><span>Lieu favori</span></div>
+      <div class="card"><b id="s-marques-n">0</b><span>Marques vues</span></div>
+      <div class="card"><b id="s-puiss">—</b><span>Puissance max</span></div>
+      <div class="card c-gold"><b id="s-record">—</b><span>Plus chère</span></div>
+    </div>
+    <div class="chart-card glass"><h3>Top marques</h3><div id="s-marques"></div></div>
+    <div class="chart-card glass"><h3>Répartition par rareté</h3><canvas id="chart-cats" height="200"></canvas></div>
+    <div class="chart-card glass"><h3>Activité (12 derniers mois)</h3><canvas id="chart-activite" height="200"></canvas></div>
+    <div class="chart-card glass"><h3>Valeur estimée au fil du temps</h3><canvas id="chart-valeur" height="200"></canvas></div>
+    <div class="chart-card glass"><h3>Top lieux</h3><div id="s-lieux"></div></div>
+    <div class="chart-card glass"><h3>Spots par marque</h3><canvas id="chart-marques" height="220"></canvas></div>
   </section>
   <section id="enc" class="panel">
-    <h1>Encyclopédie automobile</h1>
-    <div class="filters glass"><input id="enc-search" placeholder="Rechercher un modèle…"><select id="enc-brand"><option value="">Toutes les marques</option></select></div>
+    <div class="section-head"><h2>Encyclopédie</h2><p><span id="enc-count">0</span> modèles et variantes, à consulter sans spotter.</p></div>
+    <input type="search" id="enc-search" placeholder="Marque, modèle, moteur, année…">
+    <div class="filters glass">
+      <div class="field"><label>Marque</label><select id="enc-marque"><option value="">Toutes</option></select></div>
+      <div class="field"><label>Type</label><select id="enc-cat"><option value="">Tous</option></select></div>
+      <div class="field wide"><label>Trier par</label><select id="enc-sort"><option value="marque-asc">Marque A→Z</option><option value="annee-asc">Année croissante</option><option value="annee-desc">Année décroissante</option><option value="prix-desc">Prix décroissant</option><option value="prix-asc">Prix croissant</option><option value="puissance-desc">Puissance</option></select></div>
+    </div>
     <div id="enc-grid"></div>
     <p id="enc-empty" class="empty">Aucun modèle.</p>
   </section>
 </main>
+<div id="detail" class="modal hidden"><div class="modal-content"><button id="detail-close" class="close">✕</button><div id="detail-body"></div></div></div>
+<div id="lightbox" class="modal hidden"><img id="lightbox-img" alt=""><button id="lightbox-close" class="close">✕</button></div>
 <div id="settings" class="modal hidden">
-  <div class="modal-card">
+  <div class="modal-content"><button id="settings-close" class="close">✕</button>
     <h2>Réglages</h2>
     <h3>Reconnaissance Google Vision</h3>
-    <label>Clé API<input id="gv-key" type="password" autocomplete="off"></label>
+    <p class="help">C'est le moteur qui identifie la marque et le modèle exact. Colle une clé API Google Cloud Vision (1 000 analyses gratuites par mois). Elle reste stockée uniquement sur ton téléphone, jamais en ligne.</p>
+    <input type="password" id="gv-key" placeholder="Clé API Google (AIza…)">
+    <button id="gv-save" class="mini-btn">Enregistrer la clé</button>
+    <button id="gv-clear" class="mini-btn ghost">Supprimer la clé</button>
     <p id="gv-state" class="help"></p>
     <h3>Installer l'appli</h3>
-    <button type="button" id="install-btn">Installer SpotGarage</button>
+    <p class="help">Sur la version en ligne : menu Chrome (⋮) → « Ajouter à l'écran d'accueil ». L'appli fonctionne ensuite hors ligne.</p>
+    <button id="btn-download" class="primary">Télécharger l'appli (fichier .html)</button>
+    <p class="help">Fichier autonome à ouvrir avec Chrome. La reconnaissance Google et les graphiques demandent une connexion au premier usage.</p>
   </div>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js"></script>
 <script src="cars-data.js"></script>
 <script src="data/brands.js"></script>
 <script src="data/models-2.js"></script>
 <script src="data/models-3.js"></script>
+<script src="data/models-4.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

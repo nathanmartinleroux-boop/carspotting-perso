@@ -1,6 +1,6 @@
 /* SpotGarage - service worker : fonctionne hors ligne après le 1er chargement */
-const CACHE = "spotgarage-v9";
-const CORE = ["./", "./index.html", "./style.css", "./enc.css", "./app.js", "./stats.js", "./cars-data.js", "./data/brands.js", "./data/models-2.js", "./data/models-3.js", "./manifest.json", "./icon.svg"];
+const CACHE = "spotgarage-v10";
+const CORE = ["./", "./index.html", "./style.css", "./enc.css", "./app.js", "./stats.js", "./cars-data.js", "./data/brands.js", "./data/models-2.js", "./data/models-3.js", "./data/models-4.js", "./manifest.json", "./icon.svg"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", (e) => {
