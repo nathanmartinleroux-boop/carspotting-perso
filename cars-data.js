@@ -1,104 +1,86 @@
-const APP_VERSION = "1.0";
-const CARS_DB_VERSION = "2026.12";
-
-/* Base de données de voitures.
-   price_history = prix moyen en € (marché de l'occasion/collection, estimations indicatives).
-   anecdotes / history : textes libres de droits rédigés pour l'appli. */
-const CARS_DB = [
-  {
-    marque: "Porsche", modele: "911 GT3 RS (992)", annee: 2022,
-    pays: "Allemagne", moteur: "4.0 L flat-6 atmosphérique", puissance: 525,
-    catBase: "Sportive", prod: "Production limitée (~1 800/an)",
-    priceHistory: {"2019":219000,"2020":225000,"2021":242000,"2022":260000,"2023":275000,"2024":285000,"2025":292000,"2026":298000},
-    history: "Successeure de la légendaire 911 GT3 RS 991.2, la 992 GT3 RS pousse la logique aérodynamique à l'extrême : elle est devenue la 911 de route la plus performante jamais produite autour du Nürburgring à sa sortie.",
-    anecdotes: ["Son aileron est si efficace qu'il produit plus d'appui que le poids de la voiture elle-même à haute vitesse.","Le flat-6 4.0 de 525 ch provient directement du développement de la 911 GT3 R de course."]
-  },
-  {
-    marque: "Porsche", modele: "911 (993)", annee: 1994,
-    pays: "Allemagne", moteur: "3.6 L flat-6", puissance: 272,
-    catBase: "Classique", prod: "~68 000 exemplaires (toutes versions)",
-    priceHistory: {"2015":60000,"2017":72000,"2019":95000,"2021":130000,"2023":155000,"2024":168000,"2025":175000,"2026":182000},
-    history: "Dernière 911 refroidie par air, la 993 est souvent considérée par les puristes comme la plus belle et la dernière « vraie » 911 classique. Elle clôt 30 ans d'évolution du concept d'origine.",
-    anecdotes: ["Ferry Porsche disait : « La 993 est assez belle pour que je l'emmène en ville, et assez rapide pour que j'y aille en courant. »","C'est la première 911 à recevoir une transmission intégrale sous le nom de Carrera 4."]
-  },
-  {
-    marque: "Ferrari", modele: "488 GTB", annee: 2015,
-    pays: "Italie", moteur: "V8 3.9 L biturbo", puissance: 670,
-    catBase: "Sportive", prod: "Production série (berlinette)",
-    priceHistory: {"2016":245000,"2018":215000,"2020":195000,"2022":225000,"2024":245000,"2025":252000,"2026":255000},
-    history: "Première Ferrari de route dotée d'un V8 biturbo après la F40, la 488 GTB a marqué le retour du turbo chez Maranello pour les berlinettes, remplaçant la 458 Italia atmosphérique.",
-    anecdotes: ["Son nom « 488 » correspond à la cylindrée unitaire : 488 cm³ par cylindre.","Elle a été élue « Voiture de sport de l'année 2016 » par plusieurs magazines spécialisés."]
-  },
-  {
-    marque: "Ferrari", modele: "F40", annee: 1987,
-    pays: "Italie", moteur: "V8 2.9 L biturbo", puissance: 478,
-    catBase: "Rarissime", prod: "1 315 exemplaires",
-    priceHistory: {"2010":350000,"2015":700000,"2018":850000,"2020":1000000,"2022":1800000,"2023":2400000,"2024":2800000,"2025":3000000,"2026":3100000},
-    history: "Dernière voiture validée par Enzo Ferrari lui-même, la F40 a été créée pour célébrer les 40 ans de la marque. C'est la première voiture de série à dépasser officiellement les 320 km/h.",
-    anecdotes: ["Elle n'avait ni moquette, ni poignées de porte : tout était allégé, même la peinture.","Une F40 en état de collection s'est vendue en 2023 pour plus de 2,5 M€ aux enchères."]
-  },
-  {
-    marque: "Lamborghini", modele: "Huracán", annee: 2014,
-    pays: "Italie", moteur: "V10 5.2 L atmosphérique", puissance: 610,
-    catBase: "Sportive", prod: "Production série (~20 000 ex.)",
-    priceHistory: {"2015":205000,"2018":185000,"2020":175000,"2022":200000,"2024":215000,"2025":220000,"2026":224000},
-    history: "Remplaçante de la Gallardo, la Huracán a ouvert une nouvelle ère de fiabilité et de modernité chez Lamborghini, avec plus de 20 000 exemplaires produits : c'est le modèle le plus vendu de la marque.",
-    anecdotes: ["« Huracán » est le nom d'un taureau de combat espagnol de 1874 réputé pour sa fureur.","Sa version GT3 domine les courses de grands tourismes depuis 2015."]
-  },
-  {
-    marque: "McLaren", modele: "720S", annee: 2017,
-    pays: "Royaume-Uni", moteur: "V8 4.0 L biturbo", puissance: 720,
-    catBase: "Sportive", prod: "Production série",
-    priceHistory: {"2018":290000,"2020":230000,"2022":240000,"2024":255000,"2025":260000,"2026":262000},
-    history: "Le Monocage II et sa structure en fibre de carbone font de la 720S l'une des supercars les plus légères et rigides de sa catégorie, directement issue de l'expérience en Formule 1 de Woking.",
-    anecdotes: ["En 2018, un magazine a fait décoller la 720S en drag race contre une Porsche 911 Turbo S : le gouffre était impressionnant.","Ses portières papillon s'ouvrent vers le haut pour faciliter l'accès, un signature McLaren."]
-  },
-  {
-    marque: "Bugatti", modele: "Chiron", annee: 2016,
-    pays: "France", moteur: "W16 8.0 L quadriturbo", puissance: 1500,
-    catBase: "Rarissime", prod: "500 exemplaires (prévu)",
-    priceHistory: {"2017":2500000,"2019":2800000,"2021":3200000,"2023":3600000,"2024":3750000,"2025":3850000,"2026":3900000},
-    history: "Héritière de la Veyron, la Chiron est la première voiture de série à franchir les 1 500 ch. Sa cousine de course, la Chiron Super Sport 300+, a dépassé les 490 km/h en 2019.",
-    anecdotes: ["Elle consomme tellement d'air que son radiateur pourrait pomper une piscine en 20 minutes.","À vitesse maximale, ses pneus Michelin développés sur mesure ne tiennent que 15 minutes avant surchauffe — heureusement, le réservoir se vide plus vite."]
-  },
-  {
-    marque: "Mercedes-Benz", modele: "AMG GT", annee: 2015,
-    pays: "Allemagne", moteur: "V8 4.0 L biturbo", puissance: 510,
-    catBase: "Sportive", prod: "Production série",
-    priceHistory: {"2016":135000,"2019":105000,"2021":98000,"2023":108000,"2025":115000,"2026":117000},
-    history: "Première berlinette 100 % développée par AMG, la GT à moteur avant central et transmission arrière a été pensée pour contrer la Porsche 911 sur son propre terrain.",
-    anecdotes: ["Son moteur « hot inside V » place les turbos au sommet du V pour compacter l'ensemble.","Elle sert de Safety Car officielle de la Formule 1 depuis 2015."]
-  },
-  {
-    marque: "Toyota", modele: "Supra MK4", annee: 1993,
-    pays: "Japon", moteur: "L6 3.0 L biturbo (2JZ-GTE)", puissance: 330,
-    catBase: "Classique", prod: "~19 000 exemplaires (version turbo Europe)",
-    priceHistory: {"2015":25000,"2018":45000,"2020":65000,"2022":90000,"2024":98000,"2025":100000,"2026":102000},
-    history: "La Supra MK4 est devenue une icône mondiale du tuning grâce à son légendaire bloc 2JZ capable d'absorber des préparations de plus de 1 000 ch, et à son rôle dans les films de courses-poursuites cultes.",
-    anecdotes: ["Le 2JZ est si solide qu'il serait à l'origine de records au-delà de 2 000 ch en dragster.","Sa cote a été multipliée par 4 en dix ans, portée par la nostalgie des années 90."]
-  },
-  {
-    marque: "Nissan", modele: "Skyline GT-R R34", annee: 1999,
-    pays: "Japon", moteur: "L6 2.6 L biturbo (RB26DETT)", puissance: 280,
-    catBase: "Rarissime", prod: "~6 400 exemplaires GT-R",
-    priceHistory: {"2015":60000,"2018":100000,"2020":150000,"2022":220000,"2024":260000,"2025":275000,"2026":285000},
-    history: "« Godzilla » est surnommée ainsi après avoir humilié des voitures bien plus puissantes sur circuit. La R34, dernière des GT-R Skyline, est la plus convoitée des collectionneurs.",
-    anecdotes: ["Son écran central affichait la pression de turbo et le couple réparti — unique à l'époque.","Une R34 V-Spec II avec 10 km s'est vendue plus de 500 000 € aux enchères."]
-  },
-  {
-    marque: "Aston Martin", modele: "Vantage", annee: 2018,
-    pays: "Royaume-Uni", moteur: "V8 4.0 L biturbo (Mercedes-AMG)", puissance: 510,
-    catBase: "Luxe", prod: "Production série",
-    priceHistory: {"2019":160000,"2021":130000,"2023":135000,"2025":140000,"2026":142000},
-    history: "Nouvelle ère pour Aston Martin : la Vantage 2018 est le premier modèle d'une gamme entière conçue pour sauver financièrement la marque, avec un châssis en aluminium entièrement nouveau.",
-    anecdotes: ["James Bond l'a conduit dans plusieurs films récents, en version Vantage et DB Superleggera.","Son V8 provient directement de l'usine Mercedes-AMG de Affalterbach."]
-  },
-  {
-    marque: "Tesla", modele: "Model S Plaid", annee: 2021,
-    pays: "États-Unis", moteur: "Tri-moteur électrique", puissance: 1020,
-    catBase: "Sportive", prod: "Production série",
-    priceHistory: {"2022":140000,"2023":125000,"2024":110000,"2025":105000,"2026":102000},
-    history: "Première berline électrique à dépasser les 1 000 ch, la Plaid a battu de nombreux records d'accélération sur circuits connus et réécrit les codes de la performance électrique.",
-    anecdotes: ["0-100 km/h en 2,1 s : plus rapide qu'une Bugatti Veyron jusqu'à 100 km/h.","Son écran horizontal 17 pouces est l'un des plus grands jamais intégrés en série."]
-  }
+const C=(m,n,a,p,e,ch,cat,prod,h,an,ph)=>({marque:m,modele:n,annee:a,pays:p,moteur:e,puissance:ch,catBase:cat,prod,history:h,anecdotes:an,priceHistory:ph});
+const K=(a,b,c,d)=>({"2015":a*1000,"2020":b*1000,"2023":c*1000,"2026":d*1000});
+const CARS_DB=[
+C("Porsche","356 Speedster",1954,"Allemagne","4 cyl. 1.6 L, 60 ch",60,"Classique","4 144 ex.","Version allégée et découverte de la 356, créée pour l'importateur américain Max Hoffman.",["Elle coûtait moins cher qu'une 356 normale à sa sortie."],K(180,250,300,320)),
+C("Porsche","911 2.0 (901)",1964,"Allemagne","6 cyl. à plat 2.0 L, 130 ch",130,"Classique","Série","La 911 originelle, dessinée par Ferdinand Alexander Porsche.",["Peugeot ayant déposé les noms à zéro central, Porsche a dû passer de 901 à 911."],K(80,100,115,120)),
+C("Porsche","914/6",1969,"Allemagne","6 cyl. à plat 2.0 L, 110 ch",110,"Classique","3 351 ex.","Coupé à moteur central conçu avec Volkswagen, motorisé par le flat-6 de la 911T.",["3 300 exemplaires seulement, contre plus de 100 000 914 à 4 cylindres."],K(25,40,55,65)),
+C("Porsche","911 Carrera RS 2.7",1972,"Allemagne","6 cyl. à plat 2.7 L, 210 ch",210,"Rarissime","1 580 ex.","Première 911 RS, créée pour l'homologation en course, avec l'aileron « queue de canard ».",["La version Touring, sans aileron, est aujourd'hui plus rare que la Sport."],K(500,800,1050,1200)),
+C("Porsche","911 Turbo 3.0 (930)",1975,"Allemagne","6 cyl. à plat 3.0 L turbo, 260 ch",260,"Classique","Série","Première 911 Turbo de série, surnommée la « veuve noire » pour son turbo brutal.",["Son aileron surélevé a été créé pour loger les pneus arrière plus larges."],K(80,110,135,150)),
+C("Porsche","911 Carrera 3.2 (964)",1989,"Allemagne","6 cyl. à plat 3.2 L, 250 ch",250,"Classique","Série","La génération 964 garde le dessin d'origine tout en renouvelant 85 % de ses pièces.",["C'est la première 911 à transmission intégrale, la Carrera 4."],K(28,45,55,60)),
+C("Porsche","911 (993)",1994,"Allemagne","6 cyl. à plat 3.6 L, 272 ch",272,"Classique","Série","Dernière 911 refroidie par air, considérée comme la dernière « vraie » 911 classique.",["Ferry Porsche disait qu'elle était assez belle pour la ville et assez rapide pour y aller en courant."],K(60,120,165,182)),
+C("Porsche","911 (993) GT2",1995,"Allemagne","6 cyl. à plat 3.6 L biturbo, 430 ch",430,"Rarissime","57 ex.","Version route du modèle d'homologation GT2, propulsion seulement.",["L'une des 911 les plus chères du marché."],K(600,1000,1100,1200)),
+C("Porsche","959",1986,"Allemagne","6 cyl. à plat 2.9 L biturbo, 450 ch",450,"Rarissime","292 ex.","La supercar high-tech des années 80 : transmission intégrale et turbo séquentiel.",["292 exemplaires seulement ont été produits."],K(800,1200,1400,1500)),
+C("Porsche","911 GT1 Strassenversion",1997,"Allemagne","6 cyl. à plat 3.2 L biturbo, 544 ch",544,"Rarissime","25 ex.","Version routière de la GT1 victorieuse au Mans 1998.",["25 exemplaires seulement, dont 5 avec conduite à droite."],K(2500,3500,4200,4500)),
+C("Porsche","911 (996) Turbo",2000,"Allemagne","6 cyl. à plat 3.6 L biturbo, 420 ch",420,"Sportive","Série","Première Turbo à moteur refroidi par eau, un tournant technique contesté puis réhabilité.",["L'option X50 portait la puissance à 450 ch."],K(30,45,55,60)),
+C("Porsche","Carrera GT",2003,"Allemagne","V10 5.7 L, 612 ch",612,"Rarissime","1 270 ex.","V10 d'origine course, boîte manuelle et coque en fibre de carbone.",["Son V10 est né d'un projet de Formule 1, puis adapté à la route."],K(500,900,1200,1400)),
+C("Porsche","911 (997) GT3",2006,"Allemagne","6 cyl. à plat 3.6 L, 415 ch",415,"Sportive","Série","GT3 atmosphérique à boîte manuelle, souvent considérée comme la plus pure des GT3.",["Son moteur monte à 8 400 tr/min."],K(55,80,95,110)),
+C("Porsche","911 (997) GT3 RS 4.0",2010,"Allemagne","6 cyl. à plat 4.0 L, 500 ch",500,"Rarissime","600 ex.","Dernière RS atmosphérique de la génération 997, moteur 4.0 dérivé de la GT3 R.",["600 exemplaires seulement ont été produits."],K(180,260,280,300)),
+C("Porsche","918 Spyder",2013,"Allemagne","V8 4.6 L hybride, 887 ch",887,"Rarissime","918 ex.","La Porsche hybride de la « Sainte Trinité », avec la McLaren P1 et la LaFerrari.",["Première voiture de série à boucler le Nürburgring en moins de 7 minutes."],K(1100,1400,1500,1600)),
+C("Porsche","911 (991) GT3 RS",2015,"Allemagne","6 cyl. à plat 4.0 L, 500 ch",500,"Sportive","Série","Première GT3 RS à moteur 4.0 atmosphérique, avec un aileron fixe majeur.",["Elle a été développée en parallèle de la 911 R, version sans aileron."],K(160,200,220,230)),
+C("Porsche","911 (991) GT2 RS",2017,"Allemagne","6 cyl. à plat 3.8 L biturbo, 700 ch",700,"Rarissime","Série limitée","La 911 la plus radicale de sa génération, 700 ch et transmission arrière.",["En 2017, elle a établi un record du Nürburgring pour une voiture de série."],K(280,320,325,330)),
+C("Porsche","911 (992) GT3 RS",2022,"Allemagne","6 cyl. à plat 4.0 L, 525 ch",525,"Rarissime","Série limitée","La 911 de route la plus proche de la course, avec un aileron de la taille de celui de la 911 RSR.",["Son aileron produit plus d'appui que le poids de la voiture à haute vitesse."],K(219,275,290,298)),
+C("Porsche","911 (992) Turbo S",2020,"Allemagne","6 cyl. à plat 3.8 L biturbo, 650 ch",650,"Sportive","Série","La 911 à tout faire : 2,7 s pour atteindre 100 km/h et un confort de GT.",["Elle a battu des hypercars au départ arrêté lors de son lancement."],K(230,205,208,210)),
+C("Porsche","911 Dakar",2022,"Allemagne","6 cyl. à plat 3.0 L biturbo, 480 ch",480,"Sportive","2 500 ex.","911 surélevée tout-terrain, hommage aux victoires de Porsche au Paris-Dakar 1984 et 1985.",["Ses pneus tout-terrain sont montés sur des jantes forgées."],K(320,290,275,260)),
+C("Porsche","718 Cayman GT4",2019,"Allemagne","6 cyl. à plat 4.0 L, 420 ch",420,"Sportive","Série","Le Cayman qui a reçu un moteur atmosphérique dérivé de la 911, avec boîte manuelle.",["Il est considéré comme l'un des châssis les plus équilibrés du marché."],K(95,100,102,105)),
+C("Porsche","718 Spyder RS",2023,"Allemagne","6 cyl. à plat 4.0 L, 495 ch",495,"Sportive","Série","Le Boxster le plus extrême, motorisé par le flat-6 4.0 de la 911 GT3.",["Il partage son moteur avec la 911 GT3 (992)."],K(180,190,195,200)),
+C("Ferrari","250 GTO",1962,"Italie","V12 3.0 L, 300 ch",300,"Rarissime","39 ex.","La voiture la plus chère du monde, 39 exemplaires, homologués en Grand Tourisme.",["Chaque exemplaire est recensé dans un registre, comme une œuvre d'art."],K(30000,48000,65000,70000)),
+C("Ferrari","275 GTB/4",1966,"Italie","V12 3.3 L, 300 ch",300,"Rarissime","280 ex.","Berlinetta à quatre arbres à cames, l'une des plus élégantes Ferrari des années 60.",["La version long nose avec 6 carburateurs est la plus convoitée."],K(1000,1800,2000,2200)),
+C("Ferrari","365 GTB/4 Daytona",1968,"Italie","V12 4.4 L, 352 ch",352,"Rarissime","1 283 ex.","La Berlinetta à moteur avant la plus rapide de son temps.",["Le nom Daytona a été donné par la presse, jamais par Ferrari."],K(450,650,800,900)),
+C("Ferrari","Dino 246 GT",1969,"Italie","V6 2.4 L, 195 ch",195,"Classique","3 748 ex.","La première Ferrari à moteur central 6 cylindres, baptisée du nom du fils d'Enzo.",["Le nom Dino a été choisi car Enzo ne voulait pas d'un V6 à son nom."],K(200,320,370,400)),
+C("Ferrari","288 GTO",1984,"Italie","V8 2.9 L biturbo, 400 ch",400,"Rarissime","272 ex.","Groupe B de route, 272 exemplaires, biturbo et allègement général.",["Elle est aujourd'hui plus chère que la F40 qui l'a suivie."],K(2000,3000,3300,3500)),
+C("Ferrari","F40",1987,"Italie","V8 2.9 L biturbo, 478 ch",478,"Rarissime","1 315 ex.","Dernière voiture validée par Enzo Ferrari, première de série à dépasser 320 km/h.",["Elle n'a ni poignées de porte intérieures ni moquette, pour l'allègement."],K(1100,2000,2700,3100)),
+C("Ferrari","F50",1995,"Italie","V12 4.7 L, 513 ch",513,"Rarissime","349 ex.","V12 dérivé de la Formule 1, châssis en fibre de carbone et toit amovible.",["Les 349 exemplaires ont été attribués à des clients sélectionnés, par invitation."],K(2500,4500,5200,5500)),
+C("Ferrari","F355",1994,"Italie","V8 3.5 L, 380 ch",380,"Sportive","Série","Ferrari à boîte manuelle 6 rapports et 5 soupapes par cylindre.",["Le nom 355 fait référence à 3 500 cm³ et 5 soupapes par cylindre."],K(45,60,65,70)),
+C("Ferrari","Enzo",2002,"Italie","V12 6.0 L, 660 ch",660,"Rarissime","400 ex.","La Ferrari de l'extrême : aérodynamique active, freins carbone et boîte F1 rapide.",["Ferrari a invité ses meilleurs clients à l'acquérir."],K(1800,2800,3200,3500)),
+C("Ferrari","458 Italia",2009,"Italie","V8 4.5 L, 570 ch",570,"Sportive","Série","Dernière grande berlinette Ferrari atmosphérique, 570 ch à 9 000 tr/min.",["Son design signé Pininfarina s'inspire des jets de chasse."],K(150,170,185,190)),
+C("Ferrari","LaFerrari",2013,"Italie","V12 6.3 L hybride, 963 ch",963,"Rarissime","500 ex.","Première hybride Ferrari de série, avec un V12 et un moteur électrique.",["Les 500 coupés ont été vendus avant même la première photo officielle."],K(2800,3500,3800,4000)),
+C("Ferrari","488 Pista",2018,"Italie","V8 3.9 L biturbo, 720 ch",720,"Sportive","Série","La version la plus radicale de la 488, allégée et plus proche de la 488 Challenge.",["Pista signifie circuit."],K(290,310,320,330)),
+C("Ferrari","SF90 Stradale",2019,"Italie","V8 4.0 L hybride, 1 000 ch",1000,"Sportive","Série","Première Ferrari hybride rechargeable : 1 000 ch et transmission intégrale.",["Elle peut rouler 25 km en tout électrique."],K(480,500,510,520)),
+C("Ferrari","Daytona SP3",2021,"Italie","V12 6.5 L, 840 ch",840,"Rarissime","599 ex.","Série Icona inspirée des prototypes des années 60, avec un V12 central atmosphérique.",["Les 599 exemplaires ont été réservés avant la première livraison."],K(4500,5500,5800,6000)),
+C("Lamborghini","Miura P400",1966,"Italie","V12 3.9 L, 350 ch",350,"Rarissime","474 ex.","Première supercar à moteur central, dessinée en secret par une équipe de jeunes ingénieurs.",["Elle doit son nom à un taureau de combat."],K(1500,2500,3200,3500)),
+C("Lamborghini","Miura SV",1971,"Italie","V12 3.9 L, 385 ch",385,"Rarissime","150 ex.","Ultime évolution de la Miura, avec 385 ch et un châssis retravaillé.",["Le châssis numéro 5084 a appartenu à Rod Stewart."],K(2200,3500,4500,5000)),
+C("Lamborghini","Countach LP5000 QV",1985,"Italie","V12 5.2 L, 455 ch",455,"Rarissime","610 ex.","L'icône des années 80 : portes ciseaux, ligne en coin et V12 arrière.",["QV signifie Quattrovalvole : quatre soupapes par cylindre."],K(350,550,650,700)),
+C("Lamborghini","Diablo VT",1993,"Italie","V12 5.7 L, 492 ch",492,"Classique","Série","Première Diablo à transmission intégrale.",["Diablo est le nom d'un taureau de combat."],K(70,100,120,130)),
+C("Lamborghini","Murciélago",2001,"Italie","V12 6.2 L, 580 ch",580,"Sportive","4 097 ex.","Première Lamborghini du siècle, avec un V12 de 580 ch.",["Murciélago est le nom d'un taureau ayant survécu à une corrida en 1879."],K(90,140,165,180)),
+C("Lamborghini","Reventón",2007,"Italie","V12 6.5 L, 650 ch",650,"Rarissime","21 ex.","Murciélago en carrosserie d'avion furtif, limitée à 21 exemplaires.",["Un exemplaire supplémentaire est conservé au musée de Sant'Agata."],K(1000,1600,1900,2000)),
+C("Lamborghini","Aventador SVJ",2018,"Italie","V12 6.5 L, 770 ch",770,"Rarissime","1 000 ex.","Aventador la plus radicale, aérodynamique active ALA et 770 ch.",["Elle a battu le record du Nürburgring pour une voiture de série en 2018."],K(420,440,445,450)),
+C("Lamborghini","Huracán STO",2020,"Italie","V10 5.2 L, 640 ch",640,"Sportive","Série","Huracán inspirée de la course Super Trofeo, allégée et aérodynamique.",["STO signifie Super Trofeo Omologata."],K(300,270,275,280)),
+C("Lamborghini","Revuelto",2024,"Italie","V12 6.5 L hybride, 1 015 ch",1015,"Sportive","Série","Héritière de l'Aventador, avec un V12 hybride.",["Revuelto est le nom d'un taureau de combat du XIXe siècle."],K(700,660,655,650)),
+C("Mercedes-Benz","300 SL Gullwing",1954,"Allemagne","6 cyl. 3.0 L, 215 ch",215,"Rarissime","1 400 ex.","La voiture aux portes papillon, gagnante des Mille Miglia 1955 avec Stirling Moss.",["Son châssis tubulaire, trop haut, a imposé les portes à ouverture vers le haut."],K(1100,1500,1700,1800)),
+C("Mercedes-Benz","300SEL 6.3",1968,"Allemagne","V8 6.3 L, 250 ch",250,"Classique","6 542 ex.","La berline la plus rapide de son temps, un V8 de limousine dans une classe moyenne.",["Elle a donné naissance au mythe du muscle car allemand."],K(45,90,140,180)),
+C("Mercedes-Benz","190E 2.5-16 Evo II",1990,"Allemagne","4 cyl. 2.5 L, 235 ch",235,"Rarissime","502 ex.","Dernière évolution de la 190E pour le DTM, avec aileron arrière et 502 exemplaires.",["Elle a contribué aux titres DTM de Mercedes au début des années 90."],K(80,150,185,200)),
+C("Mercedes-Benz","500E",1990,"Allemagne","V8 5.0 L, 326 ch",326,"Classique","Série","La berline sportive construite avec Porsche, 326 ch et une silhouette discrète.",["Elle était assemblée chez Porsche à Zuffenhausen."],K(30,55,75,80)),
+C("Mercedes-Benz","CLK GTR",1998,"Allemagne","V12 6.9 L, 612 ch",612,"Rarissime","25 ex.","Version route de la voiture d'endurance, avec un V12 6.9 et 25 exemplaires.",["Elle a été homologuée pour la route pour satisfaire aux règles du championnat FIA GT."],K(6000,9000,11000,12000)),
+C("Mercedes-AMG","AMG GT Black Series",2020,"Allemagne","V8 4.0 L biturbo, 730 ch",730,"Rarissime","Série limitée","AMG GT la plus extrême, avec un record du Nürburgring en 2020.",["Son V8 à plan plat est dérivé des moteurs AMG de course."],K(380,390,395,400)),
+C("Mercedes-AMG","AMG One",2022,"Allemagne","V6 1.6 L hybride de F1, 1 063 ch",1063,"Rarissime","275 ex.","Hypercar à moteur de Formule 1 hybride, limitée à 275 exemplaires.",["Son V6 turbo provient directement de la F1 de Mercedes."],K(3000,2800,2750,2700)),
+C("BMW","3.0 CSL",1971,"Allemagne","6 cyl. 3.0 L, 200 ch",200,"Rarissime","1 265 ex.","Coupé allégé devenu « Batmobile » en course, base des succès en tourisme.",["CSL signifie Coupé Sport Leichtbau, léger."],K(70,110,125,140)),
+C("BMW","M1",1978,"Allemagne","6 cyl. 3.5 L, 277 ch",277,"Rarissime","453 ex.","La seule BMW à moteur central, conçue avec Lamborghini et Giugiaro.",["453 exemplaires seulement ont été produits."],K(300,450,480,500)),
+C("BMW","M3 CSL (E46)",2003,"Allemagne","6 cyl. 3.2 L, 360 ch",360,"Rarissime","1 385 ex.","M3 allégée avec toit en carbone, dédiée aux passionnés.",["1 385 exemplaires seulement ont été produits."],K(60,100,120,130)),
+C("BMW","Z8",1999,"Allemagne","V8 4.9 L, 400 ch",400,"Classique","5 703 ex.","Roadster dessiné par Henrik Fisker, rendu célèbre par James Bond.",["Son tableau de bord reprend le dessin d'un concept des années 50."],K(90,130,120,110)),
+C("Audi","Sport Quattro S1",1984,"Allemagne","5 cyl. 2.1 L turbo, 306 ch",306,"Rarissime","224 ex.","Version de course homologuée pour le Groupe B, avec empattement raccourci.",["224 exemplaires seulement ont été produits."],K(220,350,420,450)),
+C("Audi","RS2 Avant",1994,"Allemagne","5 cyl. 2.2 L turbo, 315 ch",315,"Rarissime","2 891 ex.","Le premier RS, un break développé avec Porsche.",["Il a été assemblé chez Porsche à Zuffenhausen."],K(22,40,50,55)),
+C("Bugatti","EB110 GT",1991,"France","V12 3.5 L quadriturbo, 553 ch",553,"Rarissime","84 ex.","La Bugatti des années 90, avec un châssis en carbone.",["84 exemplaires seulement ont été produits."],K(1200,1800,2200,2500)),
+C("McLaren","F1",1992,"Royaume-Uni","V12 6.1 L (BMW), 618 ch",618,"Rarissime","106 ex.","La voiture la plus rapide du monde pendant 14 ans, avec un siège central.",["Son compartiment moteur est recouvert d'or pour ses qualités thermiques."],K(10000,16000,19000,20000)),
+C("McLaren","Senna",2018,"Royaume-Uni","V8 4.0 L biturbo, 800 ch",800,"Rarissime","500 ex.","La McLaren la plus radicale, dédiée à Ayrton Senna.",["500 exemplaires seulement ont été produits."],K(1000,1150,1180,1200)),
+C("Aston Martin","DB5",1963,"Royaume-Uni","6 cyl. 4.0 L, 282 ch",282,"Rarissime","1 059 ex.","La voiture de James Bond dans Goldfinger.",["Les exemplaires « Bond specification » valent plusieurs millions."],K(500,700,780,800)),
+C("Aston Martin","Valkyrie",2021,"Royaume-Uni","V6 6.5 L hybride, 1 160 ch",1160,"Rarissime","150 ex.","Hypercar conçue avec Adrian Newey, la plus proche d'une Formule 1 de route.",["150 exemplaires seulement ont été produits."],K(3500,3200,3050,3000)),
+C("Jaguar","E-Type",1961,"Royaume-Uni","6 cyl. 3.8 L, 265 ch",265,"Classique","Série","Enzo Ferrari l'appelait « la plus belle voiture jamais construite ».",["Elle a fait sensation au salon de Genève en 1961."],K(55,75,78,80)),
+C("Jaguar","XJ220",1992,"Royaume-Uni","V6 3.5 L biturbo, 542 ch",542,"Rarissime","282 ex.","La voiture la plus rapide du monde à sa sortie.",["282 exemplaires seulement ont été produits."],K(220,320,380,400)),
+C("Pagani","Zonda F",2005,"Italie","V12 7.3 L (Mercedes), 602 ch",602,"Rarissime","25 ex.","Zonda enrichie de carbone et de puissance, dédiée à Juan Manuel Fangio.",["25 exemplaires seulement ont été produits."],K(1300,2200,2600,2800)),
+C("Maserati","MC12",2004,"Italie","V12 6.0 L (Ferrari), 624 ch",624,"Rarissime","50 ex.","Hypercar Maserati dérivée de la Ferrari Enzo, homologuée pour la course.",["50 exemplaires seulement ont été produits."],K(1400,2000,2300,2500)),
+C("Lancia","Stratos HF",1973,"Italie","V6 2.4 L (Ferrari Dino), 190 ch",190,"Rarissime","492 ex.","Première voiture conçue pour la course en rallye, dessinée par Bertone.",["Elle a remporté trois titres mondiaux des rallyes consécutifs."],K(120,200,230,250)),
+C("Lancia","037",1982,"Italie","4 cyl. 2.0 L compresseur, 205 ch",205,"Rarissime","Série limitée","Voiture de course Groupe B, dernière propulsion titrée face aux quatre roues motrices.",["Elle a remporté le championnat du monde des rallyes 1983."],K(160,280,330,350)),
+C("Alfa Romeo","Tipo 33 Stradale",1967,"Italie","V8 2.0 L, 230 ch",230,"Rarissime","18 ex.","L'une des plus belles voitures jamais construites, dérivée du prototype 33.",["18 exemplaires seulement ont été produits."],K(7000,12000,14000,15000)),
+C("Toyota","2000GT",1967,"Japon","6 cyl. 2.0 L, 150 ch",150,"Rarissime","351 ex.","La première supercar japonaise, développée avec Yamaha.",["Elle est apparue dans le film de James Bond « On ne vit que deux fois »."],K(700,1100,1300,1500)),
+C("Nissan","Skyline GT-R R34",1999,"Japon","6 cyl. 2.6 L biturbo, 280 ch",280,"Rarissime","~6 400 ex.","« Godzilla » : la dernière des GT-R Skyline, la plus convoitée des collectionneurs.",["Une R34 V-Spec II avec 10 km s'est vendue plus de 500 000 € aux enchères."],K(60,150,240,285)),
+C("Honda","NSX",1990,"Japon","V6 3.0 L, 274 ch",274,"Classique","Série","La première supercar japonaise fiable, développée avec Ayrton Senna.",["Senna l'a utilisée pour régler le châssis."],K(35,60,75,85)),
+C("Mazda","RX-7 FD",1992,"Japon","Rotatif 1.3 L biturbo, 255 ch",255,"Classique","Série","La dernière RX-7, au moteur rotatif léger et équilibré.",["Elle a été élue voiture de l'année au Japon en 1993."],K(20,40,55,65)),
+C("Subaru","Impreza 22B STi",1998,"Japon","4 cyl. à plat 2.2 L turbo, 280 ch",280,"Rarissime","400 ex.","L'Impreza la plus culte, carrosserie large commémorant les titres WRC.",["400 exemplaires seulement ont été produits."],K(35,90,150,200)),
+C("Ford","GT40 Mk I",1966,"États-Unis","V8 7.0 L, 335 ch",335,"Rarissime","~100 ex.","La voiture qui a battu Ferrari au Mans quatre fois de suite de 1966 à 1969.",["Son nom vient de sa hauteur totale de 40 pouces."],K(3000,6000,9000,12000)),
+C("Chevrolet","Corvette C2 Sting Ray",1963,"États-Unis","V8 5.4 L, 360 ch",360,"Classique","Série","La Corvette à fenêtre arrière divisée, dessinée par Bill Mitchell.",["Le design split-window de 1963 est le plus recherché."],K(60,110,150,180)),
+C("Dodge","Challenger SRT Demon",2018,"États-Unis","V8 6.2 L compresseur, 840 ch",840,"Rarissime","3 300 ex.","La muscle car la plus puissante à sa sortie, avec 840 ch sur carburant course.",["Elle fait le quart de mile en moins de 10 secondes."],K(120,180,220,250)),
+C("Koenigsegg","Agera RS",2015,"Suède","V8 5.0 L biturbo, 1 160 ch",1160,"Rarissime","25 ex.","Hypercar suédoise, record de vitesse à 458 km/h en 2017.",["Elle a battu la Bugatti Chiron sur la vitesse maximale."],K(1800,2800,3400,3800)),
+C("Citroën","DS",1955,"France","4 cyl. 1.9 L, 75 ch",75,"Classique","1 455 000 ex.","La « Déesse » : hydraulique, aérodynamique et confort révolutionnaire.",["12 000 commandes le premier jour au salon de Paris 1955."],K(15,25,32,40)),
+C("Renault","Alpine A110",1961,"France","4 cyl. 1.3 L, 110 ch",110,"Classique","Série","La berlinette de Jean Rédélé, victorieuse au Monte-Carlo 1973.",["L'A110 a gagné le Monte-Carlo 1973."],K(35,70,95,120)),
+C("Renault","5 Turbo",1980,"France","4 cyl. 1.4 L turbo, 160 ch",160,"Rarissime","~4 500 ex.","La R5 à moteur central arrière, conçue pour le rallye.",["Elle a remporté le Tour de Corse en 1981 avec Ragnotti."],K(30,70,100,130))
 ];
