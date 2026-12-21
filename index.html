@@ -3,24 +3,27 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#0d1117">
+<meta name="theme-color" content="#080b10">
 <link rel="manifest" href="manifest.json">
 <title>CarSpot Perso</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
-  <h1>🚗 CarSpot Perso</h1>
+  <div class="brand">
+    <div class="logo">🚗</div>
+    <div><h1>CarSpot <em>Perso</em></h1><small id="header-sub">Ton garage personnel</small></div>
+  </div>
   <nav>
-    <button class="tab active" data-tab="ajout">➕ Ajouter</button>
-    <button class="tab" data-tab="liste">🚙 Collection</button>
-    <button class="tab" data-tab="stats">📊 Stats</button>
+    <button class="tab active" data-tab="ajout">➕<span>Spotter</span></button>
+    <button class="tab" data-tab="liste">🚙<span>Collection</span></button>
+    <button class="tab" data-tab="stats">📊<span>Stats</span></button>
   </nav>
 </header>
 <main>
   <!-- AJOUT -->
   <section id="ajout" class="panel active">
-    <h2>Nouveau spotting</h2>
+    <div class="section-head"><h2>Nouveau spotting</h2><p>Prends une photo ou importe une ancienne — l'IA t'aide.</p></div>
     <div class="photo-boxes">
       <label class="photo-box">
         <input type="file" accept="image/*" capture="environment" id="input-cam" hidden>
@@ -38,69 +41,95 @@
       <button id="ai-apply" class="mini-btn">Appliquer</button>
       <button id="ai-dismiss" class="mini-btn ghost">Modifier moi-même</button>
     </div>
-    <form id="form">
-      <input type="text" id="marque" placeholder="Marque (ex: Porsche)" list="marques-list" required>
+    <form id="form" class="glass">
+      <div class="field"><label>Marque</label><input type="text" id="marque" placeholder="Porsche" list="marques-list" required></div>
       <datalist id="marques-list"></datalist>
-      <input type="text" id="modele" placeholder="Modèle (ex: 911 GT3)" list="modeles-list" required>
+      <div class="field"><label>Modèle</label><input type="text" id="modele" placeholder="911 GT3 RS" list="modeles-list" required></div>
       <datalist id="modeles-list"></datalist>
-      <input type="text" id="immat" placeholder="Immatriculation (optionnel)">
-      <select id="categorie">
-        <option value="Rarissime">Rarissime 🔥</option>
-        <option value="Sportive">Sportive 🏎️</option>
-        <option value="Luxe">Luxe 💎</option>
-        <option value="Classique">Classique 🕰️</option>
-        <option value="Quotidienne">Quotidienne 🚙</option>
-      </select>
-      <input type="date" id="date" required>
-      <input type="text" id="lieu" placeholder="Lieu (ex: Paris, Monaco...)">
-      <textarea id="notes" placeholder="Notes libre..."></textarea>
-      <button type="submit" id="btn-save">💾 Enregistrer</button>
+      <div class="field"><label>Immatriculation <small>(optionnel)</small></label><input type="text" id="immat" placeholder="AA-123-BB"></div>
+      <div class="row2">
+        <div class="field"><label>Catégorie</label>
+          <select id="categorie">
+            <option value="Rarissime">Rarissime 🔥</option>
+            <option value="Sportive">Sportive 🏎️</option>
+            <option value="Luxe">Luxe 💎</option>
+            <option value="Classique">Classique 🕰️</option>
+            <option value="Quotidienne">Quotidienne 🚙</option>
+          </select>
+        </div>
+        <div class="field"><label>Date</label><input type="date" id="date" required></div>
+      </div>
+      <div class="field"><label>Lieu</label><input type="text" id="lieu" placeholder="Paris, Monaco…"></div>
+      <div class="field"><label>Notes</label><textarea id="notes" placeholder="Couleur, contexte, rencontre…"></textarea></div>
+      <button type="submit" id="btn-save">💾 Enregistrer le spotting</button>
     </form>
   </section>
   <!-- COLLECTION -->
   <section id="liste" class="panel">
-    <h2>Ma collection (<span id="count">0</span>)</h2>
-    <input type="search" id="search" placeholder="🔎 Rechercher (marque, modèle, lieu, plaque...)">
-    <div class="filters">
-      <select id="f-cat"><option value="">Toutes catégories</option></select>
-      <select id="f-marque"><option value="">Toutes marques</option></select>
-      <select id="f-annee"><option value="">Toutes années</option></select>
-      <select id="f-prix"><option value="">Tous prix</option>
-        <option value="0-50000">&lt; 50 k€</option>
+    <div class="section-head"><h2>Ma collection <span class="pill" id="count">0</span></h2></div>
+    <input type="search" id="search" placeholder="🔎 Marque, modèle, lieu, plaque…">
+    <div class="filters glass">
+      <div class="field"><label>Catégorie</label><select id="f-cat"><option value="">Toutes</option></select></div>
+      <div class="field"><label>Marque</label><select id="f-marque"><option value="">Toutes</option></select></div>
+      <div class="field"><label>Année du modèle</label><select id="f-annee"><option value="">Toutes</option></select></div>
+      <div class="field"><label>Prix</label><select id="f-prix">
+        <option value="">Tous</option>
+        <option value="0-50000">< 50 k€</option>
         <option value="50000-200000">50 – 200 k€</option>
         <option value="200000-1000000">200 k€ – 1 M€</option>
-        <option value="1000000-999999999">&gt; 1 M€</option>
-      </select>
+        <option value="1000000-999999999">> 1 M€</option>
+      </select></div>
+      <div class="field wide"><label>Trier par</label><select id="f-sort">
+        <option value="date-desc">Plus récents</option>
+        <option value="date-asc">Plus anciens</option>
+        <option value="prix-desc">Prix décroissant</option>
+        <option value="prix-asc">Prix croissant</option>
+        <option value="puissance-desc">Puissance</option>
+        <option value="marque-asc">Marque A→Z</option>
+      </select></div>
     </div>
     <div id="grid"></div>
-    <p id="empty" class="empty">Aucune voiture. Va spot ! 😄</p>
+    <p id="empty" class="empty">Aucune voiture trouvée. Va spotter ! 😄</p>
   </section>
   <!-- STATS -->
   <section id="stats" class="panel">
-    <h2>Mes statistiques</h2>
-    <div class="stat-cards">
-      <div class="card"><b id="s-total">0</b><span>Repérées</span></div>
-      <div class="card"><b id="s-rare">0</b><span>Rarissimes 🔥</span></div>
-      <div class="card"><b id="s-month">0</b><span>Ce mois-ci</span></div>
-      <div class="card"><b id="s-top">—</b><span>Lieu favori</span></div>
+    <div class="section-head"><h2>Tableau de bord</h2><p>Toute ton activité de spotting, en chiffres.</p></div>
+    <div class="filters glass" id="stats-filters">
+      <div class="field"><label>Période</label><select id="st-periode">
+        <option value="all">Tout l'historique</option>
+        <option value="30">30 derniers jours</option>
+        <option value="90">3 derniers mois</option>
+        <option value="365">12 derniers mois</option>
+      </select></div>
+      <div class="field"><label>Marque</label><select id="st-marque"><option value="">Toutes</option></select></div>
+      <div class="field"><label>Rareté</label><select id="st-cat"><option value="">Toutes</option></select></div>
     </div>
-    <h3>Top marques</h3><div id="s-marques"></div>
-    <h3>Top catégories</h3><div id="s-cats"></div>
-    <h3>Activité (12 derniers mois)</h3><div id="s-activity"></div>
+    <div class="stat-cards">
+      <div class="card"><b id="s-total">0</b><span>🚗 Repérées</span></div>
+      <div class="card"><b id="s-rare">0</b><span>🔥 Rarissimes</span></div>
+      <div class="card"><b id="s-month">0</b><span>📅 Ce mois-ci</span></div>
+      <div class="card"><b id="s-valeur">—</b><span>💰 Valeur totale</span></div>
+      <div class="card"><b id="s-top">—</b><span>📍 Lieu favori</span></div>
+      <div class="card"><b id="s-marques-n">0</b><span>🏷️ Marques vues</span></div>
+      <div class="card"><b id="s-puiss">—</b><span>⚡ Puissance max</span></div>
+      <div class="card"><b id="s-record">—</b><span>🏆 Plus chère</span></div>
+    </div>
+    <div class="chart-card glass"><h3>Top marques</h3><div id="s-marques"></div></div>
+    <div class="chart-card glass"><h3>Répartition par rareté</h3><canvas id="chart-cats" height="200"></canvas></div>
+    <div class="chart-card glass"><h3>Activité (12 derniers mois)</h3><canvas id="chart-activite" height="200"></canvas></div>
+    <div class="chart-card glass"><h3>Valeur estimée au fil du temps</h3><canvas id="chart-valeur" height="200"></canvas></div>
+    <div class="chart-card glass"><h3>Top lieux</h3><div id="s-lieux"></div></div>
+    <div class="chart-card glass"><h3>Cumul par marque</h3><canvas id="chart-marques" height="220"></canvas></div>
   </section>
 </main>
 <!-- FICHE DÉTAILLE -->
 <div id="detail" class="modal hidden">
-  <div class="modal-content">
-    <button id="detail-close" class="close">✕</button>
-    <div id="detail-body"></div>
-  </div>
+  <div class="modal-content"><button id="detail-close" class="close">✕</button><div id="detail-body"></div></div>
 </div>
 <div id="lightbox" class="modal hidden">
-  <img id="lightbox-img" alt="">
-  <button id="lightbox-close" class="close">✕</button>
+  <img id="lightbox-img" alt=""><button id="lightbox-close" class="close">✕</button>
 </div>
-<!-- IA de reconnaissance embarquée (fonctionne hors ligne, 100% sur le téléphone) -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js"></script>
 <script src="cars-data.js"></script>
