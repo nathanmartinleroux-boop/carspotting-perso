@@ -3,294 +3,102 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#0d0d12">
+<meta name="theme-color" content="#0d1117">
 <link rel="manifest" href="manifest.json">
 <title>CarSpot Perso</title>
-<style>
-:root{--bg:#0d0d12;--card:#17171f;--card2:#1f1f2a;--txt:#eee;--mut:#8888a0;--acc:#e63946;--ok:#2a9d8f;--r:14px}
-*{margin:0;padding:0;box-sizing:border-box}
-body{background:var(--bg);color:var(--txt);font-family:system-ui,sans-serif;padding-bottom:70px}
-header{padding:14px 16px;background:linear-gradient(180deg,#17171f,#0d0d12);position:sticky;top:0;z-index:10}
-h1{font-size:1.2rem}h1 span{color:var(--acc)}
-tabs{display:flex;gap:6px;margin-top:10px;overflow-x:auto}
-tabs button{flex:1;padding:9px 10px;border:0;border-radius:10px;background:var(--card);color:var(--mut);font-weight:600;cursor:pointer;white-space:nowrap}
-tabs button.active{background:var(--acc);color:#fff}
-main{padding:14px 12px}
-.panel{display:none}.panel.active{display:block}
-.card{background:var(--card);border-radius:var(--r);padding:14px;margin-bottom:12px}
-input,select,textarea{width:100%;padding:11px;border-radius:10px;border:1px solid #2c2c3a;background:var(--card2);color:var(--txt);margin-bottom:8px;font-size:1rem}
-.btn{width:100%;padding:13px;border:0;border-radius:10px;background:var(--acc);color:#fff;font-weight:700;font-size:1rem;cursor:pointer}
-.btn.sec{background:var(--card2);color:var(--txt);border:1px solid #2c2c3a}
-.photo-boxes{display:flex;gap:10px;margin-bottom:10px}
-.photo-box{flex:1;padding:18px 8px;text-align:center;background:var(--card2);border:2px dashed #3a3a4d;border-radius:12px;cursor:pointer;font-size:.9rem;color:var(--mut)}
-.photo-box small{color:var(--acc)}
-#preview{width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin-bottom:8px}
-.hidden{display:none!important}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.car-card{background:var(--card);border-radius:12px;overflow:hidden}
-.car-card img{width:100%;height:100px;object-fit:cover;cursor:zoom-in}
-.car-card .info{padding:8px;font-size:.8rem;position:relative}
-.car-card .info small{color:var(--mut);display:block}
-.badge{display:inline-block;padding:2px 8px;border-radius:8px;background:#2c2c3a;font-size:.7rem;margin-top:4px}
-.badge.Rarissime{background:#5e1a2b;color:#ff8fa3}.badge.Rare{background:#4a3a10;color:#ffd166}.badge.Commune{background:#1a3a2e;color:#7ee2b8}
-.del{position:absolute;top:6px;right:6px;background:none;border:0;font-size:1rem;cursor:pointer}
-.statgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
-.stat{background:var(--card);border-radius:var(--r);padding:14px;text-align:center}
-.stat b{font-size:1.6rem;display:block;color:var(--acc)}
-.bar-row{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:.8rem}
-.bar-row .lbl{width:90px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bar-row .bar{flex:1;height:10px;background:var(--card2);border-radius:6px;overflow:hidden}
-.bar-row .fill{height:100%;background:linear-gradient(90deg,#e63946,#ff8fa3)}
-.bar-row .val{width:26px;text-align:right}
-.filters{display:flex;gap:8px;margin-bottom:10px}
-.filters select{margin:0}
-#lightbox{position:fixed;inset:0;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;z-index:50}
-#lightbox img{max-width:100%;max-height:100%}
-h3{margin:16px 0 8px;font-size:.95rem;color:var(--mut)}
-.recog{background:#1a3a2e;border-radius:10px;padding:10px;margin-bottom:8px;font-size:.85rem}
-.histline{font-size:.85rem;color:var(--mut);border-left:2px solid var(--acc);padding-left:10px;margin:8px 0}
-nav.bottom{position:fixed;bottom:0;left:0;right:0;display:flex;background:#14141c;border-top:1px solid #26262f;z-index:20}
-nav.bottom button{flex:1;padding:12px;background:none;border:0;color:var(--mut);font-size:.72rem;cursor:pointer}
-nav.bottom button.active{color:var(--acc)}
-nav.bottom span{display:block;font-size:1.2rem}
-</style>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header><h1>🚗 CarSpot <span>Perso</span></h1></header>
+<header>
+  <h1>🚗 CarSpot Perso</h1>
+  <nav>
+    <button class="tab active" data-tab="ajout">➕ Ajouter</button>
+    <button class="tab" data-tab="liste">🚙 Collection</button>
+    <button class="tab" data-tab="stats">📊 Stats</button>
+  </nav>
+</header>
 <main>
-
-<!-- AJOUT -->
-<section id="ajout" class="panel active">
-  <div class="card">
-    <h3 style="margin-top:0">Nouvelle voiture</h3>
+  <!-- AJOUT -->
+  <section id="ajout" class="panel active">
+    <h2>Nouveau spotting</h2>
     <div class="photo-boxes">
-      <label class="photo-box">📸<br>Appareil photo<input type="file" accept="image/*" capture="environment" id="input-cam" hidden></label>
-      <label class="photo-box">🖼️<br>Photos passées<br><small>galerie</small><input type="file" accept="image/*" id="input-gal" hidden></label>
+      <label class="photo-box">
+        <input type="file" accept="image/*" capture="environment" id="input-cam" hidden>
+        <span>📸<br>Appareil photo</span>
+      </label>
+      <label class="photo-box">
+        <input type="file" accept="image/*" id="input-gal" hidden>
+        <span>🖼️<br>Galerie<br><small>(photos passées)</small></span>
+      </label>
     </div>
     <div id="preview-zone" class="hidden"><img id="preview" alt="Aperçu"></div>
-    <div id="recog-box" class="hidden"></div>
+    <div id="ai-result" class="ai-result hidden">
+      🤖 <span id="ai-text"></span>
+      <button id="ai-apply" class="mini-btn">Appliquer</button>
+    </div>
     <form id="form">
-      <input type="text" id="marque" placeholder="Marque (ex: Porsche)" required list="marques-list">
+      <input type="text" id="marque" placeholder="Marque (ex: Porsche)" list="marques-list" required>
       <datalist id="marques-list"></datalist>
-      <input type="text" id="modele" placeholder="Modèle (ex: 911 GT3)" required>
+      <input type="text" id="modele" placeholder="Modèle (ex: 911 GT3)" list="modeles-list" required>
+      <datalist id="modeles-list"></datalist>
       <input type="text" id="immat" placeholder="Immatriculation (optionnel)">
       <select id="categorie">
-        <option>Commune</option><option>Rare</option><option>Rarissime</option>
+        <option value="Rarissime">Rarissime 🔥</option>
+        <option value="Sportive">Sportive 🏎️</option>
+        <option value="Luxe">Luxe 💎</option>
+        <option value="Classique">Classique 🕰️</option>
+        <option value="Quotidienne">Quotidienne 🚙</option>
       </select>
-      <div style="display:flex;gap:8px">
-        <input type="date" id="date" style="flex:1">
-        <input type="text" id="lieu" placeholder="Lieu" style="flex:1">
-      </div>
-      <input type="number" id="prix" placeholder="Prix actuel estimé (€)" min="0">
-      <textarea id="notes" rows="2" placeholder="Anecdotes, histoire du spot…"></textarea>
-      <button class="btn" type="submit">➕ Ajouter à ma collection</button>
+      <input type="date" id="date" required>
+      <input type="text" id="lieu" placeholder="Lieu (ex: Paris, Monaco...)">
+      <textarea id="notes" placeholder="Notes libre..."></textarea>
+      <button type="submit" id="btn-save">💾 Enregistrer</button>
     </form>
-  </div>
-</section>
-
-<!-- LISTE -->
-<section id="liste" class="panel">
-  <input type="search" id="search" placeholder="🔍 Rechercher (marque, modèle, lieu…)">
-  <p style="color:var(--mut);font-size:.85rem;margin-bottom:8px"><b id="count">0</b> voitures</p>
-  <p id="empty" style="color:var(--mut);text-align:center;padding:40px 0">Aucune voiture. Ajoute ta première !</p>
-  <div class="grid" id="grid"></div>
-</section>
-
-<!-- STATS -->
-<section id="stats" class="panel">
-  <div class="statgrid">
-    <div class="stat"><b id="s-total">0</b>Total</div>
-    <div class="stat"><b id="s-rare">0</b>Rarissimes</div>
-    <div class="stat"><b id="s-month">0</b>Ce mois-ci</div>
-    <div class="stat"><b id="s-value">0 €</b>Valeur totale</div>
-  </div>
-  <div class="card"><h3 style="margin-top:0">Top marques</h3><div id="s-marques"></div></div>
-  <div class="card"><h3 style="margin-top:0">Catégories</h3><div id="s-cats"></div></div>
-  <div class="card"><h3 style="margin-top:0">Lieux favoris</h3><div id="s-lieux"></div></div>
-  <button class="btn sec" id="export">📥 Exporter ma collection (JSON)</button>
-</section>
-
-<!-- FICHE DÉTAIL -->
-<section id="detail" class="panel">
-  <div id="detail-content"></div>
-  <button class="btn sec" onclick="switchTab('liste')">← Retour</button>
-</section>
-</main>
-
-<div id="lightbox" class="hidden"><img id="lightbox-img" alt=""></div>
-
-<nav class="bottom">
-  <button data-tab="ajout" class="active"><span>➕</span>Ajouter</button>
-  <button data-tab="liste"><span>🚙</span>Collection</button>
-  <button data-tab="stats"><span>📊</span>Stats</button>
-</nav>
-
-<script>
-// ===== Base de connaissances embarquée (marques/origines/prix indicatifs) =====
-const MARQUES = {
- 'Porsche':{orig:'Allemagne',fond:1931,anecdote:'Fondée par Ferdinand Porsche, créateur de la Coccinelle.'},
- 'Ferrari':{orig:'Italie',fond:1939,anecdote:'Le cheval cabré vient du pilote Francesco Baracca, héros italien de la 1ère GM.'},
- 'Lamborghini':{orig:'Italie',fond:1963,anecdote:'Ferruccio Lamborghini, tracteuriste, a créé sa marque après une dispute avec Enzo Ferrari.'},
- 'Bugatti':{orig:'France',fond:1909,anecdote:'Ettore Bugatti disait : « Rien nest trop beau, rien nest trop cher ».'},
- 'Aston Martin':{orig:'Royaume-Uni',fond:1913,anecdote:'Rendue mythique par James Bond et son DB5.'},
- 'McLaren':{orig:'Royaume-Uni',fond:1963,anecdote:'Née de la Formule 1 par Bruce McLaren, néo-zélandais.'},
- 'Mercedes-Benz':{orig:'Allemagne',fond:1926,anecdote:'Benz a inventé la première automobile en 1886.'},
- 'BMW':{orig:'Allemagne',fond:1916,anecdote:'Le logo bleu/blanc vient du blason bavarois, pas dune hélice.'},
- 'Audi':{orig:'Allemagne',fond:1909,anecdote:'Les 4 anneaux = fusion de 4 constructeurs (Auto Union).'},
- 'Ford':{orig:'États-Unis',fond:1903,anecdote:'Henry Ford a démocratisé la voiture avec le Fordisme.'},
- 'Chevrolet':{orig:'États-Unis',fond:1911,anecdote:'La Corvette est surnommée « America\'s sports car ».'},
- 'Dodge':{orig:'États-Unis',fond:1900,anecdote:'Les muscles cars V8 des années 60-70, rois du dragster.'},
- 'Tesla':{orig:'États-Unis',fond:2003,anecdote:'A accéléré la transition électrique mondiale.'},
- 'Toyota':{orig:'Japon',fond:1937,anecdote:'La Supra et la GT86 sont des icônes du drift.'},
- 'Nissan':{orig:'Japon',fond:1933,anecdote:'La Skyline GT-R, surnommée « Godzilla », terrorisait le circuit.'},
- 'Honda':{orig:'Japon',fond:1948,anecdote:'Le VTEC : la magie des répertoires d\'arbres à cames.'},
- 'Mazda':{orig:'Japon',fond:1920,anecdote:'Seul constructeur à avoir produit en série une voiture à moteur rotatif (RX-7).'},
- 'Renault':{orig:'France',fond:1898,anecdote:'Louis Renault a déposé 10 brevets dès sa première voiture.'},
- 'Peugeot':{orig:'France',fond:1896,anecdote:'Plus vieille marque française encore active en compétition.'},
- 'Alpine':{orig:'France',fond:1955,anecdote:'L\'A110 Berlinette a gagné le Rallye de Monte-Carlo.'},
- 'Rolls-Royce':{orig:'Royaume-Uni',fond:1904,anecdote:'Son dossier « Spirit of Ecstasy » est un secret d\'atelier.'},
- 'Bentley':{orig:'Royaume-Uni',fond:1919,anecdote:'6 victoires au Mans dans les années 1920.'},
- 'Maserati':{orig:'Italie',fond:1914,anecdote:'Le trident vient de la fontaine de Neptune à Bologne.'},
- 'Koenigsegg':{orig:'Suède',fond:1994,anecdote:'Christian von Koenigsegg a fondé sa marque à 22 ans.'},
- 'Pagani':{orig:'Italie',fond:1992,anecdote:'Horacio Pagani a travaillé chez Lamborghini sur les composites.'}
-};
-
-// ===== Stockage =====
-let cars = JSON.parse(localStorage.getItem('cars')||'[]');
-const $ = id => document.getElementById(id);
-const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const today = new Date().toISOString().slice(0,10);
-let current = null;
-
-// Tabs
-function switchTab(t){
-  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
-  $(t).classList.add('active');
-  document.querySelectorAll('nav.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));
-  window.scrollTo(0,0);
-}
-document.querySelectorAll('nav.bottom button').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
-
-// Photos (appareil OU galerie = photos passées)
-let photoData = null;
-function handlePhoto(file){
-  const r = new FileReader();
-  r.onload = e => { photoData = e.target.result; $('preview').src = photoData; $('preview-zone').classList.remove('hidden'); guessFromContext(); };
-  r.readAsDataURL(file);
-}
-$('input-cam').onchange = e => e.target.files[0] && handlePhoto(e.target.files[0]);
-$('input-gal').onchange = e => e.target.files[0] && handlePhoto(e.target.files[0]);
-
-// Reconnaissance embarquée : détecte la marque depuis le texte/nom de fichier saisi
-function guessFromContext(){
-  $('recog-box').classList.add('hidden');
-}
-$('marque').oninput = () => {
-  const v = $('marque').value.trim();
-  const m = MARQUES[v] || MARQUES[Object.keys(MARQUES).find(k=>k.toLowerCase()===v.toLowerCase())];
-  const box = $('recog-box');
-  if(m){
-    box.className='recog';
-    box.innerHTML = `🔎 <b>${esc(v)}</b> — Marque ${m.orig}, fondée en ${m.fond}.<br><small>${esc(m.anecdote)}</small>`;
-  } else { box.className='hidden'; }
-};
-
-// Remplir le datalist des marques connues
-$('marques-list').innerHTML = Object.keys(MARQUES).map(m=>`<option value="${m}">`).join('');
-
-// Submit
-$('form').onsubmit = e => {
-  e.preventDefault();
-  cars.unshift({id:Date.now(),photo:photoData,marque:$('marque').value.trim(),modele:$('modele').value.trim(),
-    immat:$('immat').value.trim(),cat:$('categorie').value,date:$('date').value||today,
-    lieu:$('lieu').value.trim(),prix:+$('prix').value||0,notes:$('notes').value.trim()});
-  localStorage.setItem('cars',JSON.stringify(cars));
-  e.target.reset(); photoData=null;
-  $('preview-zone').classList.add('hidden'); $('recog-box').className='hidden'; $('date').value=today;
-  switchTab('liste'); renderList();
-};
-
-// Liste + détail
-function renderList(){
-  const q = ($('search').value||'').toLowerCase();
-  const list = cars.filter(c=>[c.marque,c.modele,c.lieu,c.cat,c.immat].join(' ').toLowerCase().includes(q));
-  $('count').textContent = cars.length;
-  $('empty').style.display = list.length?'none':'block';
-  $('grid').innerHTML = list.map(c=>`
-    <div class="car-card">
-      ${c.photo?`<img src="${c.photo}" data-id="${c.id}">`:''}
-      <div class="info">
-        <b>${esc(c.marque)}</b><small>${esc(c.modele)}</small>
-        <small>${c.date}${c.lieu?' · '+esc(c.lieu):''}</small>
-        <span class="badge ${c.cat}">${c.cat}</span>
-        ${c.prix?`<small>💰 ${c.prix.toLocaleString('fr-FR')} €</small>`:''}
-        <button class="del" data-del="${c.id}">🗑️</button>
-      </div>
-    </div>`).join('');
-}
-$('search').oninput = renderList;
-$('grid').onclick = e => {
-  if(e.target.tagName==='IMG' && e.target.dataset.id){ showDetail(+e.target.dataset.id); return; }
-  const del = e.target.dataset.del;
-  if(del && confirm('Supprimer cette voiture ?')){
-    cars = cars.filter(c=>c.id!==+del);
-    localStorage.setItem('cars',JSON.stringify(cars));
-    renderList();
-  }
-};
-
-function showDetail(id){
-  const c = cars.find(x=>x.id===id); if(!c) return;
-  const m = MARQUES[c.marque];
-  const spots = cars.filter(x=>x.marque===c.marque).length;
-  $('detail-content').innerHTML = `
-    <div class="card">
-      ${c.photo?`<img src="${c.photo}" style="width:100%;border-radius:12px;margin-bottom:10px">`:''}
-      <h2>${esc(c.marque)} ${esc(c.modele)}</h2>
-      <span class="badge ${c.cat}">${c.cat}</span>
-      <p style="margin-top:8px;color:var(--mut);font-size:.9rem">
-        📅 Repérée le ${c.date}${c.lieu?' · 📍 '+esc(c.lieu):''}
-        ${c.immat?'<br>🔢 '+esc(c.immat):''}
-        ${c.prix?'<br>💰 Prix estimé : <b>'+c.prix.toLocaleString('fr-FR')+' €</b>':''}
-      </p>
-      ${c.notes?`<p style="margin-top:8px;font-size:.9rem">📝 ${esc(c.notes)}</p>`:''}
+  </section>
+  <!-- COLLECTION -->
+  <section id="liste" class="panel">
+    <h2>Ma collection (<span id="count">0</span>)</h2>
+    <input type="search" id="search" placeholder="🔎 Rechercher (marque, modèle, lieu, plaque...)">
+    <div class="filters">
+      <select id="f-cat"><option value="">Toutes catégories</option></select>
+      <select id="f-marque"><option value="">Toutes marques</option></select>
+      <select id="f-annee"><option value="">Toutes années</option></select>
+      <select id="f-prix"><option value="">Tous prix</option>
+        <option value="0-50000">&lt; 50 k€</option>
+        <option value="50000-200000">50 – 200 k€</option>
+        <option value="200000-1000000">200 k€ – 1 M€</option>
+        <option value="1000000-999999999">&gt; 1 M€</option>
+      </select>
     </div>
-    <div class="card">
-      <h3 style="margin-top:0">🔎 Histoire & anecdotes${m?' — '+esc(c.marque):''}</h3>
-      ${m?`<p style="font-size:.9rem">Marque <b>${m.orig}</b> fondée en <b>${m.fond}</b>. ${esc(m.anecdote)}</p>
-           <div class="histline">Tu as déjà repéré <b>${spots}</b> ${c.marque} — c'est ta ${spots===1?'première':'collection'} de cette marque.</div>`
-         :`<p style="font-size:.9rem;color:var(--mut)">Marque inconnue de ma base — rajoute des infos dans les notes !</p>`}
-    </div>`;
-  switchTab('detail');
-}
-
-// Lightbox
-$('lightbox').onclick = () => $('lightbox').classList.add('hidden');
-
-// Stats
-function renderStats(){
-  $('s-total').textContent = cars.length;
-  $('s-rare').textContent = cars.filter(c=>c.cat==='Rarissime').length;
-  $('s-month').textContent = cars.filter(c=>(c.date||'').startsWith(today.slice(0,7))).length;
-  $('s-value').textContent = cars.reduce((s,c)=>s+(+c.prix||0),0).toLocaleString('fr-FR')+' €';
-  const by=(key)=>{const d={};cars.forEach(c=>{const k=c[key]||'—';d[k]=(d[k]||0)+1});return d};
-  barChart('s-marques',by('marque')); barChart('s-cats',by('cat')); barChart('s-lieux',by('lieu'));
-}
-function barChart(elId,data){
-  const e=Object.entries(data).sort((a,b)=>b[1]-a[1]).slice(0,8);
-  const max=e.length?e[0][1]:1;
-  $(elId).innerHTML=e.map(([k,v])=>`<div class="bar-row"><span class="lbl">${esc(k)}</span><div class="bar"><div class="fill" style="width:${v/max*100}%"></div></div><span class="val">${v}</span></div>`).join('')||'<p style="color:var(--mut)">Pas encore de données</p>';
-}
-
-// Export
-$('export').onclick = () => {
-  const a=document.createElement('a');
-  a.href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(cars,null,2));
-  a.download='carspot-'+today+'.json'; a.click();
-};
-
-$('date').value=today;
-renderList(); renderStats();
-</script>
+    <div id="grid"></div>
+    <p id="empty" class="empty">Aucune voiture. Va spot ! 😄</p>
+  </section>
+  <!-- STATS -->
+  <section id="stats" class="panel">
+    <h2>Mes statistiques</h2>
+    <div class="stat-cards">
+      <div class="card"><b id="s-total">0</b><span>Repérées</span></div>
+      <div class="card"><b id="s-rare">0</b><span>Rarissimes 🔥</span></div>
+      <div class="card"><b id="s-month">0</b><span>Ce mois-ci</span></div>
+      <div class="card"><b id="s-top">—</b><span>Lieu favori</span></div>
+    </div>
+    <h3>Top marques</h3><div id="s-marques"></div>
+    <h3>Top catégories</h3><div id="s-cats"></div>
+    <h3>Activité (12 derniers mois)</h3><div id="s-activity"></div>
+  </section>
+</main>
+<!-- FICHE DÉTAILLE -->
+<div id="detail" class="modal hidden">
+  <div class="modal-content">
+    <button id="detail-close" class="close">✕</button>
+    <div id="detail-body"></div>
+  </div>
+</div>
+<div id="lightbox" class="modal hidden">
+  <img id="lightbox-img" alt="">
+  <button id="lightbox-close" class="close">✕</button>
+</div>
+<script src="cars-data.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
