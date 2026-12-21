@@ -1,0 +1,36 @@
+/* SpotGarage - styles complémentaires (encyclopédie, fiche modèle, rareté) */
+.brand{justify-content:space-between}
+.brand>div:nth-child(2){flex:1;min-width:0}
+.icon-btn{background:var(--card);border:1px solid var(--border);color:var(--txt);width:36px;height:36px;border-radius:99px;font-size:1.05rem;flex:none}
+.ti{font-size:1rem}
+.pi{display:block;font-size:1.5rem;margin-bottom:6px;color:var(--accent)}
+.photo-meta{font-size:.74rem;color:var(--muted)}
+.src-line{display:block;font-size:.74rem;color:var(--muted);margin-top:4px}
+.help{color:var(--muted);font-size:.78rem;line-height:1.5;margin:8px 0 10px}
+#settings input{margin-bottom:8px}
+.c-legend b{color:#ff7b72}.c-green b{color:var(--accent2)}.c-gold b{color:var(--gold)}
+.b-legendaire{background:#3b0f14;color:#ff6b6b;box-shadow:0 0 8px rgba(255,107,107,.35)}
+.b-tres-rare{background:#4a1a08;color:#ffb27d}
+.b-rare{background:#3a2c08;color:var(--gold)}
+.b-peu-courante{background:#1d2a3d;color:#8ab4f8}
+.b-commune{background:#16241a;color:#7ee787}
+.sugg-list{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chip{background:#12283f;border:1px solid #1f6feb;color:var(--txt);border-radius:99px;padding:7px 12px;font-size:.82rem;font-weight:700}
+.chip.both{border-color:var(--accent2);background:#0e2a1c}
+.chip small{color:var(--muted);font-weight:600;margin-left:6px}
+.model-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px 13px;margin:4px 0 12px;font-size:.86rem;line-height:1.5}
+.mc-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.mc-head b{font-size:1rem}
+.mc-sub{color:var(--muted);font-size:.76rem;margin-top:4px}
+.mc-hist{margin-top:8px}
+.mc-anec{margin-top:8px}
+.mc-anec summary{color:var(--accent);font-weight:700;cursor:pointer}
+.rarete-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:.82rem}
+.rarete-line .rl{font-size:.7rem;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);font-weight:700}
+.rarete-line small{color:var(--muted)}
+#enc-grid{display:grid;grid-template-columns:1fr;gap:10px}
+.enc-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px 13px;cursor:pointer;transition:transform .15s}
+.enc-card:active{transform:scale(.985)}
+.enc-card b{display:block;font-size:.95rem}
+.enc-card small{display:block;color:var(--muted);font-size:.75rem;margin:3px 0 4px}
+.enc-card .price{margin-left:8px}

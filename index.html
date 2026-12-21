@@ -10,6 +10,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>SpotGarage</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="enc.css">
 </head>
 <body>
 <header>
@@ -22,6 +23,7 @@
     <button class="tab active" data-tab="ajout"><span class="ti">＋</span><span>Spotter</span></button>
     <button class="tab" data-tab="liste"><span class="ti">▦</span><span>Collection</span></button>
     <button class="tab" data-tab="stats"><span class="ti">▥</span><span>Stats</span></button>
+    <button class="tab" data-tab="enc"><span class="ti">▤</span><span>Encyclopédie</span></button>
   </nav>
 </header>
 <main>
@@ -35,7 +37,6 @@
     <div id="ai-status" class="recog hidden"></div>
     <div id="ai-result" class="recog hidden">
       <div id="ai-text"></div>
-      <div class="sugg-list" id="ai-sugg"></div>
       <button id="ai-dismiss" class="mini-btn ghost">Fermer</button>
     </div>
     <form id="form" class="glass" autocomplete="off">
@@ -44,7 +45,6 @@
         <div class="field"><label>Modèle / variante</label><input type="text" id="modele" placeholder="911 GT3 RS" list="modeles-list" required maxlength="60"></div>
       </div>
       <datalist id="marques-list"></datalist><datalist id="modeles-list"></datalist>
-      <div id="model-sugg" class="sugg-list"></div>
       <div id="model-card" class="model-card hidden"></div>
       <div class="field"><label>Immatriculation <small>(optionnel)</small></label><input type="text" id="immat" placeholder="AA-123-BB" maxlength="20"></div>
       <div class="row2">
@@ -103,6 +103,17 @@
     <div class="chart-card glass"><h3>Valeur estimée au fil du temps</h3><canvas id="chart-valeur" height="200"></canvas></div>
     <div class="chart-card glass"><h3>Top lieux</h3><div id="s-lieux"></div></div>
     <div class="chart-card glass"><h3>Spots par marque</h3><canvas id="chart-marques" height="220"></canvas></div>
+  </section>
+  <section id="enc" class="panel">
+    <div class="section-head"><h2>Encyclopédie</h2><p><span id="enc-count">0</span> modèles et variantes, à consulter sans spotter.</p></div>
+    <input type="search" id="enc-search" placeholder="Marque, modèle, moteur, année…">
+    <div class="filters glass">
+      <div class="field"><label>Marque</label><select id="enc-marque"><option value="">Toutes</option></select></div>
+      <div class="field"><label>Type</label><select id="enc-cat"><option value="">Tous</option></select></div>
+      <div class="field wide"><label>Trier par</label><select id="enc-sort"><option value="marque-asc">Marque A→Z</option><option value="annee-asc">Année croissante</option><option value="annee-desc">Année décroissante</option><option value="prix-desc">Prix décroissant</option><option value="prix-asc">Prix croissant</option><option value="puissance-desc">Puissance</option></select></div>
+    </div>
+    <div id="enc-grid"></div>
+    <p id="enc-empty" class="empty">Aucun modèle.</p>
   </section>
 </main>
 <div id="detail" class="modal hidden"><div class="modal-content"><button id="detail-close" class="close">✕</button><div id="detail-body"></div></div></div>
