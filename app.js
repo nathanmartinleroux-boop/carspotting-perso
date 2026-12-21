@@ -1,297 +1,309 @@
-/* SpotGarage - app.js */
+/* SpotGarage - noyau */
 const $ = (id) => document.getElementById(id);
-const APP = { name: "SpotGarage", version: "1.3" };
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const slug = (s) => norm(s).replace(/[^a-z0-9]+/g, "-");
+const euro = (n) => Number(n).toLocaleString("fr-FR");
+const RANK = { "Légendaire": 0, "Très rare": 1, "Rare": 2, "Peu courante": 3, "Commune": 4 };
 
 function loadItems() { try { const a = JSON.parse(localStorage.getItem("spotgarage_items") || "[]"); return Array.isArray(a) ? a.filter((i) => i && typeof i.marque === "string" && typeof i.modele === "string") : []; } catch (e) { return []; } }
 const store = { items: loadItems() };
-const save = () => { try { localStorage.setItem("spotgarage_items", JSON.stringify(store.items)); } catch (e) { alert("Stockage plein : impossible d'enregistrer. Supprime des photos de spots."); } };
+const save = () => { try { localStorage.setItem("spotgarage_items", JSON.stringify(store.items)); } catch (e) { alert("Stockage plein : supprime des spots avec photo."); } };
+
+/* ---------- Rareté automatique (production + valeur) ---------- */
+const lastPrice = (ph) => { const k = Object.keys(ph || {}); return k.length ? Number(ph[k[k.length - 1]]) || 0 : 0; };
+CARS_DB.forEach((c) => {
+  c.prixCourant = Number(c.prixCourant) || lastPrice(c.priceHistory) || null;
+  const n = parseInt(String(c.prod || "").replace(/[^0-9]/g, ""), 10) || null;
+  let r = "Commune", why = "Modèle de grande série";
+  if (n && n <= 100) { r = "Légendaire"; why = n + " exemplaires ou moins"; }
+  else if (n && n <= 1000) { r = "Très rare"; why = "environ " + n + " exemplaires"; }
+  else if (n && n <= 5000) { r = "Rare"; why = "environ " + n + " exemplaires"; }
+  else if (/limit/i.test(c.prod || "")) { r = "Rare"; why = "série limitée"; }
+  else if (c.prixCourant >= 1000000) { r = "Très rare"; why = "valeur de collection supérieure au million d'euros"; }
+  else if (c.prixCourant >= 200000) { r = "Peu courante"; why = "valeur supérieure à 200 000 €"; }
+  else if (c.catBase === "Classique") { r = "Peu courante"; why = "classique : de moins en moins sur les routes"; }
+  c.rarete = r; c.rareteWhy = why;
+});
+const findCar = (mq, mod) => CARS_DB.find((c) => norm(c.marque) === norm(mq) && norm(c.modele) === norm(mod));
 
 /* ---------- Réglages ---------- */
 const GV_KEY = () => localStorage.getItem("spotgarage_gv_key") || "";
-function showSettings(open) { $("settings").classList.toggle("hidden", !open); if (open) gvState(); }
-function gvState() { const k = GV_KEY(); $("gv-state").textContent = k ? "✅ Clé enregistrée sur cet appareil (se termine par …" + k.slice(-4) + ")." : "⚠️ Aucune clé : la reconnaissance se fait uniquement avec l'IA locale."; }
+const gvState = () => { $("gv-state").textContent = GV_KEY() ? "Clé enregistrée sur cet appareil (fin : …" + GV_KEY().slice(-4) + ")." : "Aucune clé : sans elle, seule la forme du véhicule est reconnue. Une clé Google Vision gratuite (1 000 analyses/mois) identifie marque et modèle."; };
+const showSettings = (o) => { $("settings").classList.toggle("hidden", !o); if (o) gvState(); };
 $("btn-settings").addEventListener("click", () => showSettings(true));
 $("settings-close").addEventListener("click", () => showSettings(false));
 $("gv-save").addEventListener("click", () => { const k = $("gv-key").value.trim(); if (k && !/^AIza[0-9A-Za-z_-]{20,}$/.test(k)) { alert("Clé invalide : elle doit commencer par AIza."); return; } localStorage.setItem("spotgarage_gv_key", k); $("gv-key").value = ""; gvState(); });
 $("gv-clear").addEventListener("click", () => { localStorage.removeItem("spotgarage_gv_key"); gvState(); });
 
-/* ---------- Export : appli en un seul fichier ---------- */
-async function downloadApp() {
-  const btn = $("btn-download"); btn.textContent = "⏳ Préparation du fichier…"; btn.disabled = true;
+/* ---------- Export en un seul fichier ---------- */
+$("btn-download").addEventListener("click", async () => {
+  const btn = $("btn-download"), old = btn.textContent; btn.disabled = true; btn.textContent = "Préparation du fichier…";
   try {
-    const files = ["style.css", "style-additions.css", "cars-data.js", "models-db.js", "app.js"];
-    const txt = await Promise.all(files.map(async (f) => (await fetch(f)).text()));
-    if (txt.some((t) => !t)) throw new Error("fichier manquant");
-    const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080b10"><title>${APP.name}</title><style>${txt[0]}\n${txt[1]}</style></head><body>${document.querySelector("header").outerHTML}<main>${document.querySelector("main").innerHTML}</main>${["detail", "lightbox", "settings"].map((id) => $(id).outerHTML).join("")}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"><\/script><script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"><\/script><script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js"><\/script><script>${txt[2]}<\/script><script>${txt[3]}<\/script><script>${txt[4]}<\/script></body></html>`;
+    const t = await Promise.all(["style.css", "enc.css", "cars-data.js", "data/brands.js", "app.js", "stats.js"].map(async (f) => (await fetch(f)).text()));
+    if (t.some((x) => !x)) throw 0;
+    const sh = (c) => "<script>" + c.replace(/<\/script/gi, "<\\/script") + "<\/script>";
+    const cdn = ["chart.js@4.4.3/dist/chart.umd.min.js", "@tensorflow/tfjs@4.22.0/dist/tf.min.js", "@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js"].map((u) => `<script src="https://cdn.jsdelivr.net/npm/${u}"><\/script>`).join("");
+    const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080b10"><title>SpotGarage</title><style>${t[0]}\n${t[1]}</style></head><body>${document.querySelector("header").outerHTML}<main>${document.querySelector("main").innerHTML}</main>${["detail", "lightbox", "settings"].map((id) => $(id).outerHTML).join("")}${cdn}${sh(t[2])}${sh(t[3])}${t[4] + "\n" + t[5].replace(/SG_STATS\(\);?\s*$/, "SG_STATS();").replace(/^\/\/.*$/gm, "") && sh(t[4] + "\n" + t[5])}</body></html>`;
     const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
-    const a = document.createElement("a"); a.href = url; a.download = APP.name + ".html"; a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 5000);
-  } catch (e) { alert("Export impossible : connecte-toi à Internet une fois puis réessaie."); }
-  btn.textContent = "⬇️ Télécharger l'appli (fichier .html)"; btn.disabled = false;
-}
-$("btn-download").addEventListener("click", downloadApp);
+    const a = document.createElement("a"); a.href = url; a.download = "SpotGarage.html"; a.click();
+  } catch (e) { alert("Export impossible : connecte-toi à Internet puis réessaie."); }
+  btn.disabled = false; btn.textContent = old;
+});
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 
-/* ---------- IA : locale (MobileNet) + Google Vision, croisées ---------- */
-let aiModel = null, aiLoading = false, aiSuggestion = null, candidates = [];
-
-async function ensureModel() {
-  if (aiModel || aiLoading) return;
-  if (typeof mobilenet === "undefined") { $("ai-status").innerHTML = "⚠️ IA locale non chargée (hors connexion ?) — saisis manuellement."; return; }
-  aiLoading = true;
-  $("ai-status").classList.remove("hidden");
-  $("ai-status").textContent = "🤖 Chargement de l'IA (une seule fois, ~5 Mo)…";
-  try { aiModel = await mobilenet.load({ version: 2, alpha: 1.0 }); $("ai-status").classList.add("hidden"); }
-  catch (e) { $("ai-status").textContent = "⚠️ IA locale indisponible — saisis manuellement."; }
-  aiLoading = false;
+/* ---------- EXIF : date, heure, position depuis la photo ---------- */
+function readExif(buf) {
+  const v = new DataView(buf), out = {};
+  if (v.byteLength < 8 || v.getUint16(0) !== 0xffd8) return out;
+  let o = 2;
+  while (o + 4 <= v.byteLength) {
+    if (v.getUint8(o) !== 0xff) { o++; continue; }
+    const m = v.getUint16(o), len = v.getUint16(o + 2);
+    if (m === 0xffe1 && len > 10 && v.getUint32(o + 4) === 0x45786966) { parseTiff(v, o + 10, out); break; }
+    if (m === 0xffda) break;
+    o += 2 + len;
+  }
+  return out;
 }
-
-const AI_KEYWORDS = [
-  { kw: ["sports car", "convertible", "coupe", "cabriolet", "racer"], cat: "Sportive" },
-  { kw: ["limousine", "luxury", "sedan"], cat: "Luxe" },
-  { kw: ["antique", "classic", "vintage", "model t"], cat: "Classique" },
-  { kw: ["minivan", "suv", "jeep", "pickup", "wagon", "hatchback", "taxi", "cab"], cat: "Quotidienne" },
-];
-
-function textToCars(text, seen) {
-  const t = norm(text);
-  CARS_DB.forEach((c) => {
-    const m = norm(c.marque), mod = norm(c.modele).split(/\s+/).filter((w) => w.length > 1)[0] || norm(c.modele);
-    if (t.includes(m) && t.includes(mod)) { const k = c.marque + "|" + c.modele; if (!seen.has(k)) { seen.add(k); candidates.push({ car: c, src: new Set() }); } }
-  });
+function parseTiff(v, b, out) {
+  const le = v.getUint16(b) === 0x4949; if (!le && v.getUint16(b) !== 0x4d4d) return;
+  const r16 = (p) => v.getUint16(p, le), r32 = (p) => v.getUint32(p, le), end = v.byteLength;
+  const ifd0 = b + r32(b + 4), n = r16(ifd0); let gps = 0, ex = 0;
+  for (let i = 0; i < n && ifd0 + 14 + i * 12 <= end; i++) { const e = ifd0 + 2 + i * 12, t = r16(e); if (t === 0x8825) gps = b + r32(e + 8); if (t === 0x8769) ex = b + r32(e + 8); }
+  if (ex) for (let i = 0; i < r16(ex) && ex + 14 + i * 12 <= end; i++) {
+    const e = ex + 2 + i * 12, t = r16(e);
+    if ((t === 0x9003 || t === 0x9004) && !out.dt && r32(e + 4) > 4) { const p = b + r32(e + 8); let s = ""; for (let k = 0; k < 19 && p + k < end; k++) s += String.fromCharCode(v.getUint8(p + k)); if (/^\d{4}:\d{2}:\d{2} \d{2}:\d{2}/.test(s)) out.dt = s; }
+  }
+  if (gps) {
+    const rat = (p) => r32(p) / (r32(p + 4) || 1); let lat = 0, lon = 0, lr = "N", lo = "E";
+    for (let i = 0; i < r16(gps) && gps + 14 + i * 12 <= end; i++) {
+      const e = gps + 2 + i * 12, t = r16(e), p = b + r32(e + 8);
+      if (t === 1) lr = String.fromCharCode(v.getUint8(p));
+      if (t === 2 && p + 24 <= end) lat = rat(p) + rat(p + 8) / 60 + rat(p + 16) / 3600;
+      if (t === 3) lo = String.fromCharCode(v.getUint8(p));
+      if (t === 4 && p + 24 <= end) lon = rat(p) + rat(p + 8) / 60 + rat(p + 16) / 3600;
+    }
+    if (lat || lon) out.gps = [lr === "S" ? -lat : lat, lo === "W" ? -lon : lon];
+  }
 }
-
-function resizeDataUrl(src, max) {
-  return new Promise((res) => {
-    const img = new Image(); img.onload = () => {
-      const r = Math.min(1, max / Math.max(img.width, img.height));
-      const c = document.createElement("canvas"); c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
-      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-      res(c.toDataURL("image/jpeg", 0.82).split(",")[1]);
-    }; img.onerror = () => res(null); img.src = src;
-  });
-}
-
-async function googleVision(dataUrl) {
-  const key = GV_KEY(); if (!key) return null;
-  const b64 = await resizeDataUrl(dataUrl, 1024); if (!b64) return null;
-  const body = { requests: [{ image: { content: b64 }, features: [{ type: "WEB_DETECTION", maxResults: 10 }, { type: "LABEL_DETECTION", maxResults: 8 }] }] };
-  const r = await fetch("https://vision.googleapis.com/v1/images:annotate?key=" + encodeURIComponent(key), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  if (!r.ok) throw new Error("vision " + r.status);
-  const j = await r.json(); const res = (j.responses || [])[0] || {};
-  return { web: ((res.webDetection || {}).webEntities || []).map((e) => e.description || "").filter(Boolean), labels: ((res.labelAnnotations) || []).map((l) => l.description || "").filter(Boolean) };
-}
-
-async function analyzePhoto() {
-  aiSuggestion = null; candidates = [];
-  $("ai-result").classList.add("hidden");
-  const dataUrl = $("preview").src;
-  if (!dataUrl) return;
-  await ensureModel();
-  let localLabels = [], cat = "";
-  if (aiModel) {
+async function applyExif(file) {
+  $("lieu-src").textContent = "";
+  let x = {}; try { x = readExif(await file.slice(0, 400000).arrayBuffer()); } catch (e) {}
+  if (x.dt) { $("date").value = x.dt.slice(0, 10).replace(/:/g, "-"); $("heure").value = x.dt.slice(11, 16); $("photo-meta").textContent = "Date et heure extraites de la photo."; }
+  else $("photo-meta").textContent = "Pas de date dans cette photo (fréquent après un envoi par message) : vérifie le formulaire.";
+  if (x.gps) {
+    $("lieu-src").textContent = "Localisation de la photo en cours…";
     try {
-      const preds = await aiModel.classify($("preview"), 5);
-      localLabels = preds.map((p) => p.className);
-      for (const p of preds) for (const g of AI_KEYWORDS) if (g.kw.some((k) => p.className.toLowerCase().includes(k))) cat = cat || g.cat;
-    } catch (e) {}
+      const r = await fetch("https://nominatim.openstreetmap.org/reverse?format=json&lat=" + x.gps[0].toFixed(6) + "&lon=" + x.gps[1].toFixed(6) + "&accept-language=fr");
+      const a = (await r.json()).address || {};
+      const lieu = [a.road || a.pedestrian || a.footway, a.suburb || a.city_district || a.village || a.town || a.city].filter(Boolean).slice(0, 2).join(", ");
+      if (lieu) { $("lieu").value = lieu.slice(0, 80); $("lieu-src").textContent = "Lieu extrait de la photo."; } else $("lieu-src").textContent = "";
+    } catch (e) { $("lieu-src").textContent = "Position présente mais lieu non résolu (connexion ?)."; }
   }
-  const seen = new Set();
-  localLabels.forEach((l) => textToCars(l, seen));
-  candidates.forEach((c) => c.src.add("local"));
-  let gv = null, gvErr = "";
+}
+
+/* ---------- Reconnaissance : IA locale (type) + Google Vision (modèle) ---------- */
+let aiModel = null, aiBusy = false, aiSuggestion = null, candidates = [];
+async function ensureModel() {
+  if (aiModel || aiBusy) return;
+  if (typeof mobilenet === "undefined") return;
+  aiBusy = true; $("ai-status").classList.remove("hidden"); $("ai-status").textContent = "Chargement de l'IA (une seule fois, environ 5 Mo)…";
+  try { aiModel = await mobilenet.load({ version: 2, alpha: 1.0 }); } catch (e) {}
+  aiBusy = false;
+}
+const AI_TYPES = [["sports car", "convertible", "coupe", "cabriolet", "racer"], ["limousine", "sedan", "cab"], ["antique", "classic", "vintage", "model t"], ["minivan", "suv", "jeep", "pickup", "wagon", "hatchback", "taxi", "minibus"]];
+const CATS = ["Sportive", "Luxe", "Classique", "Quotidienne"];
+const toks = (s) => norm(s).replace(/[^a-z0-9]+/g, " ").trim().split(/\s+/).filter((w) => w.length > 1);
+function matchIn(text) {
+  const tt = " " + toks(text).join(" ") + " ", hits = [];
+  CARS_DB.forEach((c) => {
+    if (!toks(c.marque).every((w) => tt.includes(" " + w + " "))) return;
+    const w = toks(c.modele), core = w.filter((x) => /\d/.test(x) || x.length > 2);
+    if ((core.length ? core : w).every((x) => tt.includes(" " + x + " "))) hits.push(c);
+  });
+  return hits;
+}
+const shrink = (src, max) => new Promise((res) => { const im = new Image(); im.onload = () => { const r = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * r); c.height = Math.round(im.height * r); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL("image/jpeg", 0.82).split(",")[1]); }; im.onerror = () => res(null); im.src = src; });
+async function googleVision(dataUrl) {
+  const b64 = await shrink(dataUrl, 1024); if (!b64) return [];
+  const body = { requests: [{ image: { content: b64 }, features: [{ type: "WEB_DETECTION", maxResults: 20 }, { type: "LABEL_DETECTION", maxResults: 8 }, { type: "OBJECT_LOCALIZATION", maxResults: 5 }] }] };
+  const r = await fetch("https://vision.googleapis.com/v1/images:annotate?key=" + encodeURIComponent(GV_KEY()), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error(r.status);
+  const j = (await r.json()).responses[0] || {}, w = j.webDetection || {};
+  return [...(w.bestGuessLabels || []).map((x) => x.label), ...(w.webEntities || []).map((x) => x.description), ...(w.pagesWithMatchingImages || []).map((x) => x.pageTitle), ...(j.localizedObjectAnnotations || []).map((x) => x.name), ...(j.labelAnnotations || []).map((x) => x.description)].filter(Boolean);
+}
+async function analyzePhoto() {
+  aiSuggestion = null; candidates = []; $("ai-result").classList.add("hidden");
+  const src = $("preview").src; if (!src) return;
+  await ensureModel();
+  let labels = [], cat = "";
+  if (aiModel) { try { labels = (await aiModel.classify($("preview"), 5)).map((p) => p.className); } catch (e) {} }
+  AI_TYPES.forEach((k, i) => { if (!cat && labels.some((l) => k.some((s) => l.includes(s)))) cat = CATS[i]; });
+  const score = new Map(), add = (c, s) => { const o = score.get(c) || { car: c, local: 0, google: 0 }; o[s]++; score.set(c, o); };
+  labels.forEach((l) => matchIn(l).forEach((c) => add(c, "local")));
+  let texts = [], err = "";
   if (GV_KEY()) {
-    $("ai-status").classList.remove("hidden"); $("ai-status").textContent = "🔎 Vérification avec Google Vision…";
-    try { gv = await googleVision(dataUrl); } catch (e) { gvErr = "Google Vision indisponible (clé ou connexion)."; }
+    $("ai-status").classList.remove("hidden"); $("ai-status").textContent = "Analyse avec Google Vision…";
+    try { texts = await googleVision(src); } catch (e) { err = "Google Vision a échoué (clé, quota ou connexion)."; }
   }
-  if (gv) { [...gv.web, ...gv.labels].forEach((t) => textToCars(t, seen)); candidates.forEach((c) => { if ([...gv.web, ...gv.labels].some((t) => { const x = norm(t); return x.includes(norm(c.car.marque)) && x.includes(norm(c.car.modele).split(/\s+/)[0]); })) c.src.add("google"); }); }
+  texts.forEach((t) => matchIn(t).forEach((c) => add(c, "google")));
   $("ai-status").classList.add("hidden");
-
-  // Score : concordance des deux sources d'abord
-  candidates.sort((a, b) => b.src.size - a.src.size);
-  const topLocal = localLabels[0] || "";
-  const topWeb = gv && gv.web[0] ? gv.web[0] : "";
-  let html = "";
+  candidates = [...score.values()].sort((a, b) => ((b.local > 0 && b.google > 0) - (a.local > 0 && a.google > 0)) || b.google - a.google || b.local - a.local);
+  let html;
   if (candidates.length) {
-    aiSuggestion = candidates[0];
-    const both = candidates[0].src.size === 2;
-    html = `✔️ <b>${both ? "Les deux moteurs concordent" : "Proposition"} : ${esc(candidates[0].car.marque)} ${esc(candidates[0].car.modele)}</b><div class="src-line">IA locale ${esc(topLocal) || "—"} · Google ${esc(topWeb) || "—"}</div>`;
-    html += `<div class="sugg-list">` + candidates.slice(0, 4).map((c, i) => `<button class="chip${c.src.size === 2 ? " both" : ""}" onclick="pickCandidate(${i})">${esc(c.car.marque)} ${esc(c.car.modele)}<small>${c.src.size === 2 ? "✔ 2 sources" : c.src.has("google") ? "Google" : "IA"}</small></button>`).join("") + `</div>`;
-    if (cat && !both) html += `<div class="src-line">Type détecté : ${esc(cat)}</div>`;
+    const t = candidates[0], both = t.local > 0 && t.google > 0;
+    aiSuggestion = { car: t.car, src: [t.local > 0 && "IA locale", t.google > 0 && "Google Vision"].filter(Boolean) };
+    html = `Proposition${both ? " (deux moteurs d'accord)" : " (" + (t.google ? "Google Vision" : "IA locale") + ")"} : <b>${esc(t.car.marque)} ${esc(t.car.modele)}</b><div class="src-line">Google Vision a lu : ${esc(texts.slice(0, 4).join(", ")) || "—"}</div><div class="sugg-list">` + candidates.slice(0, 5).map((c, i) => `<button class="chip${c.local && c.google ? " both" : ""}" onclick="pickCandidate(${i})">${esc(c.car.marque)} ${esc(c.car.modele)}<small>${c.local && c.google ? "2 sources" : c.google ? "Google" : "IA"}</small></button>`).join("") + `</div>`;
   } else {
-    html = `ℹ️ Aucun modèle précis reconnu${topLocal ? ` — type : <b>${esc(topLocal)}</b>` : ""}.${topWeb ? `<div class="src-line">Google Vision : ${esc(gv.web.slice(0, 3).join(", "))}</div>` : ""}${gvErr ? `<div class="src-line">⚠️ ${esc(gvErr)}</div>` : ""}<div class="src-line">Saisis la marque et le modèle ci-dessous, ou colle une clé Google Vision dans ⚙️.</div>`;
+    html = `Aucun modèle précis reconnu${labels[0] ? " — type détecté : <b>${esc(labels[0])}</b>` : ""}.${texts.length ? `<div class="src-line">Google Vision a lu : ${esc(texts.slice(0, 4).join(", "))}</div>` : ""}${err ? `<div class="src-line">${esc(err)}</div>` : ""}<div class="src-line">${GV_KEY() ? "Ce modèle n'est peut-être pas encore dans l'encyclopédie : choisis-le dans la liste ou saisis-le." : "Sans clé Google Vision, seule la forme du véhicule est reconnue. Ajoute une clé gratuite dans les réglages (⚙) pour identifier marque et modèle."}</div>`;
   }
-  $("ai-text").innerHTML = html;
-  $("ai-sugg").innerHTML = "";
-  $("ai-result").classList.remove("hidden");
-  if (cat && !aiSuggestion) $("categorie").value = cat;
-  if (aiSuggestion) applyCandidate(aiSuggestion, cat);
+  $("ai-text").innerHTML = html; $("ai-result").classList.remove("hidden");
+  if (aiSuggestion) applyCandidate(aiSuggestion.car); else if (cat) $("categorie").value = cat;
 }
-
-function applyCandidate(c, cat) {
-  $("marque").value = c.car.marque; $("modele").value = c.car.modele;
-  if (c.car.catBase && [...$("categorie").options].some((o) => o.value === c.car.catBase)) $("categorie").value = c.car.catBase; else if (cat) $("categorie").value = cat;
-}
-window.pickCandidate = function (i) { if (candidates[i]) { aiSuggestion = candidates[i]; applyCandidate(candidates[i]); } };
-$("ai-apply").addEventListener("click", () => { if (aiSuggestion) applyCandidate(aiSuggestion); $("ai-result").classList.add("hidden"); });
-$("ai-dismiss").addEventListener("click", () => { aiSuggestion = null; $("ai-result").classList.add("hidden"); });
+function applyCandidate(c) { $("marque").value = c.marque; $("modele").value = c.modele; showModelCard(); }
+window.pickCandidate = (i) => { const c = candidates[i]; if (c) { aiSuggestion = { car: c.car, src: [c.local > 0 && "IA locale", c.google > 0 && "Google Vision"].filter(Boolean) }; applyCandidate(c.car); } };
+$("ai-dismiss").addEventListener("click", () => $("ai-result").classList.add("hidden"));
 
 /* ---------- Photos ---------- */
 function readPhoto(file) {
   if (!file.type.startsWith("image/")) { alert("Ce fichier n'est pas une image."); return; }
   const r = new FileReader();
-  r.onload = () => { $("preview").src = r.result; $("preview-zone").classList.remove("hidden"); analyzePhoto(); };
+  r.onload = () => { $("preview").src = r.result; $("preview-zone").classList.remove("hidden"); applyExif(file); analyzePhoto(); };
   r.readAsDataURL(file);
 }
 $("input-cam").addEventListener("change", (e) => e.target.files[0] && readPhoto(e.target.files[0]));
 $("input-gal").addEventListener("change", (e) => e.target.files[0] && readPhoto(e.target.files[0]));
 
-/* ---------- Autocomplétion ---------- */
-function initDatalists() {
-  const marques = [...new Set(CARS_DB.map((c) => c.marque))].sort();
-  $("marques-list").innerHTML = marques.map((m) => `<option value="${esc(m)}">`).join("");
-  const fillModels = () => { const mq = norm($("marque").value); const list = CARS_DB.filter((c) => !mq || norm(c.marque).includes(mq)).slice(0, 400); $("modeles-list").innerHTML = list.map((c) => `<option value="${esc(c.modele)}">`).join(""); };
-  $("marque").addEventListener("input", fillModels); fillModels();
+/* ---------- Fiche modèle ---------- */
+function priceChart(ph) {
+  const ys = Object.keys(ph), vs = ys.map((y) => Number(ph[y])), mn = Math.min(...vs), mx = Math.max(...vs), last = vs[vs.length - 1], tr = mn ? Math.round(100 * (last - mn) / mn) : 0;
+  return `<div class="price-box"><h3>Valeur estimée</h3><div class="now">${euro(last)} €</div><small>${tr >= 0 ? "+" + tr + " % depuis le point bas" : Math.abs(tr) + " % sous le sommet"} · estimation indicative</small><div class="chart">` + ys.map((y) => `<div style="height:${20 + 80 * (Number(ph[y]) - mn) / (mx - mn || 1)}%" title="${esc(y)} : ${euro(ph[y])} €"><span>${esc(y)}</span></div>`).join("") + `</div></div>`;
+}
+function modelCardHtml(c) {
+  const b = window.BRANDS && BRANDS[c.marque];
+  return `<div class="mc-head"><b>${esc(c.marque)} ${esc(c.modele)}</b><span class="badge b-${slug(c.rarete)}">${esc(c.rarete)}</span></div>
+    <p class="mc-sub">${esc(c.annee || "—")}${c.pays ? " · " + esc(c.pays) : ""}${c.prod ? " · " + esc(c.prod) : ""}</p>
+    <p class="mc-sub">${esc(c.moteur || "—")}${c.puissance ? " · " + esc(c.puissance) + " ch" : ""}${c.vmax ? " · " + esc(c.vmax) + " km/h" : ""}${c.zero100 ? " · 0-100 en " + esc(c.zero100) + " s" : ""}</p>
+    <p class="mc-sub">Rareté : ${esc(c.rarete)} (${esc(c.rareteWhy)})</p>
+    ${c.history ? `<p class="mc-hist">${esc(c.history)}</p>` : ""}
+    ${b ? `<details class="mc-anec"><summary>La marque ${esc(c.marque)}</summary><p>${esc(b[3])}</p><div class="anec">${esc(b[4])}</div></details>` : ""}
+    ${Array.isArray(c.anecdotes) && c.anecdotes.length ? `<details class="mc-anec"><summary>Anecdotes du modèle</summary>${c.anecdotes.map((a) => `<div class="anec">${esc(a)}</div>`).join("")}</details>` : ""}
+    ${c.priceHistory ? priceChart(c.priceHistory) : ""}`;
+}
+function showModelCard() {
+  const c = findCar($("marque").value, $("modele").value);
+  $("custom-block").classList.toggle("hidden", !!c); $("rarete-line").classList.toggle("hidden", !c); $("model-card").classList.toggle("hidden", !c);
+  if (!c) return;
+  $("model-card").innerHTML = modelCardHtml(c);
+  $("rarete-badge").className = "badge b-" + slug(c.rarete); $("rarete-badge").textContent = c.rarete; $("rarete-why").textContent = c.rareteWhy;
+  $("categorie").value = RANK[c.rarete] <= 1 ? "Rarissime" : CATS.includes(c.catBase) ? c.catBase : "Sportive";
 }
 
 /* ---------- Formulaire ---------- */
+function fillModels() { const q = norm($("marque").value); $("modeles-list").innerHTML = CARS_DB.filter((c) => !q || norm(c.marque).includes(q) || norm(c.modele).includes(q)).slice(0, 800).map((c) => `<option value="${esc(c.modele)}">`).join(""); }
+$("marque").addEventListener("input", () => { fillModels(); showModelCard(); });
+$("modele").addEventListener("input", showModelCard);
 $("form").addEventListener("submit", (e) => {
   e.preventDefault();
-  const marque = $("marque").value.trim(), modele = $("modele").value.trim();
-  if (!marque || !modele) return;
-  const db = CARS_DB.find((c) => c.marque.toLowerCase() === marque.toLowerCase() && c.modele.toLowerCase() === modele.toLowerCase());
-  const item = { id: Date.now(), marque, modele, immat: $("immat").value.trim(), categorie: $("categorie").value, date: $("date").value, lieu: $("lieu").value.trim(), notes: $("notes").value.trim(), photo: $("preview").src || null, ai: aiSuggestion ? { src: [...aiSuggestion.src], marque: aiSuggestion.car.marque, modele: aiSuggestion.car.modele } : null };
-  if (db) item.db = { moteur: db.moteur, puissance: db.puissance, annee: db.annee, pays: db.pays, history: db.history, anecdotes: db.anecdotes, priceHistory: db.priceHistory, prod: db.prod, catBase: db.catBase };
+  const marque = $("marque").value.trim(), modele = $("modele").value.trim(); if (!marque || !modele) return;
+  const db = findCar(marque, modele), src = $("preview").getAttribute("src") || "";
+  const item = { id: Date.now(), marque, modele, heure: $("heure").value, immat: $("immat").value.trim(), date: $("date").value, lieu: $("lieu").value.trim(), notes: $("notes").value.trim(), categorie: $("categorie").value, photo: /^data:image\//.test(src) ? src : null, ai: aiSuggestion ? { src: aiSuggestion.src, marque: aiSuggestion.car.marque, modele: aiSuggestion.car.modele } : null };
+  if (db) { item.rarete = db.rarete; item.rareteWhy = db.rareteWhy; item.db = { moteur: db.moteur, puissance: db.puissance, annee: db.annee, pays: db.pays, vmax: db.vmax, zero100: db.zero100, history: db.history, anecdotes: db.anecdotes, priceHistory: db.priceHistory, prod: db.prod }; }
+  else item.prixPerso = Number($("prix-perso").value) || null;
   store.items.unshift(item); save();
   e.target.reset(); $("preview").removeAttribute("src"); $("preview-zone").classList.add("hidden"); $("ai-result").classList.add("hidden"); aiSuggestion = null;
-  $("date").value = new Date().toISOString().slice(0, 10); renderAll(); switchTab("liste");
+  $("model-card").classList.add("hidden"); $("rarete-line").classList.add("hidden"); $("date").value = new Date().toISOString().slice(0, 10);
+  renderGrid(); switchTab("liste");
 });
 
-/* ---------- Helpers ---------- */
-function priceOf(item) { if (!item.db || !item.db.priceHistory) return null; const y = Object.keys(item.db.priceHistory); return item.db.priceHistory[y[y.length - 1]]; }
-function itemYear(item) { return item.db && item.db.annee ? String(item.db.annee) : ""; }
-function itemPuissance(item) { return item.db && item.db.puissance ? Number(item.db.puissance) || 0 : 0; }
+/* ---------- Helpers collection ---------- */
+const priceOf = (i) => i.prixPerso || (i.db && i.db.priceHistory ? lastPrice(i.db.priceHistory) || null : null);
+const rName = (i) => i.rarete || (i.categorie === "Rarissime" ? "Très rare" : "Commune");
+const rRank = (i) => RANK[rName(i)] ?? 4;
+const yearOf = (i) => i.db && i.db.annee ? String(i.db.annee) : "";
+const powOf = (i) => i.db && Number(i.db.puissance) || 0;
 
 /* ---------- Collection ---------- */
 function renderGrid() {
   const q = norm($("search").value);
-  let list = store.items.filter((i) => !q || norm([i.marque, i.modele, i.lieu, i.immat].join(" ")).includes(q));
-  const fc = $("f-cat").value, fm = $("f-marque").value, fa = $("f-annee").value, fp = $("f-prix").value, fs = $("f-sort").value || "date-desc";
-  if (fc) list = list.filter((i) => i.categorie === fc);
+  let list = store.items.filter((i) => !q || norm([i.marque, i.modele, i.lieu, i.immat, rName(i)].join(" ")).includes(q));
+  const fc = $("f-cat").value, fm = $("f-marque").value, fa = $("f-annee").value, fp = $("f-prix").value;
+  if (fc) list = list.filter((i) => rName(i) === fc);
   if (fm) list = list.filter((i) => i.marque === fm);
-  if (fa) list = list.filter((i) => itemYear(i) === fa);
-  if (fp) { const [a, b] = fp.split("-").map(Number); list = list.filter((i) => { const p = priceOf(i); return p !== null && p >= a && p < b; }); }
-  const sorters = {
-    "date-desc": (a, b) => norm(b.date).localeCompare(norm(a.date)), "date-asc": (a, b) => norm(a.date).localeCompare(norm(b.date)),
-    "prix-desc": (a, b) => (priceOf(b) || 0) - (priceOf(a) || 0), "prix-asc": (a, b) => (priceOf(a) ?? Infinity) - (priceOf(b) ?? Infinity),
-    "puissance-desc": (a, b) => itemPuissance(b) - itemPuissance(a), "marque-asc": (a, b) => norm(a.marque).localeCompare(norm(b.marque)),
-  };
-  list.sort(sorters[fs] || sorters["date-desc"]);
-  $("count").textContent = store.items.length;
-  $("empty").style.display = list.length ? "none" : "block";
-  $("grid").innerHTML = list.map((i) => `<div class="spot-card" data-id="${Number(i.id)}"><${i.photo ? `img src="${i.photo.startsWith("data:image") ? i.photo : ""}" alt=""` : `div class="ph">🚗</div`}><div class="info"><b>${esc(i.marque)} ${esc(i.modele)}</b><span class="badge b-${esc(norm(i.categorie))}">${esc(i.categorie)}</span>${priceOf(i) ? `<span class="price">≈ ${Number(priceOf(i)).toLocaleString("fr-FR")} €</span>` : ""}<small>${esc(i.date || "")} ${i.lieu ? "· " + esc(i.lieu) : ""}</small></div></div>`).join("");
+  if (fa) list = list.filter((i) => yearOf(i) === fa);
+  if (fp) { const [a, b] = fp.split("-").map(Number); list = list.filter((i) => priceOf(i) !== null && priceOf(i) >= a && priceOf(i) < b); }
+  const when = (i) => i.date + " " + (i.heure || ""), name = (i) => norm(i.marque + i.modele);
+  const S = { "date-desc": (a, b) => when(b).localeCompare(when(a)), "date-asc": (a, b) => when(a).localeCompare(when(b)), "rarete-desc": (a, b) => rRank(a) - rRank(b), "prix-desc": (a, b) => (priceOf(b) || 0) - (priceOf(a) || 0), "prix-asc": (a, b) => (priceOf(a) ?? Infinity) - (priceOf(b) ?? Infinity), "puissance-desc": (a, b) => powOf(b) - powOf(a), "marque-asc": (a, b) => name(a).localeCompare(name(b)) };
+  list.sort(S[$("f-sort").value] || S["date-desc"]);
+  $("count").textContent = store.items.length; $("empty").style.display = list.length ? "none" : "block";
+  $("grid").innerHTML = list.map((i) => `<div class="spot-card" data-id="${Number(i.id)}">${i.photo ? `<img src="${i.photo}" alt="" loading="lazy">` : `<div class="ph">${esc(i.marque.slice(0, 1))}${esc(i.modele.slice(0, 1))}</div>`}<div class="info"><b>${esc(i.marque)} ${esc(i.modele)}</b><span class="badge b-${slug(rName(i))}">${esc(rName(i))}</span>${priceOf(i) ? `<span class="price">≈ ${euro(priceOf(i))} €</span>` : ""}<small>${esc(i.date || "")}${i.lieu ? " · " + esc(i.lieu) : ""}</small></div></div>`).join("");
 }
 $("grid").addEventListener("click", (e) => { const c = e.target.closest(".spot-card"); if (c) openDetail(Number(c.dataset.id)); });
+["search", "f-cat", "f-marque", "f-annee", "f-prix", "f-sort"].forEach((id) => $(id).addEventListener("input", renderGrid));
 
-/* ---------- Fiche détail ---------- */
+/* ---------- Fiche d'un spot ---------- */
 function openDetail(id) {
   const i = store.items.find((x) => x.id === id); if (!i) return;
-  const db = i.db;
-  let html = i.photo && /^data:image\//.test(i.photo) ? `<img class="main" src="${i.photo}">` : "";
-  html += `<h2 class="d-title">${esc(i.marque)} ${esc(i.modele)}</h2><p class="d-sub">${esc(i.categorie)} · repéré le ${esc(i.date || "—")}${i.lieu ? " à " + esc(i.lieu) : ""}</p>`;
-  if (i.ai) html += `<p class="ai-badge">🤖 ${i.ai.src.length === 2 ? "Reconnu par 2 moteurs (IA + Google)" : "Reconnaissance " + esc(i.ai.src.join("/"))} · ${esc(i.ai.marque)} ${esc(i.ai.modele)}</p>`;
-  if (db) {
-    html += `<div class="specs"><div class="spec"><span>Pays</span><b>${esc(db.pays)}</b></div><div class="spec"><span>Année</span><b>${esc(db.annee)}</b></div><div class="spec"><span>Moteur</span><b>${esc(db.moteur)}</b></div><div class="spec"><span>Puissance</span><b>${esc(db.puissance)} ch</b></div><div class="spec"><span>Production</span><b>${esc(db.prod || "—")}</b></div>${priceOf(i) ? `<div class="spec"><span>Valeur estimée</span><b>${Number(priceOf(i)).toLocaleString("fr-FR")} €</b></div>` : ""}</div>`;
-    if (db.history) html += `<h3>Histoire</h3><div class="story">${esc(db.history)}</div>`;
-    if (db.anecdotes) html += `<h3>Anecdotes</h3>` + db.anecdotes.map((a) => `<div class="anec">${esc(a)}</div>`).join("");
-    if (db.priceHistory) {
-      const years = Object.keys(db.priceHistory); const last = Number(db.priceHistory[years[years.length - 1]]); const vals = years.map((y) => Number(db.priceHistory[y])); const min = Math.min(...vals), max = Math.max(...vals);
-      const trend = min > 0 ? Math.round(100 * (last - min) / min) : 0;
-      html += `<div class="price-box"><h3>Valeur estimée</h3><div class="now">${last.toLocaleString("fr-FR")} €</div><small>${trend >= 0 ? "📈 +" + trend + "% depuis le plus bas historique" : "📉 en baisse"}</small><div class="chart">` + years.map((y) => `<div style="height:${20 + 80 * (Number(db.priceHistory[y]) - min) / (max - min || 1)}%" title="${esc(y)} : ${Number(db.priceHistory[y]).toLocaleString("fr-FR")} €"><span>${esc(y.slice(2))}</span></div>`).join("") + `</div></div>`;
-    }
-  }
+  const d = i.db, sp = (l, v) => v ? `<div class="spec"><span>${l}</span><b>${esc(v)}</b></div>` : "";
+  let html = i.photo ? `<img class="main" src="${i.photo}" alt="">` : "";
+  html += `<h2 class="d-title">${esc(i.marque)} ${esc(i.modele)}</h2><p class="d-sub"><span class="badge b-${slug(rName(i))}">${esc(rName(i))}</span> repéré le ${esc(i.date || "—")}${i.heure ? " à " + esc(i.heure) : ""}${i.lieu ? " à " + esc(i.lieu) : ""}</p>`;
+  if (i.immat) html += `<p class="d-sub">Plaque : ${esc(i.immat)}</p>`;
+  if (i.ai && i.ai.src && i.ai.src.length) html += `<p class="ai-badge">Reconnu par ${esc(i.ai.src.join(" + "))}</p>`;
+  if (d) {
+    html += `<div class="specs">${sp("Année", d.annee)}${sp("Pays", d.pays)}${sp("Moteur", d.moteur)}${sp("Puissance", d.puissance ? d.puissance + " ch" : "")}${sp("Vitesse max", d.vmax ? d.vmax + " km/h" : "")}${sp("0-100 km/h", d.zero100 ? d.zero100 + " s" : "")}${sp("Production", d.prod)}${priceOf(i) ? sp("Valeur estimée", euro(priceOf(i)) + " €") : ""}</div>`;
+    if (i.rareteWhy) html += `<p class="d-sub">Rareté : ${esc(i.rareteWhy)}</p>`;
+    if (d.history) html += `<h3>Histoire</h3><div class="story">${esc(d.history)}</div>`;
+    if (Array.isArray(d.anecdotes) && d.anecdotes.length) html += `<h3>Anecdotes</h3>` + d.anecdotes.map((a) => `<div class="anec">${esc(a)}</div>`).join("");
+    if (d.priceHistory) html += priceChart(d.priceHistory);
+  } else if (i.prixPerso) html += `<div class="price-box"><div class="now">${euro(i.prixPerso)} €</div><small>Valeur saisie manuellement</small></div>`;
   if (i.notes) html += `<h3>Mes notes</h3><div class="story you">${esc(i.notes)}</div>`;
-  html += `<button class="mini-btn danger" data-del="${Number(i.id)}">🗑 Supprimer</button>`;
+  html += `<button class="mini-btn danger" id="btn-del">Supprimer ce spot</button>`;
   $("detail-body").innerHTML = html;
   $("detail-body").querySelector(".main")?.addEventListener("click", (ev) => { $("lightbox-img").src = ev.target.src; $("lightbox").classList.remove("hidden"); });
-  $("detail").classList.remove("hidden");
+  $("btn-del").addEventListener("click", () => { if (confirm("Supprimer ce spotting ?")) { store.items = store.items.filter((x) => x.id !== id); save(); $("detail").classList.add("hidden"); renderGrid(); } });
+  $("detail").classList.remove("hidden"); $("detail").querySelector(".modal-content").scrollTop = 0;
 }
-$("detail-body").addEventListener("click", (e) => { const b = e.target.closest("[data-del]"); if (b && confirm("Supprimer ce spotting ?")) { store.items = store.items.filter((x) => x.id !== Number(b.dataset.del)); save(); $("detail").classList.add("hidden"); renderAll(); } });
 $("lightbox-close").onclick = () => $("lightbox").classList.add("hidden");
 $("detail-close").onclick = () => $("detail").classList.add("hidden");
 
-/* ---------- Stats avec graphiques ---------- */
-const charts = {};
-const PALETTE = ["#ff7a59", "#4da3ff", "#3fd07f", "#e8b64c", "#b58cff", "#ff6b9d", "#4dd0d0", "#ffa94d"];
-const CHART_OK = () => typeof Chart !== "undefined";
-function filteredStatsItems() {
-  const periode = $("st-periode").value, fm = $("st-marque").value, fc = $("st-cat").value;
-  let list = [...store.items];
-  if (periode !== "all") { const lim = Date.now() - Number(periode) * 864e5; list = list.filter((i) => i.date && new Date(i.date).getTime() >= lim); }
-  if (fm) list = list.filter((i) => i.marque === fm);
-  if (fc) list = list.filter((i) => i.categorie === fc);
-  return list;
+/* ---------- Encyclopédie ---------- */
+function renderEnc() {
+  const q = norm($("enc-search").value), fm = $("enc-marque").value, fc = $("enc-cat").value;
+  const list = CARS_DB.filter((c) => (!q || norm([c.marque, c.modele, c.moteur, c.annee, c.history, c.pays].join(" ")).includes(q)) && (!fm || c.marque === fm) && (!fc || c.catBase === fc || c.rarete === fc));
+  const S = { "annee-asc": (a, b) => (a.annee || 0) - (b.annee || 0), "annee-desc": (a, b) => (b.annee || 0) - (a.annee || 0), "prix-desc": (a, b) => (b.prixCourant || 0) - (a.prixCourant || 0), "prix-asc": (a, b) => (a.prixCourant ?? Infinity) - (b.prixCourant ?? Infinity), "puissance-desc": (a, b) => (b.puissance || 0) - (a.puissance || 0) }[$("enc-sort").value] || ((a, b) => norm(a.marque + a.modele).localeCompare(norm(b.marque + b.modele)));
+  list.sort(S);
+  $("enc-count").textContent = list.length + " / " + CARS_DB.length; $("enc-empty").style.display = list.length ? "none" : "block";
+  $("enc-grid").innerHTML = list.map((c) => `<div class="enc-card" data-mq="${esc(c.marque)}" data-mod="${esc(c.modele)}"><b>${esc(c.marque)} ${esc(c.modele)}</b><small>${esc(c.annee || "")}${c.moteur ? " · " + esc(c.moteur) : ""}${c.puissance ? " · " + esc(c.puissance) + " ch" : ""}</small><div><span class="badge b-${slug(c.rarete)}">${esc(c.rarete)}</span>${c.prixCourant ? `<span class="price">≈ ${euro(c.prixCourant)} €</span>` : ""}</div></div>`).join("");
 }
-function makeChart(id, config) {
-  if (!CHART_OK()) { const c = $(id); if (c && !c.dataset.off) { c.dataset.off = "1"; c.replaceWith(Object.assign(document.createElement("p"), { className: "help", id, textContent: "Graphique indisponible hors connexion." })); } return; }
-  if (charts[id]) charts[id].destroy(); charts[id] = new Chart($(id).getContext("2d"), config);
-}
-function renderStats() {
-  const items = filteredStatsItems(), now = new Date(), fmt = (n) => Number(n).toLocaleString("fr-FR");
-  $("s-total").textContent = items.length;
-  $("s-rare").textContent = items.filter((i) => i.categorie === "Rarissime").length;
-  $("s-month").textContent = store.items.filter((i) => { const d = new Date(i.date); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); }).length;
-  const totalValeur = items.map(priceOf).filter(Boolean).reduce((a, b) => a + b, 0);
-  $("s-valeur").textContent = totalValeur >= 1e6 ? (totalValeur / 1e6).toFixed(2) + " M€" : totalValeur ? Math.round(totalValeur / 1000) + " k€" : "—";
-  const topLieu = Object.entries(items.reduce((m, i) => { if (i.lieu) m[i.lieu] = (m[i.lieu] || 0) + 1; return m; }, {})).sort((a, b) => b[1] - a[1])[0];
-  $("s-top").textContent = topLieu ? topLieu[0] : "—";
-  $("s-marques-n").textContent = new Set(items.map((i) => i.marque)).size;
-  const maxP = Math.max(...items.map(itemPuissance), 0); $("s-puiss").textContent = maxP ? maxP + " ch" : "—";
-  const plusChere = items.slice().sort((a, b) => (priceOf(b) || 0) - (priceOf(a) || 0))[0];
-  $("s-record").textContent = plusChere ? (plusChere.marque + " " + plusChere.modele).slice(0, 16) : "—";
-  const count = (key) => Object.entries(items.reduce((m, i) => { const v = i[key]; if (v) m[v] = (m[v] || 0) + 1; return m; }, {})).sort((a, b) => b[1] - a[1]);
-  const bars = (arr, cls, icon) => { const mx = arr[0] ? arr[0][1] : 1; return arr.map(([k, v], idx) => `<div class="bar-row"><div class="lbl"><span>${icon}${esc(k)}</span><b>${v}</b></div><div class="bar ${cls}"><i style="width:${100 * v / mx}%;${cls ? "" : `background:${PALETTE[idx % PALETTE.length]}`}" ></i></div></div>`).join("") || "<small>Aucune donnée</small>"; };
-  $("s-marques").innerHTML = bars(count("marque").slice(0, 6), "", "");
-  $("s-lieux").innerHTML = bars(count("lieu").slice(0, 6), "g", "📍 ");
-  const cats = count("categorie");
-  makeChart("chart-cats", { type: "doughnut", data: { labels: cats.map((c) => c[0]), datasets: [{ data: cats.map((c) => c[1]), backgroundColor: PALETTE, borderWidth: 0 }] }, options: { plugins: { legend: { position: "bottom", labels: { color: "#7d8ba1", font: { size: 11 } } } } } });
-  const months = [];
-  for (let k = 11; k >= 0; k--) { const d = new Date(now.getFullYear(), now.getMonth() - k, 1); months.push({ key: d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"), label: d.toLocaleDateString("fr-FR", { month: "short" }), n: 0 }); }
-  store.items.forEach((i) => { const m = months.find((x) => x.key === norm(i.date).slice(0, 7)); if (m) m.n++; });
-  const ax = (y) => ({ x: { ticks: { color: "#7d8ba1", font: { size: 10 } }, grid: { display: false } }, y: Object.assign({ ticks: { color: "#7d8ba1" }, grid: { color: "#1c2431" } }, y) });
-  const noLegend = { plugins: { legend: { display: false } } };
-  makeChart("chart-activite", Object.assign({ type: "bar", data: { labels: months.map((m) => m.label), datasets: [{ data: months.map((m) => m.n), backgroundColor: "#ff7a59", borderRadius: 6 }] }, options: Object.assign({}, noLegend, { scales: ax({ ticks: { color: "#7d8ba1", stepSize: 1, precision: 0 } }) }) }));
-  const vals = months.map((m) => store.items.filter((i) => norm(i.date).slice(0, 7) <= m.key).reduce((a, i) => a + (priceOf(i) || 0), 0));
-  makeChart("chart-valeur", { type: "line", data: { labels: months.map((m) => m.label), datasets: [{ data: vals, borderColor: "#3fd07f", backgroundColor: "rgba(63,208,127,.15)", fill: true, tension: 0.35, pointRadius: 2 }] }, options: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => fmt(c.parsed.y) + " €" } } }, scales: ax({ ticks: { color: "#7d8ba1", callback: (v) => v >= 1e6 ? v / 1e6 + " M€" : v / 1000 + "k" } }) } });
-  const mq = count("marque").slice(0, 8);
-  makeChart("chart-marques", { type: "bar", data: { labels: mq.map((m) => m[0]), datasets: [{ data: mq.map((m) => m[1]), backgroundColor: mq.map((_, i) => PALETTE[i % PALETTE.length]), borderRadius: 6 }] }, options: { indexAxis: "y", plugins: { legend: { display: false } }, scales: { x: { ticks: { color: "#7d8ba1", stepSize: 1, precision: 0 }, grid: { color: "#1c2431" } }, y: { ticks: { color: "#eaf1f8", font: { size: 11 } }, grid: { display: false } } } } });
-}
-["st-periode", "st-marque", "st-cat"].forEach((id) => $(id).addEventListener("change", renderStats));
+$("enc-grid").addEventListener("click", (e) => {
+  const el = e.target.closest(".enc-card"); if (!el) return;
+  const c = findCar(el.dataset.mq, el.dataset.mod); if (!c) return;
+  $("detail-body").innerHTML = modelCardHtml(c) + `<button class="mini-btn" id="btn-spot-this">Spotter ce modèle</button>`;
+  $("btn-spot-this").addEventListener("click", () => { $("detail").classList.add("hidden"); $("marque").value = c.marque; $("modele").value = c.modele; showModelCard(); switchTab("ajout"); window.scrollTo(0, 0); });
+  $("detail").classList.remove("hidden"); $("detail").querySelector(".modal-content").scrollTop = 0;
+});
+["enc-search", "enc-marque", "enc-cat", "enc-sort"].forEach((id) => $(id).addEventListener("input", renderEnc));
 
-/* ---------- Navigation / init ---------- */
+/* ---------- Navigation et démarrage ---------- */
 function switchTab(name) {
   document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.tab === name));
   document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === name));
-  if (name === "stats") renderStats();
+  if (name === "stats" && window.renderStats) renderStats();
   if (name === "liste") renderGrid();
+  if (name === "enc") renderEnc();
 }
 document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => switchTab(t.dataset.tab)));
-["search", "f-cat", "f-marque", "f-annee", "f-prix", "f-sort"].forEach((id) => $(id).addEventListener("input", renderGrid));
-function renderAll() { renderGrid(); }
-
-initDatalists();
-(function initFilters() {
-  const uniq = [...new Set([...CARS_DB.map((c) => c.catBase), "Rarissime", "Sportive", "Luxe", "Classique", "Quotidienne"].filter(Boolean))];
-  $("f-cat").innerHTML += uniq.map((c) => `<option>${esc(c)}</option>`).join("");
-  const marques = [...new Set(CARS_DB.map((c) => c.marque))].sort();
-  $("f-marque").innerHTML += marques.map((m) => `<option>${esc(m)}</option>`).join("");
-  $("st-marque").innerHTML += marques.map((m) => `<option>${esc(m)}</option>`).join("");
-  const annees = [...new Set(CARS_DB.map((c) => c.annee).filter(Boolean))].sort((a, b) => b - a);
-  $("f-annee").innerHTML += annees.map((a) => `<option>${esc(a)}</option>`).join("");
-  $("st-cat").innerHTML += [...new Set([...uniq, ...store.items.map((i) => i.categorie)].filter(Boolean))].map((c) => `<option>${esc(c)}</option>`).join("");
+(function init() {
+  const brands = [...new Set(CARS_DB.map((c) => c.marque))].sort((a, b) => a.localeCompare(b));
+  const opts = (a) => a.map((x) => `<option value="${esc(x)}">${esc(x)}</option>`).join("");
+  const rars = Object.keys(RANK), cats = [...new Set(CARS_DB.map((c) => c.catBase).filter(Boolean))];
+  $("marques-list").innerHTML = brands.map((m) => `<option value="${esc(m)}">`).join("");
+  ["f-marque", "st-marque", "enc-marque"].forEach((id) => { $(id).innerHTML += opts(brands); });
+  $("f-cat").innerHTML += opts(rars); $("st-cat").innerHTML += opts(rars);
+  $("enc-cat").innerHTML += opts([...cats, ...rars]);
+  $("f-annee").innerHTML += opts([...new Set(CARS_DB.map((c) => c.annee).filter(Boolean))].sort((a, b) => b - a).map(String));
   $("date").value = new Date().toISOString().slice(0, 10);
+  fillModels(); gvState(); renderGrid();
+  const s = document.createElement("script"); s.src = "stats.js"; s.onload = () => window.SG_STATS && SG_STATS(); document.body.appendChild(s);
 })();
-gvState();
-renderAll();
