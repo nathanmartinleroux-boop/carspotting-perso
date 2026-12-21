@@ -1,0 +1,10 @@
+{
+  "name": "CarSpot Perso",
+  "short_name": "CarSpot",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0d0d12",
+  "theme_color": "#0d0d12",
+  "description": "Carspotting personnel : collection, stats, anecdotes",
+  "icons": []
+}
