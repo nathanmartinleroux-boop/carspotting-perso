@@ -20,7 +20,6 @@ async function ensureModel() {
   aiLoading = false;
 }
 
-/* Traduction des classes ImageNet vers nos données */
 const AI_KEYWORDS = [
   { kw: ["sports car", "convertible", "coupe", "cabriolet"], cat: "Sportive" },
   { kw: ["limousine", "luxury"], cat: "Luxe" },
@@ -29,7 +28,7 @@ const AI_KEYWORDS = [
 ];
 
 async function analyzePhoto() {
-  currentPhotoData = null;
+  currentPhotoData = $("preview").src || null;
   aiSuggestion = null;
   $("ai-result").classList.add("hidden");
   await ensureModel();
@@ -39,7 +38,6 @@ async function analyzePhoto() {
     const preds = await aiModel.classify(img, 5);
     if (!preds.length) return;
     const top = preds[0];
-    // catéralité devinée par mots-clés sur les 5 prédictions
     let cat = "";
     for (const p of preds) {
       for (const g of AI_KEYWORDS) if (g.kw.some((k) => p.className.toLowerCase().includes(k))) cat = g.cat;
@@ -56,26 +54,23 @@ async function analyzePhoto() {
 
 $("ai-apply").addEventListener("click", () => {
   if (!aiSuggestion) return;
-  // tenter de mapper le label IA vers notre base
   const words = aiSuggestion.label.toLowerCase();
-  const match = (window.MODELS_DB || []).find((m) => words.includes(m.marque.toLowerCase()) || words.includes(m.modele.toLowerCase().split(" ")[0]));
+  const match = CARS_DB.find((m) => words.includes(m.marque.toLowerCase()) || words.includes(m.modele.toLowerCase().split(" ")[0]));
   if (match) {
     $("marque").value = match.marque;
     $("modele").value = match.modele;
-    fillFromDB(match);
-  } else {
-    if (!$("marque").value) $("marque").focus();
+    if (match.annee) $("date").value = $("date").value || new Date().toISOString().slice(0, 10);
   }
   if (aiSuggestion.cat) $("categorie").value = aiSuggestion.cat;
   $("ai-result").classList.add("hidden");
 });
 $("ai-dismiss").addEventListener("click", () => $("ai-result").classList.add("hidden"));
 
-/* ---------- Photos ---------- */nfunction readPhoto(file) {
+/* ---------- Photos ---------- */
+function readPhoto(file) {
   const r = new FileReader();
   r.onload = () => {
-    currentPhotoData = r.result;
-    $("preview").src = currentPhotoData;
+    $("preview").src = r.result;
     $("preview-zone").classList.remove("hidden");
     analyzePhoto();
   };
@@ -84,48 +79,49 @@ $("ai-dismiss").addEventListener("click", () => $("ai-result").classList.add("hi
 $("input-cam").addEventListener("change", (e) => e.target.files[0] && readPhoto(e.target.files[0]));
 $("input-gal").addEventListener("change", (e) => e.target.files[0] && readPhoto(e.target.files[0]));
 
-/* ---------- Base : autocomplétion et fiche auto ---------- */nfunction fillFromDB(m) {
-  if (m.pays) $("pays-info") && ($("pays-info").textContent = m.pays);
-}
-
+/* ---------- Autocomplétion ---------- */
 function initDatalists() {
   const marques = [...new Set(CARS_DB.map((c) => c.marque))].sort();
   $("marques-list").innerHTML = marques.map((m) => `<option value="${m}">`).join("");
-  $("modele").addEventListener("input", () => {
+  const fillModels = () => {
     const mq = $("marque").value.trim().toLowerCase();
-    const list = CARS_DB.filter((c) => (!mq || c.marque.toLowerCase() === mq || c.marque.toLowerCase().includes(mq)));
+    const list = CARS_DB.filter((c) => !mq || c.marque.toLowerCase().includes(mq));
     $("modeles-list").innerHTML = list.map((c) => `<option value="${c.modele}">`).join("");
-  });
+  };
+  $("marque").addEventListener("input", fillModels);
+  fillModels();
 }
 
-/* ---------- Formulaire ---------- */n$("form").addEventListener("submit", (e) => {
+/* ---------- Formulaire ---------- */
+$("form").addEventListener("submit", (e) => {
   e.preventDefault();
   const marque = $("marque").value.trim();
   const modele = $("modele").value.trim();
   const db = CARS_DB.find((c) => c.marque.toLowerCase() === marque.toLowerCase() && c.modele.toLowerCase() === modele.toLowerCase());
   const item = {
-    id: Date.now(),
-    marque, modele,
+    id: Date.now(), marque, modele,
     immat: $("immat").value.trim(),
     categorie: $("categorie").value,
     date: $("date").value,
     lieu: $("lieu").value.trim(),
     notes: $("notes").value.trim(),
-    photo: currentPhotoData,
+    photo: $("preview").src || null,
     aiConfidence: aiSuggestion ? aiSuggestion.proba : null,
   };
-  if (db) { item.db = { moteur: db.moteur, puissance: db.puissance, annee: db.annee, pays: db.pays, history: db.history, anecdotes: db.anecdotes, priceHistory: db.priceHistory }; }
+  if (db) item.db = { moteur: db.moteur, puissance: db.puissance, annee: db.annee, pays: db.pays, history: db.history, anecdotes: db.anecdotes, priceHistory: db.priceHistory, prod: db.prod };
   store.items.unshift(item);
   save();
   e.target.reset();
+  $("preview").removeAttribute("src");
   $("preview-zone").classList.add("hidden");
   $("ai-result").classList.add("hidden");
-  currentPhotoData = null; aiSuggestion = null;
+  aiSuggestion = null;
   renderAll();
   switchTab("liste");
 });
 
-/* ---------- Rendu collection ---------- */nfunction priceOf(item) {
+/* ---------- Collection ---------- */
+function priceOf(item) {
   if (!item.db || !item.db.priceHistory) return null;
   const years = Object.keys(item.db.priceHistory);
   return item.db.priceHistory[years[years.length - 1]];
@@ -151,7 +147,8 @@ function renderGrid() {
     </div>`).join("");
 }
 
-/* ---------- Fiche détail ---------- */nwindow.openDetail = function (id) {
+/* ---------- Fiche détail ---------- */
+window.openDetail = function (id) {
   const i = store.items.find((x) => x.id === id);
   if (!i) return;
   const db = i.db;
@@ -195,7 +192,8 @@ window.showLightbox = function (src) { $("lightbox-img").src = src; $("lightbox"
 $("lightbox-close").onclick = () => $("lightbox").classList.add("hidden");
 $("detail-close").onclick = () => $("detail").classList.add("hidden");
 
-/* ---------- Stats ---------- */nfunction renderStats() {
+/* ---------- Stats ---------- */
+function renderStats() {
   const items = store.items;
   const now = new Date();
   $("s-total").textContent = items.length;
@@ -216,10 +214,24 @@ $("detail-close").onclick = () => $("detail").classList.add("hidden");
   $("s-activity").innerHTML = `<div class="chart wide">` + months.map((m) => `<div class="bar" style="height:${8 + 88 * m.n / maxM}%" title="${m.label} : ${m.n}"><span>${m.label}</span></div>`).join("") + `</div>`;
 }
 
-/* ---------- Navigation / init ---------- */nfunction switchTab(name) {
+/* ---------- Navigation / init ---------- */
+function switchTab(name) {
   document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.tab === name));
   document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === name));
   if (name === "stats") renderStats();
   if (name === "liste") renderGrid();
 }
-document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click
+document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => switchTab(t.dataset.tab)));
+["search", "f-cat", "f-marque"].forEach((id) => $(id).addEventListener("input", renderGrid));
+
+function renderAll() { renderGrid(); }
+
+initDatalists();
+(function initFilters() {
+  const cats = [...new Set(CARS_DB.map((c) => c.catBase))];
+  $("f-cat").innerHTML += cats.map((c) => `<option>${c}</option>`).join("");
+  const marques = [...new Set(CARS_DB.map((c) => c.marque))].sort();
+  $("f-marque").innerHTML += marques.map((m) => `<option>${m}</option>`).join("");
+  $("date").value = new Date().toISOString().slice(0, 10);
+})();
+renderAll();
