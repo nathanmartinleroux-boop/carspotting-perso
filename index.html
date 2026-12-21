@@ -32,9 +32,11 @@
       </label>
     </div>
     <div id="preview-zone" class="hidden"><img id="preview" alt="Aperçu"></div>
+    <div id="ai-status" class="ai-result hidden"></div>
     <div id="ai-result" class="ai-result hidden">
       🤖 <span id="ai-text"></span>
       <button id="ai-apply" class="mini-btn">Appliquer</button>
+      <button id="ai-dismiss" class="mini-btn ghost">Modifier moi-même</button>
     </div>
     <form id="form">
       <input type="text" id="marque" placeholder="Marque (ex: Porsche)" list="marques-list" required>
@@ -98,7 +100,11 @@
   <img id="lightbox-img" alt="">
   <button id="lightbox-close" class="close">✕</button>
 </div>
+<!-- IA de reconnaissance embarquée (fonctionne hors ligne, 100% sur le téléphone) -->
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js"></script>
 <script src="cars-data.js"></script>
+<script src="models-db.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
