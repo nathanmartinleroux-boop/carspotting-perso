@@ -2,7 +2,7 @@
 /* Seuls les noms commerciaux et leurs parenthèses explicites servent d'indices.
    La description, l'historique et les anecdotes ne sont jamais consultés. */
 const RECOG_GENERIC = new Set(("car motor vehicle automobile vehicle supercar sports sport sedan sports sedan subcompact grand tourer touring performance luxury hot hatch hatchback suv coupe convertible cabriolet roadster van minivan pickup wagon taxi limousine vehicle class automobile racer classic antique vintage edition series version model car brand").split(/\s+/));
-const RECOG_WT = { guess: 4, logo: 3, entity: 2, title: 1.5, ocr: 1.2, url: 1, label: 0.5 };
+const RECOG_WT = { guess: 4, logo: 3, entity: 2, page: 1.5, title: 1.5, ocr: 1.2, url: 1, label: 0.5 };
 const RECOG_BRAND_WORDS = new Set(BRAND_TOK.flatMap((o) => o.w));
 const RECOG_MODELS = CARS_DB.map((c, index) => {
   const forms = [String(c.modele || "").split("(")[0].trim(), ...(String(c.modele || "").match(/\(([^()]*)\)/g) || []).map((x) => x.slice(1, -1).trim())];
@@ -61,24 +61,60 @@ matchBrand = function (texts) {
   });
   return [...new Set(exact)].sort((a, b) => b.length - a.length)[0] || null;
 };
+/* Re-encode locally before upload: keep the longest edge at 1600 px and the
+   base64 payload below 4 MiB (well below Vision's 10 MiB inline-image limit). */
+async function visionImageBase64(dataUrl) {
+  const image = await new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error("photo illisible"));
+    img.src = dataUrl;
+  });
+  let scale = Math.min(1, 1600 / Math.max(image.naturalWidth || image.width, image.naturalHeight || image.height));
+  let quality = 0.84;
+  for (let i = 0; i < 10; i++) {
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round((image.naturalWidth || image.width) * scale));
+    canvas.height = Math.max(1, Math.round((image.naturalHeight || image.height) * scale));
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("préparation de la photo impossible");
+    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const encoded = canvas.toDataURL("image/jpeg", quality).split(",")[1] || "";
+    if (encoded.length <= 4 * 1024 * 1024) return encoded;
+    if (quality > 0.68) quality -= 0.08;
+    else scale *= 0.8;
+  }
+  throw new Error("photo trop volumineuse après réduction");
+}
 googleVision = async function (dataUrl) {
-  const b64 = await shrink(dataUrl, 1200); if (!b64) return [];
-  const body = { requests: [{ image: { content: b64 }, features: [{ type: "WEB_DETECTION", maxResults: 30 }, { type: "WEB_IMAGE_ANNOTATION", maxResults: 20 }, { type: "LOGO_DETECTION", maxResults: 5 }, { type: "TEXT_DETECTION", maxResults: 15 }, { type: "LABEL_DETECTION", maxResults: 10 }, { type: "OBJECT_LOCALIZATION", maxResults: 5 }] }] };
+  const b64 = await visionImageBase64(dataUrl);
+  const body = { requests: [{ image: { content: b64 }, features: [{ type: "WEB_DETECTION", maxResults: 30 }, { type: "LOGO_DETECTION", maxResults: 5 }, { type: "TEXT_DETECTION", maxResults: 15 }, { type: "LABEL_DETECTION", maxResults: 10 }, { type: "OBJECT_LOCALIZATION", maxResults: 5 }] }] };
   let r;
   try { r = await fetch("https://vision.googleapis.com/v1/images:annotate?key=" + encodeURIComponent(GV_KEY()), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); }
-  catch (e) { throw new Error("pas de connexion Internet"); }
-  if (!r.ok) throw new Error(r.status === 403 ? "API Vision refusée (403) : active l'API Cloud Vision et la facturation sur ton projet Google Cloud" : r.status === 429 ? "quota mensuel atteint (429)" : r.status === 400 ? "clé refusée (400) : clé invalide ou restreinte" : "erreur " + r.status);
-  const j = (await r.json()).responses[0] || {}, w = j.webDetection || {}, out = [], seen = new Set();
-  const push = (arr, k) => (arr || []).forEach((x) => { const t = typeof x === "string" ? x : ""; if (!t.trim() || seen.has(t)) return; seen.add(t); out.push({ t, k }); });
-  push((w.bestGuessLabels || []).map((x) => x.label), "guess");
-  push((j.logoAnnotations || []).filter((x) => Number(x.score) >= 0.6).map((x) => x.description), "logo");
-  push((w.webEntities || []).map((x) => x.description), "entity");
-  push((w.pagesWithMatchingImages || []).map((x) => (x.pageTitle || "").replace(/\s*[|].*$/, "")), "title");
-  push((w.pagesWithMatchingImages || []).map((x) => x.url), "url");
-  push((j.textAnnotations || []).map((x) => x.description), "ocr");
-  push([...(w.visuallySimilarImages || []), ...(w.partialMatchingImages || [])].map((x) => x.url), "url");
-  push((j.localizedObjectAnnotations || []).map((x) => x.name), "label");
-  push((j.labelAnnotations || []).map((x) => x.description), "label");
+  catch (e) { throw new Error("connexion à Google Vision impossible"); }
+  let payload = {};
+  try { payload = await r.json(); } catch (_) {}
+  if (!r.ok) {
+    const message = payload.error?.message || r.statusText || "erreur sans détail";
+    throw new Error(`erreur Google Vision (${r.status}) : ${String(message).slice(0, 220)}`);
+  }
+  const j = payload.responses?.[0] || {}, w = j.webDetection || {}, out = [], seen = new Set();
+  const push = (arr, k, value = (x) => x) => (arr || []).forEach((x) => {
+    const t = typeof value(x) === "string" ? value(x).trim() : "";
+    if (!t || seen.has(k + "\0" + t)) return;
+    seen.add(k + "\0" + t);
+    out.push({ t, k, ...(Number.isFinite(Number(x?.score)) ? { score: Number(x.score) } : {}) });
+  });
+  push(w.bestGuessLabels, "guess", (x) => x.label);
+  push((j.logoAnnotations || []).filter((x) => Number(x.score) >= 0.6), "logo", (x) => x.description);
+  push(w.webEntities, "entity", (x) => x.description);
+  push(w.pagesWithMatchingImages, "page", (x) => (x.pageTitle || "").replace(/\s*[|].*$/, ""));
+  push(w.pagesWithMatchingImages, "url", (x) => x.url);
+  push(w.fullMatchingImages, "url", (x) => x.url);
+  push(j.textAnnotations, "ocr", (x) => x.description);
+  push([...(w.visuallySimilarImages || []), ...(w.partialMatchingImages || [])], "url", (x) => x.url);
+  push(j.localizedObjectAnnotations, "label", (x) => x.name);
+  push(j.labelAnnotations, "label", (x) => x.description);
   return out;
 };
 analyzePhoto = async function () {
@@ -98,8 +134,8 @@ analyzePhoto = async function () {
   const score = new Map(), add = (c, source, s) => { const o = score.get(c) || { car: c, local: 0, google: 0 }; o[source] += s; score.set(c, o); };
   texts.filter((x) => x.k !== "label").forEach((x) => matchIn(x.t, true).forEach((h) => add(h.c, "google", h.s * (RECOG_WT[x.k] || 1))));
   candidates = [...score.values()].sort((a, b) => ((Number(b.local > 0 && b.google > 0) - Number(a.local > 0 && a.google > 0)) || b.google - a.google || b.local - a.local));
-  const read = texts.filter((x) => ["guess", "entity", "logo", "title", "url", "ocr"].includes(x.k)).slice(0, 8)
-    .map((x) => `${({ guess: "Hypothèse", entity: "Entité", logo: "Logo", title: "Page", url: "URL", ocr: "Texte" })[x.k]}: ${x.t}`);
+  const read = texts.filter((x) => ["guess", "entity", "logo", "page", "title", "url", "ocr"].includes(x.k)).slice(0, 8)
+    .map((x) => `${({ guess: "Hypothèse", entity: "Entité", logo: "Logo", page: "Page", title: "Page", url: "URL", ocr: "Texte" })[x.k]}: ${x.t}`);
   const readHtml = read.length ? `<div class="src-line">Google Vision a lu : ${esc(read.join(" · "))}</div>` : (GV_KEY() ? `<div class="src-line">Google Vision n'a rien lu de précis sur cette photo.</div>` : "");
   let html;
   if (candidates.length) {
