@@ -1,21 +1,24 @@
-/* SpotGarage — correctifs : stockage des photos, photos de modèles */
+/* SpotGarage — correctif : photos réduites avant enregistrement */
 (() => {
   "use strict";
-  const $ = (id) => document.getElementById(id);
-  const compress = (src, max, q) => new Promise((res) => {
+  const preview = document.getElementById("preview");
+  if (!preview) return;
+  const shrink = (src) => new Promise((res) => {
     const im = new Image();
     im.onload = () => {
-      const r = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement("canvas");
+      const r = Math.min(1, 1000 / Math.max(im.width, im.height)), c = document.createElement("canvas");
       c.width = Math.max(1, Math.round(im.width * r)); c.height = Math.max(1, Math.round(im.height * r));
       c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
-      stockRes = c.toDataURL("image/jpeg", q); res(stockRes);
+      res(c.toDataURL("image/jpeg", 0.72));
     };
-    im.onerror = () => res(src);
+    im.onerror = () => res(null);
     im.src = src;
-  })();
-  window.readPhoto = function (file) {
-    if (!file.type.startsWith("image/")) { alert("Ce fichier n'est pas une image."); return; }
-    const r = new FileReader();
-    im.onload = async () => {
-      const img = $("preview"); let src = r.result;
-      $("photo-meta").text
+  });
+  preview.addEventListener("load", async () => {
+    const src = preview.src;
+    if (preview.dataset.reduced || !src.startsWith("data:image/")) return;
+    const small = await shrink(src);
+    if (!small || small.length >= src.length) return;
+    preview.dataset.reduced = "1"; preview.src = small; delete preview.dataset.reduced;
+  });
+})();
