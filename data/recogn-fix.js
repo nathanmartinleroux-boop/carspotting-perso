@@ -145,7 +145,7 @@ function matchGeminiCar(result) {
     else if (model.includes(query) || query.includes(model) || cm.includes(compact) || compact.includes(cm)) score = 88;
     else {
       const qTokens = query.split(" ").filter(Boolean), mTokens = model.split(" ").filter(Boolean);
-      const overlap = qTokens.filter((x) => mTokens.some((y) => x === y || (x.length >= 3 && y.length >= 3 && (x.includes(y) || y.includes(x)))).length;
+      const overlap = qTokens.filter((x) => mTokens.some((y) => x === y || (x.length >= 3 && y.length >= 3 && (x.includes(y) || y.includes(x))))).length;
       score = overlap ? 60 + overlap * 8 : 0;
       const dist = editDistance(compact, cm);
       if (dist <= Math.max(1, Math.floor(Math.max(compact.length, cm.length) * 0.2))) score = Math.max(score, 75 - dist * 3);
