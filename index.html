@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://cdn.simpleicons.org https://upload.wikimedia.org; connect-src 'self' https://cdn.jsdelivr.net https://generativelanguage.googleapis.com https://vision.googleapis.com https://storage.googleapis.com https://nominatim.openstreetmap.org https://en.wikipedia.org; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://cdn.jsdelivr.net https://cdn.simpleicons.org https://upload.wikimedia.org; connect-src 'self' https://cdn.jsdelivr.net https://generativelanguage.googleapis.com https://vision.googleapis.com https://storage.googleapis.com https://nominatim.openstreetmap.org https://en.wikipedia.org https://commons.wikimedia.org; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self';">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <meta name="referrer" content="no-referrer">
@@ -24,6 +24,7 @@
     <button class="tab" data-tab="liste"><span class="ti">▦</span><span>Collection</span></button>
     <button class="tab" data-tab="stats"><span class="ti">▥</span><span>Stats</span></button>
     <button class="tab" data-tab="enc"><span class="ti">▤</span><span>Encyclopédie</span></button>
+    <button class="tab" data-tab="learn"><span class="ti">✎</span><span>Apprendre</span></button>
   </nav>
 </header>
 <main>
@@ -115,14 +116,20 @@
     <div id="enc-grid"></div>
     <p id="enc-empty" class="empty">Aucun modèle.</p>
   </section>
+  <section id="learn" class="panel"><div class="section-head"><h2>Apprendre</h2><p>Reconnaître, entretenir, collectionner : fiches et quiz.</p></div><div id="learn-body"></div></section>
 </main>
 <div id="detail" class="modal hidden"><div class="modal-content"><button id="detail-close" class="close">✕</button><div id="detail-body"></div></div></div>
 <div id="lightbox" class="modal hidden"><img id="lightbox-img" alt=""><button id="lightbox-close" class="close">✕</button></div>
 <div id="settings" class="modal hidden">
   <div class="modal-content"><button id="settings-close" class="close">✕</button>
     <h2>Réglages</h2>
-    <h3>Reconnaissance Google Vision</h3>
-    <p class="help">C'est le moteur qui identifie la marque et le modèle exact. Colle une clé API Google Cloud Vision (1 000 analyses gratuites par mois). Elle reste stockée uniquement sur ton téléphone, jamais en ligne.</p>
+    <h3>Gemini (recommandé)</h3>
+    <p class="help">Analyse la photo et propose marque et modèle. Clé gratuite sur Google AI Studio, gardée sur ton téléphone.</p>
+    <input type="password" id="gemini-key" placeholder="Clé API Gemini" autocomplete="off">
+    <button id="gemini-save" class="mini-btn">Enregistrer</button> <button id="gemini-test" class="mini-btn">Tester</button> <button id="gemini-clear" class="mini-btn ghost">Supprimer</button>
+    <p id="gemini-state" class="help"></p>
+    <h3>Google Vision (secours, facultatif)</h3>
+    <p class="help">Utilisé seulement si Gemini échoue. Colle une clé API Google Cloud Vision (1 000 analyses gratuites par mois). Elle reste stockée uniquement sur ton téléphone, jamais en ligne.</p>
     <input type="password" id="gv-key" placeholder="Clé API Google (AIza…)">
     <button id="gv-save" class="mini-btn">Enregistrer la clé</button>
     <button id="gv-clear" class="mini-btn ghost">Supprimer la clé</button>
@@ -134,8 +141,6 @@
   </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js"></script>
 <script src="cars-data.js"></script>
 <script src="data/brands.js"></script>
 <script src="data/logos.js"></script>
@@ -145,9 +150,11 @@
 <script src="data/models-5.js"></script>
 <script src="data/models-6.js"></script>
 <script src="data/models-7.js"></script>
+<script src="populaires.js"></script>
+<script src="rarity.js"></script>
 <script src="app.js"></script>
-<script src="data/recogn-fix.js"></script>
-<script src="data/gemini.js"></script>
+<script src="recognition.js"></script>
+<script src="apprendre.js"></script>
 <script src="data/fixes-2.js"></script>
 </body>
 </html>

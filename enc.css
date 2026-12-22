@@ -47,3 +47,16 @@
 .enc-card.with-photo .enc-thumb{display:block;grid-row:span 3;height:84px;border-radius:10px}
 .enc-card.with-photo b,.enc-card.with-photo small,.enc-card.with-photo div{grid-column:2}
 @media(min-width:600px){#enc-grid{grid-template-columns:1fr 1fr}}
+
+/* Lisibilité */
+.badge.b-legendaire{background:#b3261e;color:#fff;box-shadow:none}.badge.b-tres-rare{background:#a84300;color:#fff}.badge.b-rare{background:#7a5600;color:#fff}.badge.b-peu-courante{background:#1d5fbf;color:#fff}.badge.b-commune{background:#2e6b3f;color:#fff}
+.chip{background:var(--accent-soft);color:var(--text);border-color:var(--accent)}
+.pr-row{display:grid;grid-template-columns:44px 1fr auto;gap:8px;align-items:center;font-size:.85rem;margin:6px 0;color:var(--text)}
+.pr-row i{height:10px;background:var(--surface-2);border-radius:9px;overflow:hidden}.pr-row em{display:block;height:100%;background:var(--accent)}
+.picker-option img{width:28px;height:28px;object-fit:contain;background:#fff;border-radius:6px}
+#learn-body li{margin:6px 0}
+
+@media(max-width:520px){.tab{padding:0 2px;font-size:11px}}
+.bar-row{margin:10px 0}.bar-row .lbl{display:flex;justify-content:space-between;font-size:.9rem}
+.bar{height:10px;background:var(--surface-2);border-radius:9px;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--accent)}.bar.g i{background:var(--green)}
+.c-gold b{font-size:1.4rem;line-height:1.25}
