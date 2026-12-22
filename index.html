@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://cdn.jsdelivr.net https://vision.googleapis.com https://nominatim.openstreetmap.org; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://cdn.simpleicons.org; connect-src 'self' https://cdn.jsdelivr.net https://vision.googleapis.com https://nominatim.openstreetmap.org; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self';">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <meta name="referrer" content="no-referrer">
@@ -34,17 +34,17 @@
       <label class="photo-box"><input type="file" accept="image/*" id="input-gal" hidden><span class="pi">▤</span><b>Galerie</b><small>photos passées</small></label>
     </div>
     <div id="preview-zone" class="hidden"><img id="preview" alt="Aperçu"><div id="photo-meta" class="photo-meta"></div></div>
-    <div id="ai-status" class="recog hidden"></div>
+    <div id="ai-status" class="recog hidden" role="status" aria-live="polite"></div>
     <div id="ai-result" class="recog hidden">
       <div id="ai-text"></div>
       <button id="ai-dismiss" class="mini-btn ghost">Fermer</button>
     </div>
     <form id="form" class="glass" autocomplete="off">
       <div class="row2">
-        <div class="field"><label>Marque</label><input type="text" id="marque" placeholder="Porsche" list="marques-list" required maxlength="40"></div>
-        <div class="field"><label>Modèle / variante</label><input type="text" id="modele" placeholder="911 GT3 RS" list="modeles-list" required maxlength="60"></div>
+        <div class="field picker-field"><label for="marque">Marque</label><div class="picker-wrap"><img id="brand-logo" class="brand-logo hidden" alt=""><input type="text" id="marque" placeholder="Choisir une marque" required maxlength="40" autocomplete="off" aria-autocomplete="list" aria-controls="brand-options" aria-expanded="false"><button type="button" class="picker-chevron" aria-label="Afficher les marques" data-picker="brand-options">⌄</button><div id="brand-options" class="picker-options hidden" role="listbox"></div></div></div>
+        <div class="field picker-field"><label for="modele">Modèle / variante</label><div class="picker-wrap"><input type="text" id="modele" placeholder="Choisir ou saisir un modèle" required maxlength="60" autocomplete="off" aria-autocomplete="list" aria-controls="model-options" aria-expanded="false"><button type="button" class="picker-chevron" aria-label="Afficher les modèles" data-picker="model-options">⌄</button><div id="model-options" class="picker-options hidden" role="listbox"></div></div></div>
       </div>
-      <datalist id="marques-list"></datalist><datalist id="modeles-list"></datalist>
+      
       <div id="model-card" class="model-card hidden"></div>
       <div class="field"><label>Immatriculation <small>(optionnel)</small></label><input type="text" id="immat" placeholder="AA-123-BB" maxlength="20"></div>
       <div class="row2">
