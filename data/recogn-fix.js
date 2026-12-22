@@ -1,32 +1,48 @@
 /* SpotGarage - correctif de reconnaissance (chargé après app.js) */
-/* Poids de chaque source Google : l'hypothèse principale et le logo pèsent plus qu'une étiquette générique. */
+/* Seuls les noms commerciaux et leurs parenthèses explicites servent d'indices.
+   La description, l'historique et les anecdotes ne sont jamais consultés. */
+const RECOG_GENERIC = new Set(("car motor vehicle automobile vehicle supercar sports sport sedan sports sedan subcompact grand tourer touring performance luxury hot hatch hatchback suv coupe convertible cabriolet roadster van minivan pickup wagon taxi limousine vehicle class automobile racer classic antique vintage edition series version model car brand").split(/\s+/));
 const RECOG_WT = { guess: 4, logo: 3, entity: 2, title: 1.5, ocr: 1.2, url: 1, label: 0.5 };
-/* Chaque mot du modèle vaut 2 points s'il contient un chiffre ou fait plus de 3 lettres, sinon 1. */
-const RECOG_TOK = new Map(CARS_DB.map((c) => [c, modelToks(c).map((x) => [x, /\d/.test(x) || x.length > 3 ? 2 : 1])]));
+const RECOG_BRAND_WORDS = new Set(BRAND_TOK.flatMap((o) => o.w));
+const RECOG_MODELS = CARS_DB.map((c, index) => {
+  const forms = [String(c.modele || "").split("(")[0].trim(), ...(String(c.modele || "").match(/\(([^()]*)\)/g) || []).map((x) => x.slice(1, -1).trim())];
+  const variants = forms.map((form) => {
+    const words = toks(form);
+    const specific = [...new Set(words.filter((x) => !RECOG_GENERIC.has(x) && !RECOG_BRAND_WORDS.has(x)))];
+    return { words, specific, exact: words.join(" ") };
+  }).filter((x) => x.specific.length);
+  return { c, index, variants };
+});
 function recogBrands(set) {
   const f = BRAND_TOK.filter((o) => o.w.every((x) => set.has(x))).map((o) => o.b);
   Object.keys(BRAND_ALIASES).forEach((a) => { if (set.has(a)) BRAND_ALIASES[a].forEach((b) => f.push(b)); });
   return [...new Set(f)];
 }
-/* Reconnaît marque + modèle dans un texte, même partiel (« ferrari 296 », « aventador svj », « bmw c63 », « huracan »). */
+/* Un libellé de classe ou une marque seule ne suffit jamais. La correspondance
+   porte sur un identifiant spécifique du nom/alias et sur des mots entiers. */
 matchIn = function (text, brandless) {
-  const raw = toks(text); if (!raw.length) return [];
-  const set = new Set(raw), joined = " " + raw.join(" ") + " ", brands = recogBrands(set), hits = [];
-  if (!brands.length && !brandless) return [];
-  const hit = (x) => set.has(x) || (x.length >= 3 && joined.includes(x)) || (/^\d+$/.test(x) && raw.some((t) => /[a-z]/.test(t[0]) && t.slice(-x.length) === x));
-  CARS_DB.forEach((c) => {
+  const words = toks(text); if (!words.length) return [];
+  const set = new Set(words), brands = recogBrands(set), candidates = [];
+  RECOG_MODELS.forEach(({ c, index, variants }) => {
     if (brands.length && !brands.includes(c.marque)) return;
-    const tp = RECOG_TOK.get(c); if (!tp || !tp.length) return;
-    let s = 0, max = 0, strong = 0, strongHit = 0;
-    tp.forEach(([x, p]) => { max += p; if (p === 2) strong++; if (hit(x)) { s += p; if (p === 2) strongHit++; } });
-    const ok = brands.length ? (strongHit === strong && (s >= 3 || max < 3)) : (s === max || (strong >= 2 && strongHit === strong));
-    if (ok && s >= 2) hits.push({ c, s: s + (brands.length ? 2 : 0) });
+    let best = null;
+    variants.forEach((v) => {
+      const hits = v.specific.filter((x) => set.has(x));
+      if (!hits.length) return;
+      const full = v.words.length > 0 && v.words.every((x) => set.has(x));
+      const score = hits.length * 2 + (full ? 4 : 0) - v.specific.length * 0.01;
+      if (!best || score > best.score) best = { score, hits: hits.length, full };
+    });
+    if (best) candidates.push({ c, index, ...best });
   });
-  return hits;
+  if (!candidates.length) return [];
+  candidates.sort((a, b) => Number(b.full) - Number(a.full) || b.score - a.score || a.index - b.index);
+  const h = candidates[0];
+  return [{ c: h.c, s: h.score + (brands.includes(h.c.marque) ? 2 : 0) }];
 };
 matchBrand = function (texts) {
   const modelScores = new Map();
-  texts.forEach((x) => {
+  texts.filter((x) => (x.k || "label") !== "label").forEach((x) => {
     const t = x.t || x, kind = x.k || "label";
     matchIn(t, kind !== "label").forEach((h) => {
       const weight = RECOG_WT[kind] || 1;
@@ -80,8 +96,7 @@ analyzePhoto = async function () {
   if (!labels) { labels = []; if (!GV_KEY()) err = "IA locale indisponible (connexion ou chargement)."; }
   AI_TYPES.forEach((k, i) => { if (!cat && labels.some((l) => k.some((s) => l.toLowerCase().includes(s)))) cat = CATS[i]; });
   const score = new Map(), add = (c, source, s) => { const o = score.get(c) || { car: c, local: 0, google: 0 }; o[source] += s; score.set(c, o); };
-  labels.forEach((l) => matchIn(l, false).forEach((h) => add(h.c, "local", h.s)));
-  texts.forEach((x) => matchIn(x.t, x.k !== "label").forEach((h) => add(h.c, "google", h.s * (RECOG_WT[x.k] || 1))));
+  texts.filter((x) => x.k !== "label").forEach((x) => matchIn(x.t, true).forEach((h) => add(h.c, "google", h.s * (RECOG_WT[x.k] || 1))));
   candidates = [...score.values()].sort((a, b) => ((Number(b.local > 0 && b.google > 0) - Number(a.local > 0 && a.google > 0)) || b.google - a.google || b.local - a.local));
   const read = texts.filter((x) => ["guess", "entity", "logo", "title", "url", "ocr"].includes(x.k)).slice(0, 8)
     .map((x) => `${({ guess: "Hypothèse", entity: "Entité", logo: "Logo", title: "Page", url: "URL", ocr: "Texte" })[x.k]}: ${x.t}`);
