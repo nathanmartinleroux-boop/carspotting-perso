@@ -2,6 +2,8 @@
 (() => {
   "use strict";
   const KEY = "spotgarage_gemini_key";
+  const MODEL_CACHE_KEY = "spotgarage_gemini_models_v1";
+  const MODEL_CACHE_TTL = 24 * 60 * 60 * 1000;
   const cleanKey = (value) => String(value || "").trim().replace(/^[\s"'`]+|[\s"'`]+$/g, "").replace(/\s+/g, "");
   const gemKey = () => cleanKey(localStorage.getItem(KEY));
   const settings = document.getElementById("settings");
@@ -15,17 +17,18 @@
     const showKeyState = () => { state.textContent = gemKey() ? "Clé Gemini enregistrée sur cet appareil (fin : …" + gemKey().slice(-4) + ")." : "Aucune clé Gemini enregistrée."; };
     document.getElementById("gemini-save").addEventListener("click", () => {
       const key = cleanKey(keyInput.value);
-      if (!key) { localStorage.removeItem(KEY); keyInput.value = ""; showKeyState(); return; }
+      if (!key) { localStorage.removeItem(KEY); clearModelCache(); keyInput.value = ""; showKeyState(); return; }
+      if (gemKey() !== key) clearModelCache();
       localStorage.setItem(KEY, key); keyInput.value = ""; showKeyState();
     });
-    document.getElementById("gemini-clear").addEventListener("click", () => { localStorage.removeItem(KEY); keyInput.value = ""; showKeyState(); });
+    document.getElementById("gemini-clear").addEventListener("click", () => { localStorage.removeItem(KEY); clearModelCache(); keyInput.value = ""; showKeyState(); });
     document.getElementById("gemini-test").addEventListener("click", async () => {
       const key = cleanKey(keyInput.value) || gemKey();
       if (!key) { state.textContent = "Erreur : ajoute une clé Gemini avant de la tester."; return; }
       const button = document.getElementById("gemini-test"); button.disabled = true; state.textContent = "Test de la clé Gemini en cours…";
       try {
         const r = await geminiRequest(key, "Réponds uniquement par : Clé Gemini valide.");
-        state.textContent = "Réponse exacte de Gemini : " + r.text;
+        state.textContent = `Clé valide — modèle utilisé : ${r.model}. Réponse : ${r.text}`;
       } catch (e) { state.textContent = "Erreur Gemini : " + frenchError(e.message || e) + " Détail exact : " + (e.message || String(e)); }
       finally { button.disabled = false; }
     });
@@ -34,35 +37,85 @@
     showKeyState();
   }
 
+  function clearModelCache() {
+    try { localStorage.removeItem(MODEL_CACHE_KEY); } catch (_) {}
+  }
+  function keyFingerprint(key) {
+    let hash = 2166136261;
+    for (let i = 0; i < key.length; i++) { hash ^= key.charCodeAt(i); hash = Math.imul(hash, 16777619); }
+    return (hash >>> 0).toString(16);
+  }
   function extractMessage(payload, fallback) {
     const msg = payload && payload.error && payload.error.message;
     return msg ? `${fallback} — ${msg}` : fallback;
   }
+  function modelVersion(name) {
+    const match = String(name).match(/gemini-(\d+(?:\.\d+)?)/i);
+    return match ? match[1].split(".").map(Number) : [0];
+  }
+  function compareVersions(a, b) {
+    const x = modelVersion(a), y = modelVersion(b);
+    for (let i = 0; i < Math.max(x.length, y.length); i++) {
+      const diff = (y[i] || 0) - (x[i] || 0);
+      if (diff) return diff;
+    }
+    return 0;
+  }
+  function rankModels(models) {
+    const eligible = (models || []).filter((item) => {
+      const name = String(item && item.name || "").replace(/^models\//, "");
+      const methods = item && item.supportedGenerationMethods || [];
+      return methods.includes("generateContent") && /flash/i.test(name) &&
+        !/(?:lite|image|tts|live|embedding|thinking-exp)/i.test(name);
+    }).map((item) => String(item.name).replace(/^models\//, ""));
+    return [...new Set(eligible)]
+      .sort((a, b) => Number(/preview/i.test(a)) - Number(/preview/i.test(b)) || compareVersions(a, b));
+  }
+  async function availableModels(key) {
+    const fingerprint = keyFingerprint(key);
+    try {
+      const saved = JSON.parse(localStorage.getItem(MODEL_CACHE_KEY) || "null");
+      if (saved && saved.keyFingerprint !== fingerprint) clearModelCache();
+      else if (saved && saved.expiresAt > Date.now() && Array.isArray(saved.models) && saved.models.length) return saved.models;
+    } catch (_) { clearModelCache(); }
+    try {
+      const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", {
+        method: "GET", headers: { "x-goog-api-key": key }
+      });
+      let payload = {}; try { payload = await response.json(); } catch (_) {}
+      if (!response.ok) throw new Error(extractMessage(payload, `HTTP ${response.status}`));
+      const models = rankModels(payload.models || []);
+      if (!models.length) throw new Error("Aucun modèle Gemini Flash compatible trouvé dans la liste API.");
+      try { localStorage.setItem(MODEL_CACHE_KEY, JSON.stringify({ keyFingerprint: fingerprint, expiresAt: Date.now() + MODEL_CACHE_TTL, models })); } catch (_) {}
+      return models;
+    } catch (_) {
+      return ["gemini-flash-latest", "gemini-3.8-flash", "gemini-2.5-flash"];
+    }
+  }
   async function geminiRequest(key, prompt, imageBase64) {
-    const models = ["gemini-3.8-flash", "gemini-3-flash", "gemini-2.5-flash", "gemini-flash-latest"];
+    const models = (await availableModels(key)).slice(0, 3);
     let lastError;
-    let firstNon404Error;
-    for (let i = 0; i < models.length; i++) {
+    for (const model of models) {
       const body = { contents: [{ parts: [{ text: prompt }, ...(imageBase64 ? [{ inline_data: { mime_type: "image/jpeg", data: imageBase64 } }] : [])] }], generationConfig: { temperature: 0.1, ...(imageBase64 ? { responseMimeType: "application/json" } : {}) } };
       try {
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${models[i]}:generateContent?key=${encodeURIComponent(key)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
         let payload = {}; try { payload = await response.json(); } catch (_) {}
         if (!response.ok) {
           const error = new Error(extractMessage(payload, `HTTP ${response.status}`));
           error.status = response.status;
           throw error;
         }
-        const text = (payload.candidates || []).flatMap((c) => c.content?.parts || []).map((p) => p.text || "").join("\n").trim();
+        const text = (payload.candidates || []).flatMap((c) => c.content?.parts || []).map((part) => part.text || "").join("\n").trim();
         if (!text) throw new Error("Réponse Gemini vide.");
-        return { text, model: models[i] };
-      } catch (e) {
-        lastError = e;
-        if (e.status !== 404 && !firstNon404Error) firstNon404Error = e;
-        if ([400, 403, 429].includes(e.status)) break;
+        return { text, model };
+      } catch (error) {
+        lastError = error;
+        const modelRelated403 = error.status === 403 && /model|modèle|not found|unavailable|unsupported/i.test(error.message);
+        if (error.status === 404) clearModelCache();
+        if (!(error.status === 404 || error.status === 429 || modelRelated403)) throw error;
       }
     }
-    const errorToThrow = firstNon404Error || lastError;
-    throw new Error(errorToThrow ? errorToThrow.message : "Connexion à Gemini impossible.");
+    throw new Error(lastError ? lastError.message : "Connexion à Gemini impossible.");
   }
 
   function frenchError(message) {
@@ -157,7 +210,7 @@
       }));
       document.getElementById("ai-result")?.classList.remove("hidden");
       if (typeof applyCandidate === "function") applyCandidate(best.car);
-      statusLine(`Gemini a identifié : ${best.car.marque} ${best.car.modele}${detail ? " — " + detail : ""}.`);
+      statusLine(`Gemini (${answer.model}) a identifié : ${best.car.marque} ${best.car.modele}${detail ? " — " + detail : ""}.`);
     } catch (error) {
       const reason = String(error && error.message || error);
       statusLine(`Gemini indisponible (${reason}). Bascule vers l'analyse de secours Google Vision / IA locale.`, true);
