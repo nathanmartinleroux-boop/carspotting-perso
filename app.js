@@ -30,15 +30,19 @@ const CAR_BRANDS = [...new Set(CARS_DB.map((c) => c.marque))];
 
 /* ---------- Réglages ---------- */
 const GV_KEY = () => localStorage.getItem("spotgarage_gv_key") || "";
+const GEMINI_KEY = () => localStorage.getItem("spotgarage_gemini_key") || "";
 const gvState = () => { $("gv-state").textContent = GV_KEY() ? "Clé enregistrée sur cet appareil (fin : …" + GV_KEY().slice(-4) + ")." : "Aucune clé : sans elle, seule la forme du véhicule est reconnue. Une clé Google Vision gratuite (1 000 analyses/mois) identifie marque et modèle."; };
-const showSettings = (o) => { $("settings").classList.toggle("hidden", !o); if (o) gvState(); };
+const geminiState = () => { $("gemini-state").textContent = GEMINI_KEY() ? "Clé Gemini enregistrée sur cet appareil (fin : …" + GEMINI_KEY().slice(-4) + ")." : "Aucune clé Gemini dédiée : la clé Google Vision sera utilisée en secours si elle est compatible."; };
+const showSettings = (o) => { $("settings").classList.toggle("hidden", !o); if (o) { gvState(); geminiState(); } };
 $("btn-settings").addEventListener("click", () => showSettings(true));
 $("settings-close").addEventListener("click", () => showSettings(false));
 $("gv-save").addEventListener("click", () => { const k = $("gv-key").value.trim(); if (k && !/^AIza[0-9A-Za-z_-]{20,}$/.test(k)) { alert("Clé invalide : elle doit commencer par AIza."); return; } localStorage.setItem("spotgarage_gv_key", k); $("gv-key").value = ""; gvState(); });
 $("gv-clear").addEventListener("click", () => { localStorage.removeItem("spotgarage_gv_key"); gvState(); });
+$("gemini-save").addEventListener("click", () => { const k = $("gemini-key").value.trim(); if (k && !/^AIza[0-9A-Za-z_-]{20,}$/.test(k)) { alert("Clé Gemini invalide : elle doit commencer par AIza."); return; } if (k) localStorage.setItem("spotgarage_gemini_key", k); else localStorage.removeItem("spotgarage_gemini_key"); $("gemini-key").value = ""; geminiState(); });
+$("gemini-clear").addEventListener("click", () => { localStorage.removeItem("spotgarage_gemini_key"); geminiState(); });
 
 /* ---------- Export en un seul fichier ---------- */
-const APP_FILES = ["style.css", "enc.css", "cars-data.js", "data/brands.js", "data/logos.js", "data/models-2.js", "data/models-3.js", "data/models-4.js", "data/models-5.js", "data/models-6.js", "app.js", "stats.js"];
+const APP_FILES = ["style.css", "enc.css", "cars-data.js", "data/brands.js", "data/logos.js", "data/models-2.js", "data/models-3.js", "data/models-4.js", "data/models-5.js", "data/models-6.js", "app.js", "data/recogn-fix.js", "stats.js"];
 $("btn-download").addEventListener("click", async () => {
   const btn = $("btn-download"), old = btn.textContent; btn.disabled = true; btn.textContent = "Préparation du fichier…";
   try {
