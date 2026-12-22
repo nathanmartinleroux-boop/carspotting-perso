@@ -39,20 +39,30 @@
     return msg ? `${fallback} — ${msg}` : fallback;
   }
   async function geminiRequest(key, prompt, imageBase64) {
-    const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
+    const models = ["gemini-3.8-flash", "gemini-3-flash", "gemini-2.5-flash", "gemini-flash-latest"];
     let lastError;
+    let firstNon404Error;
     for (let i = 0; i < models.length; i++) {
       const body = { contents: [{ parts: [{ text: prompt }, ...(imageBase64 ? [{ inline_data: { mime_type: "image/jpeg", data: imageBase64 } }] : [])] }], generationConfig: { temperature: 0.1, ...(imageBase64 ? { responseMimeType: "application/json" } : {}) } };
       try {
         const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${models[i]}:generateContent?key=${encodeURIComponent(key)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
         let payload = {}; try { payload = await response.json(); } catch (_) {}
-        if (!response.ok) throw new Error(extractMessage(payload, `HTTP ${response.status}`));
+        if (!response.ok) {
+          const error = new Error(extractMessage(payload, `HTTP ${response.status}`));
+          error.status = response.status;
+          throw error;
+        }
         const text = (payload.candidates || []).flatMap((c) => c.content?.parts || []).map((p) => p.text || "").join("\n").trim();
         if (!text) throw new Error("Réponse Gemini vide.");
         return { text, model: models[i] };
-      } catch (e) { lastError = e; }
+      } catch (e) {
+        lastError = e;
+        if (e.status !== 404 && !firstNon404Error) firstNon404Error = e;
+        if ([400, 403, 429].includes(e.status)) break;
+      }
     }
-    throw new Error(lastError ? lastError.message : "Connexion à Gemini impossible.");
+    const errorToThrow = firstNon404Error || lastError;
+    throw new Error(errorToThrow ? errorToThrow.message : "Connexion à Gemini impossible.");
   }
 
   function frenchError(message) {
