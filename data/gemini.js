@@ -61,15 +61,23 @@
     }
     return 0;
   }
+  const saturatedModels = new Map();
+  const SATURATION_COOLDOWN = 10 * 60 * 1000;
+  function noteSaturated(model) { saturatedModels.set(model, Date.now() + SATURATION_COOLDOWN); }
   function rankModels(models) {
     const eligible = (models || []).filter((item) => {
       const name = String(item && item.name || "").replace(/^models\//, "");
       const methods = item && item.supportedGenerationMethods || [];
       return methods.includes("generateContent") && /flash/i.test(name) &&
-        !/(?:lite|image|tts|live|embedding|thinking-exp)/i.test(name);
+        !/(?:image|tts|live|embedding|thinking-exp)/i.test(name);
     }).map((item) => String(item.name).replace(/^models\//, ""));
     return [...new Set(eligible)]
-      .sort((a, b) => Number(/preview/i.test(a)) - Number(/preview/i.test(b)) || compareVersions(a, b));
+      .sort((a, b) => Number(/(?:lite|preview|experimental)/i.test(a)) - Number(/(?:lite|preview|experimental)/i.test(b)) || compareVersions(a, b));
+  }
+  function prioritizeModels(models) {
+    const now = Date.now();
+    for (const [model, expiresAt] of saturatedModels) if (expiresAt <= now) saturatedModels.delete(model);
+    return models.slice().sort((a, b) => Number((saturatedModels.get(a) || 0) > now) - Number((saturatedModels.get(b) || 0) > now));
   }
   async function availableModels(key) {
     const fingerprint = keyFingerprint(key);
@@ -89,37 +97,63 @@
       try { localStorage.setItem(MODEL_CACHE_KEY, JSON.stringify({ keyFingerprint: fingerprint, expiresAt: Date.now() + MODEL_CACHE_TTL, models })); } catch (_) {}
       return models;
     } catch (_) {
-      return ["gemini-flash-latest", "gemini-3.8-flash", "gemini-2.5-flash"];
+      return ["gemini-flash-latest", "gemini-3.8-flash", "gemini-2.5-flash", "gemini-2.5-flash-lite"];
     }
   }
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  function isOverload(error) {
+    return [429, 500, 503].includes(Number(error && error.status)) || /high demand|currently experiencing high demand|saturat/i.test(String(error && error.message || error));
+  }
   async function geminiRequest(key, prompt, imageBase64) {
-    const models = (await availableModels(key)).slice(0, 3);
-    let lastError;
+    const discovered = await availableModels(key);
+    const models = prioritizeModels([...new Set([
+      ...discovered,
+      "gemini-flash-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite",
+      ...discovered.filter((name) => /flash-lite/i.test(name))
+    ])]).slice(0, 5);
+    let lastError, allOverloaded = true, overloadCount = 0;
+    const body = { contents: [{ parts: [{ text: prompt }, ...(imageBase64 ? [{ inline_data: { mime_type: "image/jpeg", data: imageBase64 } }] : [])] }], generationConfig: { temperature: 0.1, ...(imageBase64 ? { responseMimeType: "application/json" } : {}) } };
     for (const model of models) {
-      const body = { contents: [{ parts: [{ text: prompt }, ...(imageBase64 ? [{ inline_data: { mime_type: "image/jpeg", data: imageBase64 } }] : [])] }], generationConfig: { temperature: 0.1, ...(imageBase64 ? { responseMimeType: "application/json" } : {}) } };
-      try {
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-        let payload = {}; try { payload = await response.json(); } catch (_) {}
-        if (!response.ok) {
-          const error = new Error(extractMessage(payload, `HTTP ${response.status}`));
-          error.status = response.status;
+      let attempt = 0;
+      while (true) {
+        try {
+          const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+          let payload = {}; try { payload = await response.json(); } catch (_) {}
+          if (!response.ok) {
+            const error = new Error(extractMessage(payload, `HTTP ${response.status}`));
+            error.status = response.status;
+            throw error;
+          }
+          const text = (payload.candidates || []).flatMap((c) => c.content?.parts || []).map((part) => part.text || "").join("\n").trim();
+          if (!text) throw new Error("Réponse Gemini vide.");
+          return { text, model };
+        } catch (error) {
+          lastError = error;
+          const modelRelated403 = error.status === 403 && /model|modèle|not found|unavailable|unsupported/i.test(error.message);
+          if (error.status === 404) clearModelCache();
+          if (isOverload(error)) {
+            overloadCount++;
+            noteSaturated(model);
+            if (attempt < 2) { await sleep(attempt === 0 ? 1000 : 2500); attempt++; continue; }
+            break;
+          }
+          allOverloaded = false;
+          if (error.status === 404 || error.status === 400 || modelRelated403) break;
           throw error;
         }
-        const text = (payload.candidates || []).flatMap((c) => c.content?.parts || []).map((part) => part.text || "").join("\n").trim();
-        if (!text) throw new Error("Réponse Gemini vide.");
-        return { text, model };
-      } catch (error) {
-        lastError = error;
-        const modelRelated403 = error.status === 403 && /model|modèle|not found|unavailable|unsupported/i.test(error.message);
-        if (error.status === 404) clearModelCache();
-        if (!(error.status === 404 || error.status === 429 || modelRelated403)) throw error;
       }
+    }
+    if (allOverloaded && overloadCount > 0) {
+      const error = new Error("Les serveurs Gemini sont saturés, réessaie dans quelques minutes");
+      error.allOverloaded = true;
+      throw error;
     }
     throw new Error(lastError ? lastError.message : "Connexion à Gemini impossible.");
   }
 
   function frenchError(message) {
     const text = String(message || "").toLowerCase();
+    if (/serveurs gemini sont satur(?:es|és)|high demand|currently experiencing high demand/.test(text)) return "Les serveurs Gemini sont saturés, réessaie dans quelques minutes";
     if (/failed to fetch|network|connexion|connection/.test(text)) return "Connexion à Gemini impossible.";
     if (/api key|api_key|invalid key|unauthorized/.test(text)) return "Clé API Gemini invalide ou non autorisée.";
     if (/permission|forbidden|403/.test(text)) return "Accès Gemini refusé ; vérifie la clé et les autorisations du projet.";
@@ -142,16 +176,16 @@
   function similarity(a, b) {
     const x = tokens(a), y = tokens(b);
     if (!x.length || !y.length) return 0;
-    const matched = x.filter((t) => y.some((u) => t === u || (Math.min(t.length, u.length) >= 4 && editSimilarity(t, u) >= 0.78))).length / Math.max(x.length, y.length);
-    return Math.max(matched, editSimilarity(x.join(" "), y.join(" ")) * 0.8);
+    const joined = (u, v) => u.filter((t) => v.includes(t)).length / Math.max(u.length, v.length);
+    return Math.max(joined(x, y), editSimilarity(x.join(" "), y.join(" ")));
   }
   function parseCar(text) {
-    const cleaned = text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
+    const cleaned = String(text || "").replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
     const parsed = JSON.parse(cleaned);
     return Array.isArray(parsed) ? parsed[0] : parsed;
   }
   function rankCars(result) {
-    const cars = typeof CARS_DB !== "undefined" ? CARS_DB : [];
+    const cars = window.CARS_DATA || window.cars || [];
     const brand = String(result.brand || "").trim(), model = String(result.model || "").trim();
     if (!brand || !model) return [];
     return cars.map((car) => {
@@ -164,24 +198,24 @@
   }
   async function imageBase64(src) {
     const img = document.getElementById("preview");
-    if (!img || !src) throw new Error("Photo introuvable.");
-    if (img.decode) { try { await img.decode(); } catch (_) {} }
-    const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+    if (!img || !img.complete || !img.naturalWidth) throw new Error("Photo illisible.");
+    const max = 1200, scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.round(img.naturalWidth * scale), h = Math.round(img.naturalHeight * scale);
     if (!w || !h) throw new Error("Photo illisible.");
-    const scale = Math.min(1, 1024 / Math.max(w, h)), canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(w * scale)); canvas.height = Math.max(1, Math.round(h * scale));
-    const ctx = canvas.getContext("2d"); if (!ctx) throw new Error("Préparation de la photo impossible.");
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL("image/jpeg", 0.82).split(",")[1];
+    const canvas = document.createElement("canvas"); canvas.width = w; canvas.height = h;
+    canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+    return canvas.toDataURL("image/jpeg", 0.86).split(",")[1];
   }
   const originalAnalyze = window.analyzePhoto;
   window.analyzePhoto = async function () {
     const src = document.getElementById("preview")?.src;
     if (!src) return;
-    const status = document.getElementById("ai-status");
-    const statusLine = (text, busy = false) => { if (!status) return; status.classList.remove("hidden"); status.setAttribute("role", "status"); status.setAttribute("aria-live", "polite"); status.textContent = (busy ? "⏳ " : "") + text; };
     const key = gemKey();
-    document.getElementById("ai-result")?.classList.add("hidden");
+    let candidates = window.candidates || [];
+    let aiSuggestion = window.aiSuggestion;
+    const statusLine = window.statusLine || (() => {});
+    const applyCandidate = window.applyCandidate;
+    const originalAnalyze = window.analyzePhotoOriginal || window.analyzePhoto;
     if (!key) {
       statusLine("Clé Gemini absente : Gemini non utilisé. Analyse de secours existante (Google Vision / IA locale).", true);
       if (typeof originalAnalyze === "function") await originalAnalyze();
