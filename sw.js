@@ -9,7 +9,9 @@ self.addEventListener("fetch", (e) => {
     if (hit) return hit;
     return fetch(e.request).then((res) => {
       const url = new URL(e.request.url);
-      if (res.ok && url.origin === location.origin) caches.open(CACHE).then((c) => c.put(e.request, res.clone()));
+      if (res.ok && (url.origin === location.origin || url.hostname === "cdn.jsdelivr.net" || url.hostname === "upload.wikimedia.org")) {
+        const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy));
+      }
       return res;
     }).catch(() => caches.match("./index.html"));
   }));
