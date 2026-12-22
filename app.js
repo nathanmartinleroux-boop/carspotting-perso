@@ -104,13 +104,25 @@ async function applyExif(file) {
 }
 
 /* ---------- Reconnaissance : IA locale (type) + Google Vision (modèle) ---------- */
-let aiModel = null, aiBusy = false, aiSuggestion = null, candidates = [];
+let aiModel = null, aiSuggestion = null, candidates = [];
+let modelPromise = null;
 async function ensureModel() {
-  if (aiModel || aiBusy) return;
-  if (typeof mobilenet === "undefined") return;
-  aiBusy = true; $("ai-status").classList.remove("hidden"); $("ai-status").textContent = "Chargement de l'IA (une seule fois, environ 5 Mo)…";
-  try { aiModel = await mobilenet.load({ version: 2, alpha: 1.0 }); } catch (e) {}
-  aiBusy = false;
+  if (aiModel) return aiModel;
+  if (modelPromise) return modelPromise;
+  modelPromise = (async () => {
+    try {
+      const loadScript = (src) => new Promise((resolve, reject) => {
+        const script = document.createElement("script"); script.src = src; script.onload = resolve;
+        script.onerror = () => reject(new Error("Bibliothèque IA inaccessible")); document.head.appendChild(script);
+      });
+      if (typeof window.tf === "undefined") await loadScript("https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js");
+      if (typeof window.mobilenet === "undefined") await loadScript("https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js");
+      if (typeof window.mobilenet === "undefined") throw new Error("MobileNet indisponible");
+      aiModel = await window.mobilenet.load({ version: 2, alpha: 1.0 });
+      return aiModel;
+    } catch (e) { modelPromise = null; throw e; }
+  })();
+  return modelPromise;
 }
 const AI_TYPES = [["sports car", "convertible", "coupe", "cabriolet", "racer"], ["limousine", "sedan", "cab"], ["antique", "classic", "vintage", "model t"], ["minivan", "suv", "jeep", "pickup", "wagon", "hatchback", "taxi", "minibus"]];
 const CATS = ["Sportive", "Luxe", "Classique", "Quotidienne"];
@@ -136,32 +148,34 @@ async function googleVision(dataUrl) {
 async function analyzePhoto() {
   aiSuggestion = null; candidates = []; $("ai-result").classList.add("hidden");
   const src = $("preview").src; if (!src) return;
-  await ensureModel();
-  let labels = [], cat = "";
-  if (aiModel) { try { labels = (await aiModel.classify($("preview"), 5)).map((p) => p.className); } catch (e) {} }
-  AI_TYPES.forEach((k, i) => { if (!cat && labels.some((l) => k.some((s) => l.includes(s)))) cat = CATS[i]; });
-  const score = new Map(), add = (c, s) => { const o = score.get(c) || { car: c, local: 0, google: 0 }; o[s]++; score.set(c, o); };
+  const status = $("ai-status"); status.classList.remove("hidden"); status.innerHTML = '<span class="spinner" aria-hidden="true"></span> Analyse de la photo…';
+  let labels = [], texts = [], cat = "", err = "";
+  try {
+    status.innerHTML = `<span class="spinner" aria-hidden="true"></span> Chargement de l’IA locale…`;
+    const model = await ensureModel();
+    labels = (await model.classify($("preview"), 5)).map((p) => p.className);
+  } catch (e) { err = "IA locale indisponible (connexion ou chargement)."; }
+  AI_TYPES.forEach((k, i) => { if (!cat && labels.some((l) => k.some((s) => l.toLowerCase().includes(s)))) cat = CATS[i]; });
+  const score = new Map(), add = (c, source) => { const o = score.get(c) || { car: c, local: 0, google: 0 }; o[source]++; score.set(c, o); };
   labels.forEach((l) => matchIn(l).forEach((c) => add(c, "local")));
-  let texts = [], err = "";
   if (GV_KEY()) {
-    $("ai-status").classList.remove("hidden"); $("ai-status").textContent = "Analyse avec Google Vision…";
-    try { texts = await googleVision(src); } catch (e) { err = "Google Vision a échoué (clé, quota ou connexion)."; }
+    status.innerHTML = '<span class="spinner" aria-hidden="true"></span> Analyse marque et modèle…';
+    try { texts = await googleVision(src); } catch (e) { err += (err ? " " : "") + "Google Vision indisponible (clé, quota ou connexion)."; }
   }
   texts.forEach((t) => matchIn(t).forEach((c) => add(c, "google")));
-  $("ai-status").classList.add("hidden");
-  candidates = [...score.values()].sort((a, b) => ((b.local > 0 && b.google > 0) - (a.local > 0 && a.google > 0)) || b.google - a.google || b.local - a.local);
+  candidates = [...score.values()].sort((a, b) => ((Number(b.local > 0 && b.google > 0) - Number(a.local > 0 && a.google > 0)) || b.google - a.google || b.local - a.local));
   let html;
   if (candidates.length) {
     const t = candidates[0], both = t.local > 0 && t.google > 0;
     aiSuggestion = { car: t.car, src: [t.local > 0 && "IA locale", t.google > 0 && "Google Vision"].filter(Boolean) };
-    html = `Proposition${both ? " (deux moteurs d'accord)" : " (" + (t.google ? "Google Vision" : "IA locale") + ")"} : <b>${esc(t.car.marque)} ${esc(t.car.modele)}</b><div class="src-line">Google Vision a lu : ${esc(texts.slice(0, 4).join(", ")) || "—"}</div><div class="sugg-list">` + candidates.slice(0, 5).map((c, i) => `<button class="chip${c.local && c.google ? " both" : ""}" onclick="pickCandidate(${i})">${esc(c.car.marque)} ${esc(c.car.modele)}<small>${c.local && c.google ? "2 sources" : c.google ? "Google" : "IA"}</small></button>`).join("") + `</div>`;
+    html = `Proposition${both ? " (deux moteurs d'accord)" : " (" + (t.google ? "Google Vision" : "IA locale") + ")"} : <b>${esc(t.car.marque)} ${esc(t.car.modele)}</b><div class="src-line">Google Vision a lu : ${esc(texts.slice(0, 4).join(", ")) || "—"}</div><div class="sugg-list">` + candidates.slice(0, 5).map((c, i) => `<button type="button" class="chip${c.local && c.google ? " both" : ""}" onclick="pickCandidate(${i})">${esc(c.car.marque)} ${esc(c.car.modele)}<small>${c.local && c.google ? "2 sources" : c.google ? "Google" : "IA"}</small></button>`).join("") + `</div>`;
   } else {
-    html = `Aucun modèle précis reconnu${labels[0] ? " — type détecté : <b>${esc(labels[0])}</b>` : ""}.${texts.length ? `<div class="src-line">Google Vision a lu : ${esc(texts.slice(0, 4).join(", "))}</div>` : ""}${err ? `<div class="src-line">${esc(err)}</div>` : ""}<div class="src-line">${GV_KEY() ? "Ce modèle n'est peut-être pas encore dans l'encyclopédie : choisis-le dans la liste ou saisis-le." : "Sans clé Google Vision, seule la forme du véhicule est reconnue. Ajoute une clé gratuite dans les réglages (⚙) pour identifier marque et modèle."}</div>`;
+    html = `Aucun modèle précis reconnu${labels[0] ? ` — type détecté : <b>${esc(labels[0])}</b>` : ""}.${texts.length ? `<div class="src-line">Google Vision a lu : ${esc(texts.slice(0, 4).join(", "))}</div>` : ""}${err ? `<div class="src-line">${esc(err)}</div>` : ""}<div class="src-line">${GV_KEY() ? "Ce modèle n'est peut-être pas encore dans l'encyclopédie : choisis-le dans la liste ou saisis-le." : "Sans clé Google Vision, l'IA locale donne seulement une catégorie. Tu peux corriger marque et modèle dans les listes ci-dessous."}</div></div>`;
   }
-  $("ai-text").innerHTML = html; $("ai-result").classList.remove("hidden");
+  status.classList.add("hidden"); $("ai-text").innerHTML = html; $("ai-result").classList.remove("hidden");
   if (aiSuggestion) applyCandidate(aiSuggestion.car); else if (cat) $("categorie").value = cat;
 }
-function applyCandidate(c) { $("marque").value = c.marque; $("modele").value = c.modele; showModelCard(); }
+function applyCandidate(c) { $("marque").value = c.marque; $("modele").value = c.modele; updateBrandLogo(); renderModelOptions(""); closePicker("brand-options"); closePicker("model-options"); showModelCard(); }
 window.pickCandidate = (i) => { const c = candidates[i]; if (c) { aiSuggestion = { car: c.car, src: [c.local > 0 && "IA locale", c.google > 0 && "Google Vision"].filter(Boolean) }; applyCandidate(c.car); } };
 $("ai-dismiss").addEventListener("click", () => $("ai-result").classList.add("hidden"));
 
@@ -169,7 +183,7 @@ $("ai-dismiss").addEventListener("click", () => $("ai-result").classList.add("hi
 function readPhoto(file) {
   if (!file.type.startsWith("image/")) { alert("Ce fichier n'est pas une image."); return; }
   const r = new FileReader();
-  r.onload = () => { $("preview").src = r.result; $("preview-zone").classList.remove("hidden"); applyExif(file); analyzePhoto(); };
+  r.onload = async () => { const img = $("preview"); img.src = r.result; $("preview-zone").classList.remove("hidden"); await applyExif(file); try { if (img.decode) await img.decode(); else await new Promise((resolve, reject) => { img.onload = resolve; img.onerror = reject; }); } catch (e) {} analyzePhoto(); };
   r.readAsDataURL(file);
 }
 $("input-cam").addEventListener("change", (e) => e.target.files[0] && readPhoto(e.target.files[0]));
@@ -201,18 +215,42 @@ function showModelCard() {
 }
 
 /* ---------- Formulaire ---------- */
-function fillModels() { const q = norm($("marque").value); $("modeles-list").innerHTML = CARS_DB.filter((c) => !q || norm(c.marque).includes(q) || norm(c.modele).includes(q)).slice(0, 800).map((c) => `<option value="${esc(c.modele)}">`).join(""); }
-$("marque").addEventListener("input", () => { fillModels(); showModelCard(); });
-$("modele").addEventListener("input", showModelCard);
+const brandLogoUrl = (brand) => "https://cdn.simpleicons.org/" + encodeURIComponent((window.BRANDS && BRANDS[brand] && BRANDS[brand][5]) || slug(brand));
+function updateBrandLogo() {
+  const img = $("brand-logo"), brand = $("marque").value.trim();
+  if (!brand) { img.classList.add("hidden"); img.removeAttribute("src"); return; }
+  img.src = brandLogoUrl(brand); img.classList.remove("hidden");
+}
+function renderBrandOptions(query = "") {
+  const q = norm(query), list = [...new Set(CARS_DB.map((c) => c.marque))].filter((b) => !q || norm(b).includes(q)).slice(0, 60);
+  $("brand-options").innerHTML = list.map((b) => `<button type="button" class="picker-option" role="option" data-brand="${esc(b)}"><img src="${esc(brandLogoUrl(b))}" alt="" loading="lazy"><span>${esc(b)}</span></button>`).join("") || '<div class="picker-empty">Aucune marque trouvée</div>';
+  // Replace generic fallback character after rendering, without injecting brand text as markup.
+  $("brand-options").querySelectorAll("img").forEach((img) => img.addEventListener("error", () => { const badge = document.createElement("span"); badge.className = "logo-fallback"; badge.textContent = (img.closest(".picker-option").dataset.brand || "?").slice(0, 2); img.replaceWith(badge); }, { once: true }));
+}
+function renderModelOptions(query = "") {
+  const brand = $("marque").value.trim(), q = norm(query);
+  const list = CARS_DB.filter((c) => norm(c.marque) === norm(brand) && (!q || norm(c.modele).includes(q))).slice(0, 80);
+  $("model-options").innerHTML = list.map((c) => `<button type="button" class="picker-option" role="option" data-model="${esc(c.modele)}"><span>${esc(c.modele)}</span><small>${esc(c.annee || "")}${c.moteur ? " · " + esc(c.moteur) : ""}</small></button>`).join("") || `<div class="picker-empty">${brand ? "Aucun modèle correspondant — tu peux saisir le nom." : "Choisis d’abord une marque."}</div>`;
+}
+function openPicker(id) { $(id).classList.remove("hidden"); const input = id === "brand-options" ? $("marque") : $("modele"); input.setAttribute("aria-expanded", "true"); }
+function closePicker(id) { $(id).classList.add("hidden"); const input = id === "brand-options" ? $("marque") : $("modele"); input.setAttribute("aria-expanded", "false"); }
+$("marque").addEventListener("input", () => { updateBrandLogo(); renderBrandOptions($("marque").value); renderModelOptions(""); openPicker("brand-options"); showModelCard(); });
+$("marque").addEventListener("focus", () => { renderBrandOptions($("marque").value); openPicker("brand-options"); });
+$("modele").addEventListener("input", () => { renderModelOptions($("modele").value); openPicker("model-options"); showModelCard(); });
+$("modele").addEventListener("focus", () => { renderModelOptions($("modele").value); openPicker("model-options"); });
+document.querySelectorAll("[data-picker]").forEach((b) => b.addEventListener("click", () => { const id = b.dataset.picker; const panel = $(id); panel.classList.contains("hidden") ? (id === "brand-options" ? renderBrandOptions($("marque").value) : renderModelOptions($("modele").value), openPicker(id)) : closePicker(id); }));
+$("brand-options").addEventListener("click", (e) => { const b = e.target.closest("[data-brand]"); if (!b) return; $("marque").value = b.dataset.brand; $("modele").value = ""; updateBrandLogo(); renderModelOptions(""); closePicker("brand-options"); openPicker("model-options"); $("modele").focus(); showModelCard(); });
+$("model-options").addEventListener("click", (e) => { const b = e.target.closest("[data-model]"); if (!b) return; $("modele").value = b.dataset.model; closePicker("model-options"); showModelCard(); });
+document.addEventListener("click", (e) => { if (!e.target.closest(".picker-wrap")) { closePicker("brand-options"); closePicker("model-options"); } });
 $("form").addEventListener("submit", (e) => {
   e.preventDefault();
   const marque = $("marque").value.trim(), modele = $("modele").value.trim(); if (!marque || !modele) return;
   const db = findCar(marque, modele), src = $("preview").getAttribute("src") || "";
   const item = { id: Date.now(), marque, modele, heure: $("heure").value, immat: $("immat").value.trim(), date: $("date").value, lieu: $("lieu").value.trim(), notes: $("notes").value.trim(), categorie: $("categorie").value, photo: /^data:image\//.test(src) ? src : null, ai: aiSuggestion ? { src: aiSuggestion.src, marque: aiSuggestion.car.marque, modele: aiSuggestion.car.modele } : null };
-  if (db) { item.rarete = db.rarete; item.rareteWhy = db.rareteWhy; item.db = { moteur: db.moteur, puissance: db.puissance, annee: db.annee, pays: db.pays, vmax: db.vmax, zero100: db.zero100, history: db.history, anecdotes: db.anecdotes, priceHistory: db.priceHistory, prod: db.prod }; }
+  if (db) { item.rarete = db.rarete; item.rareteWhy = db.rareteWhy; item.db = { moteur: db.moteur, puissance: db.puissance, annee: db.annee, pays: db.pays, vmax: db.vmax, zero100: db.zero100, history: db.history, anecdotes: db.anecdotes, priceHistory: db.priceHistory, prod: db.prod, generation: db.generation || (String(db.modele).match(/\(([^)]+)\)/) || [])[1] || "" }; }
   else item.prixPerso = Number($("prix-perso").value) || null;
   store.items.unshift(item); save();
-  e.target.reset(); $("preview").removeAttribute("src"); $("preview-zone").classList.add("hidden"); $("ai-result").classList.add("hidden"); aiSuggestion = null;
+  e.target.reset(); updateBrandLogo(); $("marque").value = ""; $("modele").value = ""; $("preview").removeAttribute("src"); $("preview-zone").classList.add("hidden"); $("ai-result").classList.add("hidden"); aiSuggestion = null;
   $("model-card").classList.add("hidden"); $("rarete-line").classList.add("hidden"); $("date").value = new Date().toISOString().slice(0, 10);
   renderGrid(); switchTab("liste");
 });
@@ -237,7 +275,7 @@ function renderGrid() {
   const S = { "date-desc": (a, b) => when(b).localeCompare(when(a)), "date-asc": (a, b) => when(a).localeCompare(when(b)), "rarete-desc": (a, b) => rRank(a) - rRank(b), "prix-desc": (a, b) => (priceOf(b) || 0) - (priceOf(a) || 0), "prix-asc": (a, b) => (priceOf(a) ?? Infinity) - (priceOf(b) ?? Infinity), "puissance-desc": (a, b) => powOf(b) - powOf(a), "marque-asc": (a, b) => name(a).localeCompare(name(b)) };
   list.sort(S[$("f-sort").value] || S["date-desc"]);
   $("count").textContent = store.items.length; $("empty").style.display = list.length ? "none" : "block";
-  $("grid").innerHTML = list.map((i) => `<div class="spot-card" data-id="${Number(i.id)}">${i.photo ? `<img src="${i.photo}" alt="" loading="lazy">` : `<div class="ph">${esc(i.marque.slice(0, 1))}${esc(i.modele.slice(0, 1))}</div>`}<div class="info"><b>${esc(i.marque)} ${esc(i.modele)}</b><span class="badge b-${slug(rName(i))}">${esc(rName(i))}</span>${priceOf(i) ? `<span class="price">≈ ${euro(priceOf(i))} €</span>` : ""}<small>${esc(i.date || "")}${i.lieu ? " · " + esc(i.lieu) : ""}</small></div></div>`).join("");
+  $("grid").innerHTML = list.map((i) => `<button type="button" class="spot-card" data-id="${Number(i.id)}" aria-label="Voir le spot ${esc(i.marque)} ${esc(i.modele)}">${i.photo ? `<img src="${i.photo}" alt="${esc(i.marque)} ${esc(i.modele)}" loading="lazy">` : `<div class="ph">${esc(i.marque.slice(0, 1))}${esc(i.modele.slice(0, 1))}</div>`}<span class="info"><b>${esc(i.marque)} ${esc(i.modele)}</b><span class="badge b-${slug(rName(i))}">${esc(rName(i))}</span>${i.db && i.db.generation ? `<small>Génération ${esc(i.db.generation)}</small>` : ""}<small>${esc(yearOf(i) || "Année non précisée")}${powOf(i) ? " · " + esc(powOf(i)) + " ch" : ""}</small>${priceOf(i) ? `<span class="price">≈ ${euro(priceOf(i))} €</span>` : ""}<small>${esc(i.date || "Date non précisée")}${i.heure ? " · " + esc(i.heure) : ""}${i.lieu ? " · " + esc(i.lieu) : ""}</small></span></button>`).join("");
 }
 $("grid").addEventListener("click", (e) => { const c = e.target.closest(".spot-card"); if (c) openDetail(Number(c.dataset.id)); });
 ["search", "f-cat", "f-marque", "f-annee", "f-prix", "f-sort"].forEach((id) => $(id).addEventListener("input", renderGrid));
@@ -251,7 +289,7 @@ function openDetail(id) {
   if (i.immat) html += `<p class="d-sub">Plaque : ${esc(i.immat)}</p>`;
   if (i.ai && i.ai.src && i.ai.src.length) html += `<p class="ai-badge">Reconnu par ${esc(i.ai.src.join(" + "))}</p>`;
   if (d) {
-    html += `<div class="specs">${sp("Année", d.annee)}${sp("Pays", d.pays)}${sp("Moteur", d.moteur)}${sp("Puissance", d.puissance ? d.puissance + " ch" : "")}${sp("Vitesse max", d.vmax ? d.vmax + " km/h" : "")}${sp("0-100 km/h", d.zero100 ? d.zero100 + " s" : "")}${sp("Production", d.prod)}${priceOf(i) ? sp("Valeur estimée", euro(priceOf(i)) + " €") : ""}</div>`;
+    html += `<div class="specs">${sp("Année", d.annee)}${sp("Génération", d.generation)}${sp("Pays", d.pays)}${sp("Moteur", d.moteur)}${sp("Puissance", d.puissance ? d.puissance + " ch" : "")}${sp("Vitesse max", d.vmax ? d.vmax + " km/h" : "")}${sp("0-100 km/h", d.zero100 ? d.zero100 + " s" : "")}${sp("Production", d.prod)}${priceOf(i) ? sp("Valeur estimée", euro(priceOf(i)) + " €") : ""}</div>`;
     if (i.rareteWhy) html += `<p class="d-sub">Rareté : ${esc(i.rareteWhy)}</p>`;
     if (d.history) html += `<h3>Histoire</h3><div class="story">${esc(d.history)}</div>`;
     if (Array.isArray(d.anecdotes) && d.anecdotes.length) html += `<h3>Anecdotes</h3>` + d.anecdotes.map((a) => `<div class="anec">${esc(a)}</div>`).join("");
@@ -298,12 +336,11 @@ document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () 
   const brands = [...new Set(CARS_DB.map((c) => c.marque))].sort((a, b) => a.localeCompare(b));
   const opts = (a) => a.map((x) => `<option value="${esc(x)}">${esc(x)}</option>`).join("");
   const rars = Object.keys(RANK), cats = [...new Set(CARS_DB.map((c) => c.catBase).filter(Boolean))];
-  $("marques-list").innerHTML = brands.map((m) => `<option value="${esc(m)}">`).join("");
   ["f-marque", "st-marque", "enc-marque"].forEach((id) => { $(id).innerHTML += opts(brands); });
   $("f-cat").innerHTML += opts(rars); $("st-cat").innerHTML += opts(rars);
   $("enc-cat").innerHTML += opts([...cats, ...rars]);
   $("f-annee").innerHTML += opts([...new Set(CARS_DB.map((c) => c.annee).filter(Boolean))].sort((a, b) => b - a).map(String));
   $("date").value = new Date().toISOString().slice(0, 10);
-  fillModels(); gvState(); renderGrid();
+  renderBrandOptions(); renderModelOptions(); gvState(); renderGrid();
   const s = document.createElement("script"); s.src = "stats.js"; s.onload = () => window.SG_STATS && SG_STATS(); document.body.appendChild(s);
 })();
