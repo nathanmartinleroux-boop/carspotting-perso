@@ -4,6 +4,8 @@
   const KEY = "spotgarage_gemini_key";
   const MODEL_CACHE_KEY = "spotgarage_gemini_models_v1";
   const MODEL_CACHE_TTL = 24 * 60 * 60 * 1000;
+  const MAX_MODELS = 2;
+  const MAX_ATTEMPTS = 2;
   const cleanKey = (value) => String(value || "").trim().replace(/^[\s"'`]+|[\s"'`]+$/g, "").replace(/\s+/g, "");
   const gemKey = () => cleanKey(localStorage.getItem(KEY));
   const settings = document.getElementById("settings");
@@ -110,7 +112,7 @@
       ...discovered,
       "gemini-flash-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite",
       ...discovered.filter((name) => /flash-lite/i.test(name))
-    ])]).slice(0, 5);
+    ])]).slice(0, MAX_MODELS);
     let lastError, allOverloaded = true, overloadCount = 0;
     const body = { contents: [{ parts: [{ text: prompt }, ...(imageBase64 ? [{ inline_data: { mime_type: "image/jpeg", data: imageBase64 } }] : [])] }], generationConfig: { temperature: 0.1, ...(imageBase64 ? { responseMimeType: "application/json" } : {}) } };
     for (const model of models) {
@@ -134,11 +136,11 @@
           if (isOverload(error)) {
             overloadCount++;
             noteSaturated(model);
-            if (attempt < 2) { await sleep(attempt === 0 ? 1000 : 2500); attempt++; continue; }
+            if (attempt < MAX_ATTEMPTS - 1) { await sleep(1000); attempt++; continue; }
             break;
           }
           allOverloaded = false;
-          if (error.status === 404 || error.status === 400 || modelRelated403) break;
+          if (error.status === 404 || error.status === 400 || error.status === 403 || modelRelated403) break;
           throw error;
         }
       }
