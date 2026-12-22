@@ -1,4 +1,4 @@
-/* SpotGarage - styles complémentaires (encyclopédie, fiche modèle, rareté) */
+/* SpotGarage - styles complémentaires (encyclopédie, fiche modèle, rareté, photos) */
 .brand{justify-content:space-between}
 .brand>div:nth-child(2){flex:1;min-width:0}
 .icon-btn{background:var(--card);border:1px solid var(--border);color:var(--txt);width:36px;height:36px;border-radius:99px;font-size:1.05rem;flex:none}
@@ -28,9 +28,22 @@
 .rarete-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:.82rem}
 .rarete-line .rl{font-size:.7rem;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);font-weight:700}
 .rarete-line small{color:var(--muted)}
+/* Photos de référence */
+.photo-ph{background-color:#151a22;background-size:cover;background-position:center;position:relative;overflow:hidden}
+.gal{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:80px;gap:4px;margin-bottom:10px;border-radius:12px;overflow:hidden}
+.gal img{width:100%;height:100%;object-fit:cover;cursor:zoom-in}
+.gal img:first-child{grid-column:span 2;grid-row:span 2}
+.mc-gal{grid-auto-rows:70px}
+.d-gal{grid-auto-rows:95px}
+.logo-fallback{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:6px;background:#1f6feb33;color:#8ab4f8;font-size:.66rem;font-weight:800;flex:none}
 #enc-grid{display:grid;grid-template-columns:1fr;gap:10px}
 .enc-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px 13px;cursor:pointer;transition:transform .15s}
 .enc-card:active{transform:scale(.985)}
 .enc-card b{display:block;font-size:.95rem}
 .enc-card small{display:block;color:var(--muted);font-size:.75rem;margin:3px 0 4px}
 .enc-card .price{margin-left:8px}
+.enc-thumb{display:none}
+.enc-card.with-photo{display:grid;grid-template-columns:128px 1fr;column-gap:12px;align-items:center}
+.enc-card.with-photo .enc-thumb{display:block;grid-row:span 3;height:84px;border-radius:10px}
+.enc-card.with-photo b,.enc-card.with-photo small,.enc-card.with-photo div{grid-column:2}
+@media(min-width:600px){#enc-grid{grid-template-columns:1fr 1fr}}
