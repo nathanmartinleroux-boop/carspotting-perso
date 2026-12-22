@@ -131,19 +131,28 @@ function matchIn(text) {
   const tt = " " + toks(text).join(" ") + " ", hits = [];
   CARS_DB.forEach((c) => {
     if (!toks(c.marque).every((w) => tt.includes(" " + w + " "))) return;
-    const w = toks(c.modele), core = w.filter((x) => /\d/.test(x) || x.length > 2);
-    if ((core.length ? core : w).every((x) => tt.includes(" " + x + " "))) hits.push(c);
+    const w = toks(c.modele), n = w.filter((x) => tt.includes(" " + x + " ")).length;
+    if (n >= Math.min(w.length, w.some((x) => /\d/.test(x) || x.length > 3) ? 1 : 2)) hits.push(c);
   });
   return hits;
+}
+function matchBrand(texts) {
+  const tt = " " + toks(texts.join(" ")).join(" ") + " ";
+  let best = null, bl = 0;
+  [...new Set(CARS_DB.map((c) => c.marque))].forEach((b) => {
+    const w = toks(b);
+    if (w.length && w.every((x) => tt.includes(" " + x + " ")) && w.join(" ").length > bl) { best = b; bl = w.join(" ").length; }
+  });
+  return best;
 }
 const shrink = (src, max) => new Promise((res) => { const im = new Image(); im.onload = () => { const r = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * r); c.height = Math.round(im.height * r); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL("image/jpeg", 0.82).split(",")[1]); }; im.onerror = () => res(null); im.src = src; });
 async function googleVision(dataUrl) {
   const b64 = await shrink(dataUrl, 1024); if (!b64) return [];
-  const body = { requests: [{ image: { content: b64 }, features: [{ type: "WEB_DETECTION", maxResults: 20 }, { type: "LABEL_DETECTION", maxResults: 8 }, { type: "OBJECT_LOCALIZATION", maxResults: 5 }] }] };
+  const body = { requests: [{ image: { content: b64 }, features: [{ type: "WEB_DETECTION", maxResults: 20 }, { type: "LOGO_DETECTION", maxResults: 5 }, { type: "LABEL_DETECTION", maxResults: 8 }, { type: "OBJECT_LOCALIZATION", maxResults: 5 }] }] };
   const r = await fetch("https://vision.googleapis.com/v1/images:annotate?key=" + encodeURIComponent(GV_KEY()), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   if (!r.ok) throw new Error(r.status);
   const j = (await r.json()).responses[0] || {}, w = j.webDetection || {};
-  return [...(w.bestGuessLabels || []).map((x) => x.label), ...(w.webEntities || []).map((x) => x.description), ...(w.pagesWithMatchingImages || []).map((x) => x.pageTitle), ...(j.localizedObjectAnnotations || []).map((x) => x.name), ...(j.labelAnnotations || []).map((x) => x.description)].filter(Boolean);
+  return [...(w.bestGuessLabels || []).map((x) => x.label), ...(j.logoAnnotations || []).map((x) => x.description + " logo"), ...(w.webEntities || []).map((x) => x.description), ...(w.pagesWithMatchingImages || []).map((x) => x.pageTitle), ...(j.localizedObjectAnnotations || []).map((x) => x.name), ...(j.labelAnnotations || []).map((x) => x.description)].filter(Boolean);
 }
 async function analyzePhoto() {
   aiSuggestion = null; candidates = []; $("ai-result").classList.add("hidden");
@@ -170,7 +179,9 @@ async function analyzePhoto() {
     aiSuggestion = { car: t.car, src: [t.local > 0 && "IA locale", t.google > 0 && "Google Vision"].filter(Boolean) };
     html = `Proposition${both ? " (deux moteurs d'accord)" : " (" + (t.google ? "Google Vision" : "IA locale") + ")"} : <b>${esc(t.car.marque)} ${esc(t.car.modele)}</b><div class="src-line">Google Vision a lu : ${esc(texts.slice(0, 4).join(", ")) || "—"}</div><div class="sugg-list">` + candidates.slice(0, 5).map((c, i) => `<button type="button" class="chip${c.local && c.google ? " both" : ""}" onclick="pickCandidate(${i})">${esc(c.car.marque)} ${esc(c.car.modele)}<small>${c.local && c.google ? "2 sources" : c.google ? "Google" : "IA"}</small></button>`).join("") + `</div>`;
   } else {
-    html = `Aucun modèle précis reconnu${labels[0] ? ` — type détecté : <b>${esc(labels[0])}</b>` : ""}.${texts.length ? `<div class="src-line">Google Vision a lu : ${esc(texts.slice(0, 4).join(", "))}</div>` : ""}${err ? `<div class="src-line">${esc(err)}</div>` : ""}<div class="src-line">${GV_KEY() ? "Ce modèle n'est peut-être pas encore dans l'encyclopédie : choisis-le dans la liste ou saisis-le." : "Sans clé Google Vision, l'IA locale donne seulement une catégorie. Tu peux corriger marque et modèle dans les listes ci-dessous."}</div></div>`;
+    const brand = texts.length ? matchBrand(texts) : null;
+    html = `Aucun modèle précis reconnu${labels[0] ? ` — type détecté : <b>${esc(labels[0])}</b>` : ""}.${texts.length ? `<div class="src-line">Google Vision a lu : ${esc(texts.slice(0, 4).join(", "))}</div>` : ""}${err ? `<div class="src-line">${esc(err)}</div>` : ""}${brand ? `<div class="src-line">Marque détectée : <b>${esc(brand)}</b> — choisis le modèle dans la liste ci-dessous (pré-remplie).</div>` : `<div class="src-line">${GV_KEY() ? "Ce modèle n'est peut-être pas encore dans l'encyclopédie : choisis-le dans la liste ou saisis-le." : "Sans clé Google Vision, l'IA locale donne seulement une catégorie. Tu peux corriger marque et modèle dans les listes ci-dessous."}</div>`}`;
+    if (brand) { $("marque").value = brand; updateBrandLogo(); renderModelOptions(""); openPicker("model-options"); }
   }
   status.classList.add("hidden"); $("ai-text").innerHTML = html; $("ai-result").classList.remove("hidden");
   if (aiSuggestion) applyCandidate(aiSuggestion.car); else if (cat) $("categorie").value = cat;
