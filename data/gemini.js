@@ -1,0 +1,159 @@
+/* SpotGarage — identification Gemini, extension non intrusive après app.js */
+(() => {
+  "use strict";
+  const KEY = "spotgarage_gemini_key";
+  const cleanKey = (value) => String(value || "").trim().replace(/^[\s"'`]+|[\s"'`]+$/g, "").replace(/\s+/g, "");
+  const gemKey = () => cleanKey(localStorage.getItem(KEY));
+  const settings = document.getElementById("settings");
+  if (settings) {
+    const box = document.createElement("section");
+    box.id = "gemini-settings";
+    box.innerHTML = '<h3>Identification Gemini (recommandée)</h3><p class="help">Gemini analyse directement la photo pour proposer marque et modèle. La clé reste stockée uniquement sur cet appareil.</p><input type="password" id="gemini-key" autocomplete="off" placeholder="Clé API Gemini"> <button type="button" class="mini-btn" id="gemini-save">Enregistrer la clé Gemini</button> <button type="button" class="mini-btn ghost" id="gemini-clear">Supprimer</button><button type="button" class="mini-btn" id="gemini-test">Tester la clé Gemini</button><p id="gemini-state" class="help" role="status" aria-live="polite"></p>';
+    const firstHeading = settings.querySelector("h3");
+    (firstHeading || settings.querySelector(".modal-content") || settings).insertAdjacentElement(firstHeading ? "beforebegin" : "afterbegin", box);
+    const keyInput = document.getElementById("gemini-key"), state = document.getElementById("gemini-state");
+    const showKeyState = () => { state.textContent = gemKey() ? "Clé Gemini enregistrée sur cet appareil (fin : …" + gemKey().slice(-4) + ")." : "Aucune clé Gemini enregistrée."; };
+    document.getElementById("gemini-save").addEventListener("click", () => {
+      const key = cleanKey(keyInput.value);
+      if (!key) { localStorage.removeItem(KEY); keyInput.value = ""; showKeyState(); return; }
+      localStorage.setItem(KEY, key); keyInput.value = ""; showKeyState();
+    });
+    document.getElementById("gemini-clear").addEventListener("click", () => { localStorage.removeItem(KEY); keyInput.value = ""; showKeyState(); });
+    document.getElementById("gemini-test").addEventListener("click", async () => {
+      const key = cleanKey(keyInput.value) || gemKey();
+      if (!key) { state.textContent = "Erreur : ajoute une clé Gemini avant de la tester."; return; }
+      const button = document.getElementById("gemini-test"); button.disabled = true; state.textContent = "Test de la clé Gemini en cours…";
+      try {
+        const r = await geminiRequest(key, "Réponds uniquement par : Clé Gemini valide.");
+        state.textContent = "Réponse exacte de Gemini : " + r.text;
+      } catch (e) { state.textContent = "Erreur Gemini : " + frenchError(e.message || e) + " Détail exact : " + (e.message || String(e)); }
+      finally { button.disabled = false; }
+    });
+    const settingsButton = document.getElementById("btn-settings");
+    if (settingsButton) settingsButton.addEventListener("click", showKeyState);
+    showKeyState();
+  }
+
+  function extractMessage(payload, fallback) {
+    const msg = payload && payload.error && payload.error.message;
+    return msg ? `${fallback} — ${msg}` : fallback;
+  }
+  async function geminiRequest(key, prompt, imageBase64) {
+    const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
+    let lastError;
+    for (let i = 0; i < models.length; i++) {
+      const body = { contents: [{ parts: [{ text: prompt }, ...(imageBase64 ? [{ inline_data: { mime_type: "image/jpeg", data: imageBase64 } }] : [])] }], generationConfig: { temperature: 0.1, ...(imageBase64 ? { responseMimeType: "application/json" } : {}) } };
+      try {
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${models[i]}:generateContent?key=${encodeURIComponent(key)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+        let payload = {}; try { payload = await response.json(); } catch (_) {}
+        if (!response.ok) throw new Error(extractMessage(payload, `HTTP ${response.status}`));
+        const text = (payload.candidates || []).flatMap((c) => c.content?.parts || []).map((p) => p.text || "").join("\n").trim();
+        if (!text) throw new Error("Réponse Gemini vide.");
+        return { text, model: models[i] };
+      } catch (e) { lastError = e; }
+    }
+    throw new Error(lastError ? lastError.message : "Connexion à Gemini impossible.");
+  }
+
+  function frenchError(message) {
+    const text = String(message || "").toLowerCase();
+    if (/failed to fetch|network|connexion|connection/.test(text)) return "Connexion à Gemini impossible.";
+    if (/api key|api_key|invalid key|unauthorized/.test(text)) return "Clé API Gemini invalide ou non autorisée.";
+    if (/permission|forbidden|403/.test(text)) return "Accès Gemini refusé ; vérifie la clé et les autorisations du projet.";
+    if (/quota|resource exhausted|429/.test(text)) return "Quota Gemini dépassé.";
+    if (/not found|model.*(not|unavailable)|404/.test(text)) return "Modèle Gemini indisponible.";
+    if (/400/.test(text)) return "Requête refusée par Gemini (HTTP 400).";
+    return "Erreur du service Gemini.";
+  }
+  const normalize = (value) => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const tokens = (s) => normalize(s).split(/\s+/).filter(Boolean);
+  const editSimilarity = (a, b) => {
+    if (!a || !b) return 0;
+    const prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+      let diagonal = prev[0]; prev[0] = i;
+      for (let j = 1; j <= b.length; j++) { const old = prev[j]; prev[j] = Math.min(prev[j] + 1, prev[j - 1] + 1, diagonal + (a[i - 1] === b[j - 1] ? 0 : 1)); diagonal = old; }
+    }
+    return 1 - prev[b.length] / Math.max(a.length, b.length);
+  };
+  function similarity(a, b) {
+    const x = tokens(a), y = tokens(b);
+    if (!x.length || !y.length) return 0;
+    const matched = x.filter((t) => y.some((u) => t === u || (Math.min(t.length, u.length) >= 4 && editSimilarity(t, u) >= 0.78))).length / Math.max(x.length, y.length);
+    return Math.max(matched, editSimilarity(x.join(" "), y.join(" ")) * 0.8);
+  }
+  function parseCar(text) {
+    const cleaned = text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
+    const parsed = JSON.parse(cleaned);
+    return Array.isArray(parsed) ? parsed[0] : parsed;
+  }
+  function rankCars(result) {
+    const cars = typeof CARS_DB !== "undefined" ? CARS_DB : [];
+    const brand = String(result.brand || "").trim(), model = String(result.model || "").trim();
+    if (!brand || !model) return [];
+    return cars.map((car) => {
+      const brandScore = similarity(brand, car.marque);
+      const variants = [car.modele, `${car.modele} ${car.generation || ""}`, `${car.modele} ${car.moteur || ""}`];
+      const modelScore = Math.max(...variants.map((name) => similarity(model + " " + (result.generation || "") + " " + (result.variant || ""), name)));
+      return { car, score: brandScore * 0.48 + modelScore * 0.52, brandScore, modelScore };
+    }).filter((x) => x.brandScore >= 0.62 && x.modelScore >= 0.28)
+      .sort((a, b) => b.score - a.score).slice(0, 6);
+  }
+  async function imageBase64(src) {
+    const img = document.getElementById("preview");
+    if (!img || !src) throw new Error("Photo introuvable.");
+    if (img.decode) { try { await img.decode(); } catch (_) {} }
+    const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+    if (!w || !h) throw new Error("Photo illisible.");
+    const scale = Math.min(1, 1024 / Math.max(w, h)), canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(w * scale)); canvas.height = Math.max(1, Math.round(h * scale));
+    const ctx = canvas.getContext("2d"); if (!ctx) throw new Error("Préparation de la photo impossible.");
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/jpeg", 0.82).split(",")[1];
+  }
+  const originalAnalyze = window.analyzePhoto;
+  window.analyzePhoto = async function () {
+    const src = document.getElementById("preview")?.src;
+    if (!src) return;
+    const status = document.getElementById("ai-status");
+    const statusLine = (text, busy = false) => { if (!status) return; status.classList.remove("hidden"); status.setAttribute("role", "status"); status.setAttribute("aria-live", "polite"); status.textContent = (busy ? "⏳ " : "") + text; };
+    const key = gemKey();
+    document.getElementById("ai-result")?.classList.add("hidden");
+    if (!key) {
+      statusLine("Clé Gemini absente : Gemini non utilisé. Analyse de secours existante (Google Vision / IA locale).", true);
+      if (typeof originalAnalyze === "function") await originalAnalyze();
+      statusLine("Clé Gemini absente : Gemini non utilisé. Configure-la dans Réglages pour une identification par photo.");
+      return;
+    }
+    statusLine("Identification de la voiture avec Gemini…", true);
+    try {
+      const b64 = await imageBase64(src);
+      const prompt = 'Identifie uniquement la voiture principale visible. Réponds avec un objet JSON valide et aucune prose, selon ce schéma exact : {"brand":"marque","model":"nom du modèle","generation":"génération si identifiable, sinon chaîne vide","variant":"version/finition si identifiable, sinon chaîne vide","confidence":0.0}. Ne devine pas si le véhicule est trop peu visible : marque et modèle vides. La confiance est un nombre entre 0 et 1.';
+      const answer = await geminiRequest(key, prompt, b64);
+      const identification = parseCar(answer.text);
+      const ranked = rankCars(identification);
+      if (!ranked.length) throw new Error("Gemini n'a pas identifié de modèle correspondant à l'encyclopédie locale.");
+      candidates = ranked.map((item) => ({ car: item.car, local: 0, google: 0, gemini: item.score }));
+      const best = ranked[0], conf = Number(identification.confidence);
+      aiSuggestion = { car: best.car, src: ["Gemini"] };
+      const escText = (s) => typeof window.esc === "function" ? window.esc(String(s)) : String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+      const detail = [identification.generation, identification.variant].filter(Boolean).join(" · ");
+      const container = document.getElementById("ai-text");
+      container.innerHTML = `Proposition (Gemini) : <b>${escText(best.car.marque)} ${escText(best.car.modele)}</b>${detail ? `<div class="src-line">${escText(detail)}</div>` : ""}${Number.isFinite(conf) ? `<div class="src-line">Confiance estimée : ${Math.round(Math.max(0, Math.min(1, conf)) * 100)} %</div>` : ""}<div class="sugg-list">${ranked.slice(0, 6).map((item, i) => `<button type="button" class="chip" data-gemini-choice="${i}">${escText(item.car.marque)} ${escText(item.car.modele)}<small>${Math.round(item.score * 100)} % correspondance</small></button>`).join("")}</div><div class="src-line">Choisis une proposition si nécessaire.</div>`;
+      container.querySelectorAll("[data-gemini-choice]").forEach((button) => button.addEventListener("click", () => {
+        const item = ranked[Number(button.dataset.geminiChoice)]; if (!item) return;
+        aiSuggestion = { car: item.car, src: ["Gemini"] };
+        if (typeof applyCandidate === "function") applyCandidate(item.car);
+      }));
+      document.getElementById("ai-result")?.classList.remove("hidden");
+      if (typeof applyCandidate === "function") applyCandidate(best.car);
+      statusLine(`Gemini a identifié : ${best.car.marque} ${best.car.modele}${detail ? " — " + detail : ""}.`);
+    } catch (error) {
+      const reason = String(error && error.message || error);
+      statusLine(`Gemini indisponible (${reason}). Bascule vers l'analyse de secours Google Vision / IA locale.`, true);
+      if (typeof originalAnalyze === "function") await originalAnalyze();
+      statusLine(`${frenchError(reason)} ${reason} — analyse de secours effectuée (Google Vision / IA locale).`);
+    }
+  };
+  window.GEMINI_KEY = gemKey;
+})();
