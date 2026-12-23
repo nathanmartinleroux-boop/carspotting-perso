@@ -20,14 +20,14 @@ const photoB64 = (src, max) => new Promise((res, rej) => {
   im.onerror = () => rej(new Error("photo illisible"));
   im.src = src;
 });
-async function askGemini(parts, key, models = GEM_PHOTO) {
+async function askGemini(parts, key, models = GEM_PHOTO, liste = false) {
   let last;
   for (const m of models) {
     try {
-      const j = await fetchJson("https://generativelanguage.googleapis.com/v1beta/models/" + m.id + ":generateContent", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify({ contents: [{ parts }], generationConfig: { temperature: 0.1, responseMimeType: "application/json", ...(m.think ? { thinkingConfig: m.think } : {}) } }) }, models === GEM_TEXT ? 30000 : 12000);
+      const j = await fetchJson("https://generativelanguage.googleapis.com/v1beta/models/" + m.id + ":generateContent", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify({ contents: [{ parts }], generationConfig: { temperature: 0.1, responseMimeType: "application/json", ...(m.think ? { thinkingConfig: m.think } : {}) } }) }, models === GEM_TEXT ? (liste ? 90000 : 30000) : 12000);
       const text = ((((j.candidates || [])[0] || {}).content || {}).parts || []).map((p) => p.text || "").join("");
       const o = JSON.parse(text.replace(/```(json)?/g, "").trim());
-      return Array.isArray(o) ? o[0] : o;
+      return Array.isArray(o) && !liste ? o[0] : o;
     } catch (e) { last = e; if (e.status === 401 || e.status === 403 || /API key/i.test(e.message)) break; }
   }
   throw last;
@@ -98,10 +98,10 @@ async function analyzePhoto() {
     if (!gem && !gv) errors.push("Aucune clé enregistrée : ouvre les Réglages (⚙) et ajoute une clé Gemini.");
     if (gem) try {
       say("Identification avec Gemini…");
-      const parts = [{ text: PROMPT }, { inline_data: { mime_type: "image/jpeg", data: await photoB64(src, 768) } }];
+      const parts = [{ text: PROMPT }, { inline_data: { mime_type: "image/jpeg", data: await photoB64(src, 640) } }];
       let r = await askGemini(parts, gem);
       /* Doute : un second avis du modèle plus précis. */
-      if (!r || !r.model || Number(r.confidence) < 0.55) { say("Vérification approfondie…"); try { r = await askGemini(parts, gem, [FLASH]); } catch (e) {} }
+      if (!r || !r.model || Number(r.confidence) < 0.4) { say("Vérification approfondie…"); try { r = await askGemini(parts, gem, [FLASH]); } catch (e) {} }
       if (id !== scanId) return;
       if (r && r.brand && r.model) { showResult(r, "Gemini"); done = true; } else errors.push("Gemini ne voit pas de voiture identifiable.");
     } catch (e) { errors.push("Gemini : " + e.message); }

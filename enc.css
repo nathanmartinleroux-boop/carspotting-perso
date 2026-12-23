@@ -63,3 +63,6 @@
 .modal-content img.main{display:block;width:100%;max-height:34vh;object-fit:cover;border-radius:14px;cursor:zoom-in}
 .gauge{height:8px;background:var(--surface-2);border-radius:9px;overflow:hidden;margin-top:8px}.gauge i{display:block;height:100%;background:var(--accent)}
 a.chip{text-decoration:none}.fiche li{margin:8px 0}
+#lightbox{align-items:center;justify-content:center;padding:12px;background:#000}
+#lightbox-img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}
+.pr-spec{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-size:.88rem}.pr-spec span{color:var(--secondary)}.pr-spec b{text-align:right}
