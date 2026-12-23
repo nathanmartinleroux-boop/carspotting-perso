@@ -2,7 +2,7 @@
 const GEM_KEY = () => (localStorage.getItem("spotgarage_gemini_key") || "").replace(/["'`\s]/g, "");
 /* Flash-Lite d'abord (le plus rapide) ; Flash, réflexion réduite, en renfort. */
 const LITE = { id: "gemini-flash-lite-latest" }, FLASH = { id: "gemini-flash-latest", think: { thinkingLevel: "low" } }, OLD = { id: "gemini-2.5-flash", think: { thinkingBudget: 0 } };
-const GEM_PHOTO = [LITE, FLASH, OLD], GEM_TEXT = [FLASH, LITE, OLD];
+const GEM_PHOTO = [OLD], GEM_TEXT = [OLD];
 let aiSuggestion = null, aiSpec = null, scanId = 0;
 
 async function fetchJson(url, opts, ms) {
@@ -24,7 +24,7 @@ async function askGemini(parts, key, models = GEM_PHOTO, liste = false) {
   let last;
   for (const m of models) {
     try {
-      const j = await fetchJson("https://generativelanguage.googleapis.com/v1beta/models/" + m.id + ":generateContent", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify({ contents: [{ parts }], generationConfig: { temperature: 0.1, responseMimeType: "application/json", ...(m.think ? { thinkingConfig: m.think } : {}) } }) }, models === GEM_TEXT ? (liste ? 90000 : 30000) : 12000);
+      const j = await fetchJson("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + encodeURIComponent(key), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents: [{ parts }], generationConfig: { temperature: 0.1, responseMimeType: "application/json", ...(m.think ? { thinkingConfig: m.think } : {}) } }) }, models === GEM_TEXT ? (liste ? 90000 : 30000) : 12000);
       const text = ((((j.candidates || [])[0] || {}).content || {}).parts || []).map((p) => p.text || "").join("");
       const o = JSON.parse(text.replace(/```(json)?/g, "").trim());
       return Array.isArray(o) && !liste ? o[0] : o;
@@ -32,31 +32,39 @@ async function askGemini(parts, key, models = GEM_PHOTO, liste = false) {
   }
   throw last;
 }
-const PROMPT = 'Identifie la voiture principale de la photo, même partiellement visible (badges, calandre, feux, silhouette). Réponds uniquement en JSON : {"brand":"","model":"nom commercial sans la marque","generation":"code ou chiffre de génération","year":0,"power":0,"category":"Sportive|Luxe|Classique|Quotidienne","price_eur":0,"production":0,"confidence":0.0,"alternatives":[{"brand":"","model":""}]}. year = année de début de la génération. price_eur = cote moyenne actuelle. production = total connu, sinon 0. Si le modèle est incertain, donne le plus probable avec une confiance basse. brand vide seulement si aucune voiture n\'est visible.';
+const PROMPT = 'Identifie précisément la voiture principale visible (badges, calandre, feux, silhouette). Distingue les variantes proches : Ferrari 296 GTB ou GTS, Lamborghini Urus ou Urus Performante. Ne confonds pas le modèle d’origine avec un kit de préparateur/tuner (Brabus, Mansory, Manhart, Manthey, Alpina, Singer ou similaire) sans indice visuel explicite. Réponds uniquement en JSON valide, sans Markdown, selon ce schéma exact : {"brand":"marque constructeur","model":"nom commercial sans la marque","generation":"génération si identifiable","variant":"version/finition si identifiable","confidence":0.0,"alternatives":[{"brand":"","model":"","variant":""}]}. Confidence entre 0 et 1. Si incertain, indique la meilleure hypothèse et une confiance basse.';
 
 const flat = (s) => norm(s).replace(/[^a-z0-9]+/g, "");
 const BRAND_ALIAS = { vw: "volkswagen", chevy: "chevrolet", mercedes: "mercedesbenz", mercedesamg: "mercedesbenz", alfa: "alfaromeo", delorean: "dmc", bmwm: "bmw" };
 const brandKey = (b) => BRAND_ALIAS[flat(b)] || flat(b);
-/* Classe les fiches de la base : tous les mots du nom doivent figurer dans la réponse de l'IA. */
+/* Correspondance stricte : les termes génériques ne constituent jamais une preuve. */
+const GENERIC_MODEL_TOKENS = new Set(("car cars automobile automobiles vehicle vehicles auto sports sport supercar hypercar sedan saloon coupe coupé hatch hatchback suv crossover wagon estate gt s rs roadster spyder spider convertible cabrio cabriolet performance series edition version model the and de la le l coupe sportif sportive berline luxe luxury touring quattro amg m sportline line").split(" "));
+function distinctiveTokens(value) {
+  return (String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().match(/[a-z0-9]+/g) || [])
+    .filter((t) => (t.length >= 2 || /\d/.test(t)) && !GENERIC_MODEL_TOKENS.has(t));
+}
 function rankCars(r) {
   const bk = brandKey(r.brand); if (!bk) return [];
-  const words = toks([r.model, r.generation].join(" ")), one = String(r.model || "").match(/[a-z0-9]+/gi) || [];
-  const all = new Set([...words, ...norm([r.model, r.generation].join(" ")).match(/[a-z0-9]+/g) || []]);
-  const joined = flat([r.model, r.generation].join(" "));
+  const responseText = [r.model, r.generation, r.variant].filter(Boolean).join(" ");
+  const responseTokens = new Set(distinctiveTokens(responseText));
+  if (!responseTokens.size) return [];
+  const tunerNames = new Set(["brabus", "mansory", "manhart", "manthey", "alpina", "singer", "hennessey", "novitec", "prior", "techart", "ruf"]);
+  const brandTokens = new Set(distinctiveTokens(r.brand));
   return CARS_DB.filter((c) => brandKey(c.marque) === bk).map((c) => {
-    const core = norm(String(c.modele).replace(/\([^)]*\)/g, " ")).match(/[a-z0-9]+/g) || [];
-    const gen = (String(c.modele).match(/\(([^)]*)\)/) || [])[1];
-    const hit = core.filter((w) => all.has(w) || (w.length > 2 && joined.includes(w)));
-    let score = core.length ? hit.length / core.length : 0;
-    const full = score === 1 || flat(c.modele) === flat(r.model);
-    score = score * 10 + hit.length * 2;
-    if (gen && all.has(flat(gen))) score += 5;
-    if (r.year && c.annee) score -= Math.min(6, Math.abs(r.year - c.annee) / 3);
-    return { car: c, score, full, any: hit.length > 0 && one.length > 0 };
-  }).filter((x) => x.any).sort((a, b) => Number(b.full) - Number(a.full) || b.score - a.score).slice(0, 6);
+    const modelText = String(c.modele).replace(/\([^)]*\)/g, " ");
+    const required = [...new Set(distinctiveTokens(modelText))];
+    const modelBrandTokens = distinctiveTokens(c.marque);
+    const isTuner = modelBrandTokens.some((t) => tunerNames.has(t)) || [...tunerNames].some((t) => brandKey(c.marque).includes(t));
+    if (!required.length || (isTuner && ![...brandTokens].some((t) => tunerNames.has(t)))) return null;
+    const hits = required.filter((t) => responseTokens.has(t));
+    const full = hits.length === required.length;
+    // All distinctive tokens (including numeric tokens) must match exactly; threshold 10 is a full match.
+    const score = full ? 10 + required.length : hits.length / required.length * 10;
+    return { car: c, score, full, any: full && score >= 10 };
+  }).filter((x) => x && x.any).sort((a, b) => b.score - a.score || a.car.modele.length - b.car.modele.length).slice(0, 6);
 }
 function applyUnknown(r) {
-  $("marque").value = String(r.brand).slice(0, 40); $("modele").value = [r.model, r.generation ? "(" + r.generation + ")" : ""].join(" ").trim().slice(0, 60);
+  $("marque").value = String(r.brand).slice(0, 40); $("modele").value = [r.model, r.generation || "", r.variant || ""].filter(Boolean).join(" ").trim().slice(0, 60);
   updateBrandLogo(); showModelCard();
   aiSpec = { annee: +r.year || null, puissance: +r.power || null, prod: +r.production ? r.production + " ex." : "", prixCourant: +r.price_eur || null };
   if (aiSpec.prixCourant) $("prix-perso").value = aiSpec.prixCourant;
@@ -64,15 +72,23 @@ function applyUnknown(r) {
   showRarity(noteRarete(aiSpec));
 }
 function showResult(r, source) {
-  const ranked = rankCars(r), best = ranked[0] && ranked[0].full && (!r.year || !ranked[0].car.annee || Math.abs(r.year - ranked[0].car.annee) <= 12) ? ranked[0].car : null;
+  const ranked = rankCars(r), best = ranked[0]?.car || null;
   const conf = Number(r.confidence) || 0, name = best ? best.marque + " " + best.modele : r.brand + " " + r.model;
   aiSuggestion = { car: best || { marque: r.brand, modele: r.model }, src: [source] };
-  if (best) { applyCandidate(best); aiSpec = null; } else applyUnknown(r);
-  $("ai-text").innerHTML = `Véhicule identifié : <b>${esc(name)}</b>${conf ? `<div class="src-line">Confiance : ${Math.round(Math.min(1, conf) * 100)} %</div>` : ""}${best ? "" : `<div class="src-line">Pas encore de fiche pour ce modèle : le formulaire est rempli avec une estimation, à vérifier.</div>`}<div class="sugg-list"></div>`;
+  if (best) { applyCandidate(best); aiSpec = null; }
+  else if (source === "Gemini") applyUnknown(r);
+  else { $("marque").value = String(r.brand || "").slice(0, 40); $("modele").value = ""; updateBrandLogo(); showModelCard(); }
+  const unresolved = !best && source !== "Gemini";
+  $("ai-text").innerHTML = `${unresolved ? "Aucun modèle précis reconnu" : `Véhicule identifié : <b>${esc(name)}</b>`}${conf ? `<div class="src-line">Confiance : ${Math.round(Math.min(1, conf) * 100)} %</div>` : ""}${!best && !unresolved ? `<div class="src-line">Pas encore de fiche pour ce modèle : le formulaire est rempli avec une estimation, à vérifier.</div>` : ""}<div class="sugg-list"></div>`;
   const list = $("ai-text").querySelector(".sugg-list");
+  const suggestions = ranked.map((x) => ({ car: x.car, label: x.car.marque + " " + x.car.modele }));
+  (r.alternatives || []).filter((a) => a && a.brand && a.model).forEach((a) => {
+    const match = rankCars(a)[0];
+    if (match && !suggestions.some((x) => x.car === match.car)) suggestions.push({ car: match.car, label: match.car.marque + " " + match.car.modele });
+  });
+  if (suggestions.length) list.insertAdjacentHTML("beforebegin", `<div class="src-line">Propositions ${esc(source)}</div>`);
   const chip = (label, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = label; b.onclick = fn; list.appendChild(b); };
-  ranked.filter((x) => x.car !== best).slice(0, 4).forEach((x) => chip(x.car.marque + " " + x.car.modele, () => { aiSpec = null; aiSuggestion = { car: x.car, src: [source] }; applyCandidate(x.car); }));
-  (r.alternatives || []).filter((a) => a && a.brand && a.model).slice(0, 3).forEach((a) => chip(a.brand + " " + a.model, () => { const m = rankCars(a)[0]; if (m && m.full) { aiSpec = null; applyCandidate(m.car); } else applyUnknown(a); }));
+  suggestions.slice(0, 3).forEach((x) => chip((source === "Gemini" ? "Gemini · " : "") + x.label, () => { aiSpec = null; aiSuggestion = { car: x.car, src: [source] }; applyCandidate(x.car); }));
 }
 /* Secours Google Vision : on lit les libellés web et on cherche la fiche dont le nom y figure. */
 async function askVision(b64) {
@@ -98,10 +114,8 @@ async function analyzePhoto() {
     if (!gem && !gv) errors.push("Aucune clé enregistrée : ouvre les Réglages (⚙) et ajoute une clé Gemini.");
     if (gem) try {
       say("Identification avec Gemini…");
-      const parts = [{ text: PROMPT }, { inline_data: { mime_type: "image/jpeg", data: await photoB64(src, 640) } }];
+      const parts = [{ text: PROMPT }, { inline_data: { mime_type: "image/jpeg", data: await photoB64(src, 1024) } }];
       let r = await askGemini(parts, gem);
-      /* Doute : un second avis du modèle plus précis. */
-      if (!r || !r.model || Number(r.confidence) < 0.4) { say("Vérification approfondie…"); try { r = await askGemini(parts, gem, [FLASH]); } catch (e) {} }
       if (id !== scanId) return;
       if (r && r.brand && r.model) { showResult(r, "Gemini"); done = true; } else errors.push("Gemini ne voit pas de voiture identifiable.");
     } catch (e) { errors.push("Gemini : " + e.message); }
