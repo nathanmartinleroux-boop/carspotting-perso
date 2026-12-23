@@ -23,7 +23,7 @@ function ficheHtml(f) {
   return `${lignes ? `<h3>Caractéristiques</h3>${lignes}` : ""}${bloc("Présentation", f.presentation)}${bloc("Histoire", f.histoire)}
   ${(f.anecdotes || []).length ? `<h3>Anecdotes</h3><ul>${f.anecdotes.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}${bloc("Rareté", f.rarete)}${bloc("Entretien", f.entretien)}
   ${prix.length ? `<div class="price-box"><h3>Prix depuis la sortie</h3>${prix.map((p) => `<div class="pr-row"><span>${esc(p.annee)}</span><i><em style="width:${Math.max(3, 100 * p.eur / mx)}%"></em></i><b>${euro(p.eur)} €</b></div>`).join("")}<small>La première ligne est le prix neuf, les suivantes la cote en occasion.</small></div>` : ""}
-  <p class="help">Données générées par Gemini : à vérifier avant tout achat ou réparation.</p>`;
+  <p class="help">Valeurs indicatives, à vérifier avant un achat ou une réparation.</p>`;
 }
 /* Description libre (Wikipédia en français), disponible sans clé. */
 const DESC_KEY = "spotgarage_desc_v1";
@@ -55,9 +55,15 @@ async function ficheEnrichie(box, c) {
   const ecrire = (t) => { desc.innerHTML = `<h3>Description</h3><p class="mc-hist">${esc(t)}</p>`; };
   ecrire(resumeLocal(c));
   descriptionWiki(c).then((d) => { if (d) ecrire(d.texte); }).catch(() => {});
-  const show = (f) => { zone.innerHTML = ficheHtml(f); if ((f.prix || []).length) box.querySelectorAll(".price-box").forEach((p) => { if (!zone.contains(p)) p.remove(); }); };
+  const show = (f) => { zone.innerHTML = ficheHtml(f);
+    /* Pas de doublon : la fiche complète remplace l'ancien résumé, et le tableau garde une seule ligne par donnée. */
+    const deja = new Set([...box.querySelectorAll(".specs .spec span")].map((x) => x.textContent));
+    zone.querySelectorAll(".pr-spec").forEach((x) => { if (deja.has(x.firstChild.textContent)) x.remove(); });
+    const titre = zone.querySelector("h3"); if (titre?.textContent === "Caractéristiques" && !zone.querySelector(".pr-spec")) titre.remove();
+    if ((f.anecdotes || []).length) box.querySelectorAll(".mc-anec, .anec, h3").forEach((x) => { if (!zone.contains(x) && /Anecdotes/.test(x.textContent) || x.classList.contains("anec") && !zone.contains(x) && !x.closest("details")) x.remove(); });
+    if (f.histoire) box.querySelectorAll(".story:not(.you), h3").forEach((x) => { if (!zone.contains(x) && (x.classList.contains("story") || x.textContent === "Histoire")) x.remove(); }); if ((f.prix || []).length) box.querySelectorAll(".price-box").forEach((p) => { if (!zone.contains(p)) p.remove(); }); };
   if (ficheCache()[key]) return show(ficheCache()[key]);
-  if (!GEM_KEY()) { zone.innerHTML = '<p class="help">Ajoute une clé Gemini dans ⚙ pour les anecdotes et le prix depuis la sortie.</p>'; return; }
+  if (!GEM_KEY()) { zone.innerHTML = '<p class="help">Ajoute une clé Gemini dans les réglages pour les anecdotes et le prix depuis la sortie.</p>'; return; }
   zone.innerHTML = '<p class="help">Chargement des anecdotes et des prix…</p>';
   try {
     const f = await askGemini([{ text: `Fiche détaillée de la ${nomFiche(c)}. ${CONSIGNE} JSON uniquement : ${FORMAT}` }], GEM_KEY(), GEM_TEXT);

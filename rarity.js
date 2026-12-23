@@ -10,12 +10,12 @@ function noteRarete(c) {
     s = n <= 50 ? 10 : n <= 250 ? 9 : n <= 1500 ? 8 : n <= 4000 ? 7 : n <= 10000 ? 6 : n <= 30000 ? 5 : n <= 100000 ? 4 : 3;
     why.push("environ " + n.toLocaleString("fr-FR") + " exemplaires");
   } else {
-    s = prix >= 1e6 ? 9 : prix >= 3e5 ? 7 : prix >= 15e4 ? 6 : prix >= 8e4 ? 5 : prix >= 4e4 ? 4 : prix >= 15e3 ? 2 : 1;
+    s = prix >= 1e6 ? 9 : prix >= 3e5 ? 7 : prix >= 15e4 ? 4 : prix >= 8e4 ? 3 : prix >= 4e4 ? 3 : prix >= 15e3 ? 2 : 1;
     if (an && an < 1975) { s += 2; why.push("plus de 50 ans : peu de survivantes"); }
     else if (an && an < 1996) { s += 1; why.push("youngtimer : se raréfie"); }
     if (/limit/i.test(txt)) { s = Math.max(s, 6); why.push("série limitée"); }
+    if (prix >= 8e4) why.push("diffusion limitée par son prix");
     if (!why.length) why.push("grande série");
-    if (prix >= 8e4) why.push("forte cote");
   }
   const note = Math.max(1, Math.min(10, s));
   return { note, titre: RARETE_TITRE(note), why: why.join(", ") };

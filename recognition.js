@@ -68,7 +68,7 @@ function showResult(r, source) {
   const conf = Number(r.confidence) || 0, name = best ? best.marque + " " + best.modele : r.brand + " " + r.model;
   aiSuggestion = { car: best || { marque: r.brand, modele: r.model }, src: [source] };
   if (best) { applyCandidate(best); aiSpec = null; } else applyUnknown(r);
-  $("ai-text").innerHTML = `${source} : <b>${esc(name)}</b>${conf ? `<div class="src-line">Confiance : ${Math.round(Math.min(1, conf) * 100)} %</div>` : ""}${best ? "" : `<div class="src-line">Pas encore de fiche pour ce modèle : le formulaire est rempli avec l'estimation de l'IA, vérifie-la.</div>`}<div class="sugg-list"></div>`;
+  $("ai-text").innerHTML = `Véhicule identifié : <b>${esc(name)}</b>${conf ? `<div class="src-line">Confiance : ${Math.round(Math.min(1, conf) * 100)} %</div>` : ""}${best ? "" : `<div class="src-line">Pas encore de fiche pour ce modèle : le formulaire est rempli avec une estimation, à vérifier.</div>`}<div class="sugg-list"></div>`;
   const list = $("ai-text").querySelector(".sugg-list");
   const chip = (label, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = label; b.onclick = fn; list.appendChild(b); };
   ranked.filter((x) => x.car !== best).slice(0, 4).forEach((x) => chip(x.car.marque + " " + x.car.modele, () => { aiSpec = null; aiSuggestion = { car: x.car, src: [source] }; applyCandidate(x.car); }));

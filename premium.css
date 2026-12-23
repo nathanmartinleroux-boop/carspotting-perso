@@ -1,0 +1,58 @@
+/* SpotGarage - habillage : obsidienne, ivoire, laiton. */
+@font-face{font-family:"SG Serif";font-weight:500;font-display:swap;src:url(fonts/cormorant-garamond-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"SG Serif";font-weight:600;font-display:swap;src:url(fonts/cormorant-garamond-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"SG Sans";font-weight:400;font-display:swap;src:url(fonts/inter-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"SG Sans";font-weight:500;font-display:swap;src:url(fonts/inter-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"SG Sans";font-weight:600 700;font-display:swap;src:url(fonts/inter-latin-600-normal.woff2) format("woff2")}
+:root{color-scheme:dark;--bg:#0c0d0f;--surface:#15171a;--surface-2:#1d2024;--card:#15171a;--text:#eee9df;--txt:#eee9df;--secondary:#a39d92;--muted:#a39d92;--line:#2a2d33;--border:#2a2d33;--accent:#c2a36b;--accent2:#c2a36b;--accent-soft:#2a251b;--gold:#c2a36b;--green:#c2a36b;--red:#d9695f;--shadow:none;--shadow-lg:0 -20px 60px rgba(0,0,0,.6);--radius:8px;--serif:"SG Serif",Georgia,serif;font-family:"SG Sans",system-ui,sans-serif}
+body{background:var(--bg);font-size:15px;line-height:1.55}
+header{background:var(--bg);border-bottom:1px solid var(--line);backdrop-filter:none;-webkit-backdrop-filter:none}
+.logo,.brand small{display:none}.brand h1{font-family:var(--serif);font-size:28px;font-weight:600;letter-spacing:.01em}.brand h1 em{color:var(--accent)}
+.icon-btn,#btn-settings{background:none;border:0;color:var(--secondary)}
+nav{background:none;padding:0;gap:2px}.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:none;color:var(--secondary);border-radius:8px;font-weight:500}
+.tab.active{background:none;color:var(--accent);box-shadow:none}.tab .ti{display:block;margin:0;line-height:0}.tab svg,.icon-btn svg,.pi svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.section-head h2,.d-title,.mc-head b,.info b,.enc-card>b,.chart-card h3,#detail-body h3,#settings h2,#settings h3,.card b,.now{font-family:var(--serif);font-weight:600;letter-spacing:0}
+.section-head h2{font-size:40px;font-weight:500}.section-head p{font-size:14px}
+.glass,.chart-card,.card,.model-card,.price-box,.recog{background:var(--surface);border:1px solid var(--line);box-shadow:none;border-radius:var(--radius)}
+form.glass,.filters.glass{background:none;border:0;padding:0}
+input,select,textarea{background:var(--surface);border-color:var(--line);border-radius:6px}input::placeholder,textarea::placeholder{color:#6f6b64}
+.photo-box{background:var(--surface);border-radius:var(--radius);align-items:center;text-align:center;min-height:128px}.photo-box:first-child{border-color:var(--accent)}.pi{color:var(--accent);margin:0 0 6px}.photo-box b{font-weight:500}
+.primary,#btn-save,form button[type=submit]{background:var(--accent);color:#15120b;border-radius:6px;font-weight:600}
+.mini-btn,.chip{border-radius:6px;background:var(--accent-soft);color:var(--text);border:1px solid #4a4030}.mini-btn.ghost{background:none;border-color:var(--line);color:var(--secondary)}.mini-btn.danger{background:none;border-color:#5a2e2b;color:var(--red)}
+.pill{background:none;border:1px solid var(--line);font-family:"SG Sans"}
+.badge,.badge.b-legendaire,.badge.b-tres-rare,.badge.b-rare,.badge.b-peu-courante,.badge.b-commune{background:none;border:1px solid var(--line);color:var(--secondary);border-radius:4px;font-weight:600}
+.badge.b-rare{color:#d8c49a;border-color:#5c5036}.badge.b-tres-rare{color:#e9c983;border-color:var(--accent)}.badge.b-legendaire{background:var(--accent);border-color:var(--accent);color:#15120b}
+.ai-badge{background:none;padding:0;color:var(--secondary)}
+/* Compte-tours de rareté : 10 graduations, les deux dernières en zone rouge */
+.gauge{display:flex;gap:3px;height:auto;background:none;border-radius:0;margin:18px 0 6px;overflow:visible}.gauge b{flex:1;height:14px;background:var(--surface-2);transform:skewX(-18deg);border-radius:1px}.gauge b.on{background:var(--accent);animation:tick .3s ease both;animation-delay:calc(var(--i)*40ms)}.gauge b.on.red{background:var(--red)}
+@keyframes tick{from{background:var(--surface-2)}}
+.specs{gap:0;background:none;border:0;border-top:1px solid var(--line);border-radius:0;margin:18px 0}.spec{background:none;padding:11px 12px 11px 0;border-bottom:1px solid var(--line)}.spec span{font-size:12px}.spec b{font-size:14px;font-weight:500}
+.story,.anec,.mc-hist{background:none;padding:0;border-radius:0;color:#d5d0c6}.anec,.fiche li,.mc-anec li{border-left:1px solid var(--accent);padding-left:14px;list-style:none;margin:12px 0}.fiche ul{padding:0}
+#detail-body h3{font-size:23px;margin:28px 0 8px}
+.mc-anec{border:0;border-top:1px solid var(--line);border-radius:0;padding:12px 0}
+.pr-row i{height:4px;background:var(--surface-2)}.pr-row em{background:var(--accent)}.pr-row b{font-weight:500;font-variant-numeric:tabular-nums}.price-box{background:none;border:0;padding:0}
+.price{color:var(--text);font-weight:500;font-variant-numeric:tabular-nums}
+.modal{background:rgba(4,5,6,.75)}.modal-content{background:#101113;border-color:var(--line);border-radius:18px 18px 0 0}.close{background:rgba(12,13,15,.8);color:var(--text);border:1px solid var(--line)}
+.modal:not(.hidden) .modal-content{animation:rise .34s cubic-bezier(.2,.8,.2,1)}@keyframes rise{from{transform:translateY(40px);opacity:0}}
+.mc-head{align-items:flex-start;margin-top:14px}.mc-head b{font-size:30px;line-height:1.1}.d-title{font-size:34px}
+.gal{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;height:210px;border-radius:var(--radius);background:none;margin:0 0 6px;scrollbar-width:none}.gal img,.gal img:first-child{flex:0 0 88%;height:100%;object-fit:cover;border-radius:var(--radius);scroll-snap-align:start;background:var(--surface)}.gal img:only-child{flex-basis:100%}
+.gal-msg{margin:auto;color:var(--secondary)}.gal:empty{min-height:0;height:210px;background:linear-gradient(100deg,var(--surface) 30%,var(--surface-2) 50%,var(--surface) 70%);background-size:300% 100%;animation:shine 1.4s linear infinite}@keyframes shine{to{background-position:-150% 0}}
+.modal-content img.main{max-height:30vh;border-radius:var(--radius);margin-top:4px}
+/* Cartes */
+#grid,#enc-grid{gap:10px}.spot-card,.enc-card{background:var(--surface);border-color:var(--line);border-radius:var(--radius);box-shadow:none;transition:transform .15s,border-color .15s}.spot-card:active,.enc-card:active{transform:scale(.985);border-color:var(--accent)}.spot-card:hover,.enc-card:hover{transform:none;box-shadow:none;border-color:#4a4030}
+.enc-card,.enc-card.with-photo{display:grid;grid-template-columns:104px minmax(0,1fr);grid-template-rows:auto auto auto;column-gap:14px;row-gap:4px;align-items:center;align-content:center;min-height:0;padding:10px}
+.enc-card .enc-thumb,.enc-card.with-photo .enc-thumb{display:flex;align-items:center;justify-content:center;grid-column:1;grid-row:1/4;width:104px;height:84px;border-radius:5px;background-color:var(--surface-2)}
+.enc-thumb img{width:42px;height:42px;object-fit:contain;opacity:.85}
+.enc-card>b,.enc-card>small,.enc-card>div:not(.enc-thumb){grid-column:2;width:auto;margin:0}.enc-card>b{font-size:19px;line-height:1.15}
+.info b{font-size:22px!important}
+.stat-cards{gap:10px}.card{min-height:104px}.card b{font-size:34px;line-height:1.05;color:var(--text);overflow-wrap:anywhere}.c-gold b,.c-green b,.c-legend b{color:var(--accent)}#s-record,#s-top{font-size:22px}
+.picker-options{background:#121417;border-radius:8px}.picker-option img{background:#f3f0ea;padding:2px;border-radius:5px}
+#learn-body .model-card{padding:14px 16px;margin:0 0 8px}#learn-body summary{font-family:var(--serif);font-size:21px;cursor:pointer}
+.panel.active{animation:arrive .25s ease}
+.more{display:block;margin:16px auto}
+@media(min-width:801px){.tab{flex-direction:row;gap:8px}.modal-content{border-radius:14px}}
+@media(max-width:800px){header{flex-wrap:nowrap;min-height:60px;padding:8px 18px}.brand{flex:1}
+nav{position:fixed;z-index:30;left:0;right:0;bottom:0;width:auto;display:grid;grid-template-columns:repeat(5,1fr);padding:6px 4px calc(6px + env(safe-area-inset-bottom));background:#101113;border-top:1px solid var(--line);border-radius:0}
+.tab{padding:4px 0;min-height:50px;font-size:10.5px}.tab .ti{display:block}main{padding:24px 16px calc(100px + env(safe-area-inset-bottom))}#grid,#enc-grid{grid-template-columns:1fr}}
+.badge,.price{white-space:nowrap}
+.enc-card>div:not(.enc-thumb){flex-wrap:wrap}

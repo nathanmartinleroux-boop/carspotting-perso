@@ -1,6 +1,6 @@
 /* SpotGarage - statistiques et graphiques */
 function SG_STATS() {
-  const P = ["#ff7a59", "#4da3ff", "#3fd07f", "#e8b64c", "#b58cff", "#ff6b9d", "#4dd0d0", "#ffa94d"];
+  const P = ["#c2a36b", "#eee9df", "#8f7a50", "#a39d92", "#e3cd9c", "#6d665a", "#d9695f", "#57503f"];
   const charts = {};
   const TXT = getComputedStyle(document.documentElement).getPropertyValue("--text").trim() || "#1d1d1f";
   const count = (arr, key) => Object.entries(arr.reduce((m, i) => { const v = typeof key === "function" ? key(i) : i[key]; if (v) m[v] = (m[v] || 0) + 1; return m; }, {})).sort((a, b) => b[1] - a[1]);
@@ -32,8 +32,8 @@ function SG_STATS() {
     const months = []; for (let k = 11; k >= 0; k--) { const d = new Date(now.getFullYear(), now.getMonth() - k, 1); months.push({ key: d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"), label: d.toLocaleDateString("fr-FR", { month: "short" }), n: 0, v: 0 }); }
     store.items.forEach((i) => { const m = months.find((x) => x.key === String(i.date || "").slice(0, 7)); if (m) m.n++; });
     months.forEach((m, idx) => { m.v = store.items.filter((i) => String(i.date || "").slice(0, 7) <= m.key).reduce((a, i) => a + (priceOf(i) || 0), 0); });
-    chart("chart-activite", { type: "bar", data: { labels: months.map((m) => m.label), datasets: [{ data: months.map((m) => m.n), backgroundColor: "#ff7a59", borderRadius: 6 }] }, options: { plugins: noLeg, scales: { x: { ...tick, grid: { display: false } }, y: { ...tick, grid, ticks: { ...tick.ticks, stepSize: 1, precision: 0 } } } } });
-    chart("chart-valeur", { type: "line", data: { labels: months.map((m) => m.label), datasets: [{ data: months.map((m) => m.v), borderColor: "#3fd07f", backgroundColor: "rgba(63,208,127,.15)", fill: true, tension: 0.35, pointRadius: 2 }] }, options: { plugins: { ...noLeg, tooltip: { callbacks: { label: (c) => euro(c.parsed.y) + " €" } } }, scales: { x: { ...tick, grid: { display: false } }, y: { ...tick, grid, ticks: { color: TXT, callback: (v) => v >= 1e6 ? v / 1e6 + " M€" : v / 1000 + "k" } } } } });
+    chart("chart-activite", { type: "bar", data: { labels: months.map((m) => m.label), datasets: [{ data: months.map((m) => m.n), backgroundColor: "#c2a36b", borderRadius: 6 }] }, options: { plugins: noLeg, scales: { x: { ...tick, grid: { display: false } }, y: { ...tick, grid, ticks: { ...tick.ticks, stepSize: 1, precision: 0 } } } } });
+    chart("chart-valeur", { type: "line", data: { labels: months.map((m) => m.label), datasets: [{ data: months.map((m) => m.v), borderColor: "#c2a36b", backgroundColor: "rgba(194,163,107,.15)", fill: true, tension: 0.35, pointRadius: 2 }] }, options: { plugins: { ...noLeg, tooltip: { callbacks: { label: (c) => euro(c.parsed.y) + " €" } } }, scales: { x: { ...tick, grid: { display: false } }, y: { ...tick, grid, ticks: { color: TXT, callback: (v) => v >= 1e6 ? v / 1e6 + " M€" : v / 1000 + "k" } } } } });
     const mb = count(items, "marque").slice(0, 8);
     chart("chart-marques", { type: "bar", data: { labels: mb.map((m) => m[0]), datasets: [{ data: mb.map((m) => m[1]), backgroundColor: mb.map((_, i) => P[i % P.length]), borderRadius: 6 }] }, options: { indexAxis: "y", plugins: noLeg, scales: { x: { ...tick, grid, ticks: { ...tick.ticks, stepSize: 1, precision: 0 } }, y: { ticks: { color: TXT, font: { size: 13 } }, grid: { display: false } } } } });
   };

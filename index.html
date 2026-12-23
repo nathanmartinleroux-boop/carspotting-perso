@@ -2,15 +2,16 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://cdn.jsdelivr.net https://cdn.simpleicons.org https://upload.wikimedia.org; connect-src 'self' https://upload.wikimedia.org https://cdn.jsdelivr.net https://generativelanguage.googleapis.com https://vision.googleapis.com https://storage.googleapis.com https://nominatim.openstreetmap.org https://en.wikipedia.org https://commons.wikimedia.org https://fr.wikipedia.org; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://cdn.jsdelivr.net https://cdn.simpleicons.org https://upload.wikimedia.org https://wsrv.nl; connect-src 'self' https://upload.wikimedia.org https://cdn.jsdelivr.net https://generativelanguage.googleapis.com https://vision.googleapis.com https://storage.googleapis.com https://nominatim.openstreetmap.org https://en.wikipedia.org https://commons.wikimedia.org https://fr.wikipedia.org; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self';">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#0c0d0f">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>SpotGarage</title>
-<link rel="stylesheet" href="style.css?v=31">
-<link rel="stylesheet" href="enc.css?v=31">
+<link rel="stylesheet" href="style.css?v=32">
+<link rel="stylesheet" href="enc.css?v=32">
+<link rel="stylesheet" href="premium.css?v=32">
 </head>
 <body>
 <header>
@@ -128,7 +129,7 @@
     <input type="password" id="gemini-key" placeholder="Clé API Gemini" autocomplete="off">
     <button id="gemini-save" class="mini-btn">Enregistrer</button> <button id="gemini-test" class="mini-btn">Tester</button> <button id="gemini-clear" class="mini-btn ghost">Supprimer</button>
     <p id="gemini-state" class="help"></p>
-    <p class="help">Version 31 · Textes : Wikipédia (CC BY-SA). Photos : Wikimedia Commons, licences libres.</p>
+    <p class="help">Version 32 · Textes : Wikipédia (CC BY-SA). Photos : Wikimedia Commons, licences libres.</p>
     <h3>Fiches complètes</h3>
     <p class="help">Spécifications, anecdotes, rareté et prix de tout le catalogue. Peut prendre plusieurs sessions selon ton quota Gemini.</p>
     <button id="fill-btn" class="mini-btn">Remplir toutes les fiches</button>
@@ -139,6 +140,9 @@
     <button id="gv-save" class="mini-btn">Enregistrer la clé</button>
     <button id="gv-clear" class="mini-btn ghost">Supprimer la clé</button>
     <p id="gv-state" class="help"></p>
+    <h3>Photos</h3>
+    <button type="button" id="diag-btn" class="mini-btn">Tester les photos</button>
+    <pre id="diag-out" class="help" style="white-space:pre-wrap;word-break:break-all"></pre>
     <h3>Installer l'appli</h3>
     <p class="help">Sur la version en ligne : menu Chrome (⋮) → « Ajouter à l'écran d'accueil ». L'appli fonctionne ensuite hors ligne.</p>
     <button id="btn-download" class="primary">Télécharger l'appli (fichier .html)</button>
@@ -146,21 +150,22 @@
   </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
-<script src="cars-data.js?v=31"></script>
-<script src="data/brands.js?v=31"></script>
-<script src="data/logos.js?v=31"></script>
-<script src="data/models-2.js?v=31"></script>
-<script src="data/models-3.js?v=31"></script>
-<script src="data/models-4.js?v=31"></script>
-<script src="data/models-5.js?v=31"></script>
-<script src="data/models-6.js?v=31"></script>
-<script src="data/models-7.js?v=31"></script>
-<script src="populaires.js?v=31"></script>
-<script src="rarity.js?v=31"></script>
-<script src="app.js?v=31"></script>
-<script src="recognition.js?v=31"></script>
-<script src="fiche.js?v=31"></script>
-<script src="apprendre.js?v=31"></script>
-<script src="data/fixes-2.js?v=31"></script>
+<script src="cars-data.js?v=32"></script>
+<script src="data/brands.js?v=32"></script>
+<script src="data/logos.js?v=32"></script>
+<script src="data/models-2.js?v=32"></script>
+<script src="data/models-3.js?v=32"></script>
+<script src="data/models-4.js?v=32"></script>
+<script src="data/models-5.js?v=32"></script>
+<script src="data/models-6.js?v=32"></script>
+<script src="data/models-7.js?v=32"></script>
+<script src="populaires.js?v=32"></script>
+<script src="rarity.js?v=32"></script>
+<script src="app.js?v=32"></script>
+<script src="recognition.js?v=32"></script>
+<script src="fiche.js?v=32"></script>
+<script src="apprendre.js?v=32"></script>
+<script src="ui.js?v=32"></script>
+<script src="data/fixes-2.js?v=32"></script>
 </body>
 </html>
