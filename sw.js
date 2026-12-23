@@ -1,5 +1,5 @@
 /* SpotGarage - service worker : fonctionne hors ligne après le 1er chargement */
-const CACHE = "spotgarage-v33";
+const CACHE = "spotgarage-v18";
 const CORE = ["./", "./index.html", "./style.css", "./enc.css", "./app.js", "./stats.js", "./cars-data.js", "./data/brands.js", "./data/logos.js", "./data/models-2.js", "./data/models-3.js", "./data/models-4.js", "./data/models-5.js", "./data/models-6.js", "./data/models-7.js", "./populaires.js", "./rarity.js", "./recognition.js", "./ui.js", "./premium.css", "./fonts/inter-latin-300-normal.woff2", "./fonts/inter-latin-400-normal.woff2", "./fonts/inter-latin-500-normal.woff2", "./fonts/inter-latin-600-normal.woff2", "./fiche.js", "./apprendre.js", "./data/fixes-2.js", "./manifest.json", "./icon.svg"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE.map((u) => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
@@ -11,4 +11,4 @@ self.addEventListener("fetch", (e) => {
   const net = () => (own ? fetch(e.request.url, { cache: "no-cache" }) : fetch(e.request)).then((res) => { if (res.ok || res.type === "opaque") { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); } return res; });
   if (own) e.respondWith(net().catch(() => caches.match(e.request, { ignoreSearch: true }).then((h) => h || caches.match("./index.html"))));
   else e.respondWith(caches.match(e.request).then((h) => h || net()));
-});
+}
