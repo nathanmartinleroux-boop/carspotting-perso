@@ -1,0 +1,76 @@
+/* SpotGarage - plusieurs spots à la suite : photos de la galerie ou prises en direct. */
+(() => {
+const el = (tag, cls, texte) => { const n = document.createElement(tag); if (cls) n.className = cls; if (texte !== undefined) n.textContent = texte; return n; };
+const bouton = (cls, texte, agir) => { const b = el("button", cls, texte); b.type = "button"; b.onclick = agir; return b; };
+const saisie = (accept, attrs) => { const i = el("input"); i.type = "file"; i.accept = accept; i.hidden = true; Object.entries(attrs).forEach(([k, v]) => i.setAttribute(k, v)); document.body.appendChild(i); return i; };
+const galerie = saisie("image/*", { multiple: "" }), appareil = saisie("image/*", { capture: "environment" });
+const ecran = el("div", "serie"); ecran.hidden = true; ecran.setAttribute("role", "dialog"); ecran.setAttribute("aria-label", "Spots en série");
+const liste = el("div", "serie-liste"), etat = el("p", "help"); etat.setAttribute("role", "status");
+const valider = bouton("serie-valider", "", enregistrer);
+const tete = el("header"); tete.append(el("h2", "", "Spots en série"), bouton("puce", "Fermer", () => { if (!lignes.length || confirm("Abandonner les photos non enregistrées ?")) { lignes = []; liste.replaceChildren(); ecran.hidden = true; } }));
+const ajouts = el("div", "actions"); ajouts.append(bouton("puce", "Photos de la galerie", () => galerie.click()), bouton("puce", "Prendre une photo", () => appareil.click()));
+ecran.append(tete, ajouts, etat, liste, valider); document.body.appendChild(ecran);
+const ouvrir = bouton("serie-ouvrir", "Plusieurs spots à la suite", () => { ecran.hidden = false; compter(); });
+document.querySelector(".photo-boxes").after(ouvrir);
+
+let lignes = [], file = Promise.resolve();
+const pretes = () => lignes.filter((l) => l.marque.value.trim() && l.modele.value.trim());
+function compter() {
+  const n = pretes().length, attente = lignes.filter((l) => l.enCours).length;
+  etat.textContent = !lignes.length ? "Ajoute des photos : une photo par voiture." : attente ? `Reconnaissance : ${attente} en attente…` : n < lignes.length ? "Complète la marque et le modèle des photos non reconnues." : "Vérifie puis enregistre.";
+  valider.textContent = n ? `Enregistrer ${n} spot${n > 1 ? "s" : ""}` : "Enregistrer"; valider.disabled = !n || attente > 0;
+}
+const p2 = (n) => String(n).padStart(2, "0");
+/* Date et heure de la photo, sinon celles du fichier ; lieu d'après le GPS s'il est présent. */
+async function infos(f) {
+  let x = {}; try { x = readExif(await f.slice(0, 400000).arrayBuffer()); } catch (e) {}
+  const d = new Date(f.lastModified || Date.now());
+  const o = x.dt ? { date: x.dt.slice(0, 10).replace(/:/g, "-"), heure: x.dt.slice(11, 16) } : { date: `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`, heure: `${p2(d.getHours())}:${p2(d.getMinutes())}` };
+  if (x.gps) try {
+    const r = await fetchJson("https://nominatim.openstreetmap.org/reverse?format=json&lat=" + x.gps[0].toFixed(6) + "&lon=" + x.gps[1].toFixed(6) + "&accept-language=fr", {}, 8000), a = r.address || {};
+    o.lieu = [a.road || a.pedestrian || a.footway, a.suburb || a.city_district || a.village || a.town || a.city].filter(Boolean).slice(0, 2).join(", ").slice(0, 80);
+  } catch (e) {}
+  return o;
+}
+async function reconnaitre(l) {
+  try {
+    l.info = await infos(l.fichier);
+    l.sous.textContent = [dateFr(l.info.date), l.info.lieu].filter(Boolean).join(", ");
+    const key = GEM_KEY(); if (!key) throw new Error("clé Gemini absente");
+    const r = await askGemini([{ text: PROMPT }, { inline_data: { mime_type: "image/jpeg", data: await photoB64(l.photo, 1024) } }], key);
+    if (!r || !r.brand || !r.model) throw new Error("voiture non identifiée");
+    const car = rankCars(r)[0]?.car;
+    if (l.marque.value || l.modele.value) return;
+    l.marque.value = String(car ? car.marque : r.brand).slice(0, 40);
+    l.modele.value = String(car ? car.modele : [r.model, r.generation, r.variant].filter(Boolean).join(" ")).slice(0, 60);
+    if (!car) l.spec = { annee: +r.year || null, puissance: +r.power || null, prod: +r.production ? r.production + " ex." : "", prixCourant: +r.price_eur || null, categorie: CATS.includes(r.category) ? r.category : "" };
+  } catch (e) { l.sous.textContent += (l.sous.textContent ? " · " : "") + "À saisir : " + e.message; }
+}
+async function ajouter(fichiers) {
+  for (const f of fichiers) {
+    let photo; try { photo = await reduirePhoto(f); } catch (e) { continue; }
+    const carte = el("div", "serie-ligne"), img = el("img"), champs = el("div"), sous = el("small", "", "");
+    img.src = photo; img.alt = "";
+    const champ = (nom) => { const i = el("input"); i.type = "text"; i.placeholder = nom; i.setAttribute("aria-label", nom); i.maxLength = 60; i.oninput = compter; return i; };
+    const l = { fichier: f, photo, carte, sous, marque: champ("Marque"), modele: champ("Modèle"), enCours: true, info: null, spec: null };
+    champs.append(l.marque, l.modele, sous);
+    carte.append(img, champs, bouton("serie-oter", "✕", () => { lignes = lignes.filter((x) => x !== l); carte.remove(); compter(); }));
+    carte.lastChild.setAttribute("aria-label", "Retirer cette photo");
+    lignes.push(l); liste.appendChild(carte); compter();
+    file = file.then(async () => { if (lignes.includes(l)) await reconnaitre(l); l.enCours = false; compter(); });
+  }
+}
+[galerie, appareil].forEach((i) => (i.onchange = () => { const f = [...i.files]; i.value = ""; ajouter(f); }));
+function enregistrer() {
+  let n = 0;
+  for (const [k, l] of pretes().entries()) {
+    const marque = l.marque.value.trim(), modele = l.modele.value.trim();
+    const item = composerSpot({ id: Date.now() + k, marque, modele, date: l.info?.date || new Date().toISOString().slice(0, 10), heure: l.info?.heure || "", lieu: l.info?.lieu || "", immat: "", notes: "", categorie: l.spec?.categorie || "Sportive", photo: l.photo, ai: null }, l.spec, l.spec?.prixCourant);
+    store.items.unshift(item);
+    try { localStorage.setItem("spotgarage_items", JSON.stringify(store.items)); } catch (e) { store.items.shift(); alert("Stockage plein : les photos restantes ne sont pas enregistrées."); break; }
+    l.carte.remove(); lignes = lignes.filter((x) => x !== l); n++;
+  }
+  renderGrid(); compter();
+  if (n && !lignes.length) { ecran.hidden = true; switchTab("liste"); }
+}
+})();

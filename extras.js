@@ -75,8 +75,8 @@ rail.innerHTML = "";
 marques.forEach((m) => { const b = document.createElement("button"); b.type = "button"; b.dataset.m = m; b.title = m; b.setAttribute("aria-label", m); b.innerHTML = "<img alt='' loading='lazy'>"; setLogo(b.firstChild, m); rail.appendChild(b); });
 const boutons = [...rail.querySelectorAll("button")];
 const marquerRail = (actif) => boutons.forEach((b) => { b.classList.toggle("on", b === actif); b.setAttribute("aria-pressed", b === actif); });
-const auCentre = () => { const y = rail.scrollTop + rail.clientHeight / 2; return boutons.reduce((a, b) => Math.abs(b.offsetTop + 19 - y) < Math.abs(a.offsetTop + 19 - y) ? b : a); };
-const centrer = (b, doux) => rail.scrollTo({ top: b.offsetTop + 19 - rail.clientHeight / 2, behavior: doux ? "smooth" : "auto" });
+const auCentre = () => boutons.reduce((a, b) => Math.abs(b.offsetTop - 8 - rail.scrollTop) < Math.abs(a.offsetTop - 8 - rail.scrollTop) ? b : a);
+const centrer = (b, doux) => rail.scrollTo({ top: b.offsetTop - 8, behavior: doux ? "smooth" : "auto" });
 let courant = null, delai = 0, pilote = false, touche = false;
 const filtrer = (b) => {
   if (choix.value === b.dataset.m) return;

@@ -33,7 +33,7 @@ $("gv-save").addEventListener("click", () => { const k = $("gv-key").value.trim(
 $("gv-clear").addEventListener("click", () => { localStorage.removeItem("spotgarage_gv_key"); gvState(); });
 
 /* ---------- Export en un seul fichier ---------- */
-const APP_FILES = ["style.css", "enc.css", "premium.css", "cars-data.js", "data/brands.js", "data/logos.js", "data/models-2.js", "data/models-3.js", "data/models-4.js", "data/models-5.js", "data/models-6.js", "data/models-7.js", "populaires.js", "data/models-8.js", "data/models-9.js", "rarity.js", "app.js", "recognition.js", "fiche.js", "ui.js", "extras.js", "detourage.js", "vitrines.js", "vitrines.js", "apprendre.js", "data/fixes-2.js", "stats.js"];
+const APP_FILES = ["style.css", "enc.css", "premium.css", "cars-data.js", "data/brands.js", "data/logos.js", "data/models-2.js", "data/models-3.js", "data/models-4.js", "data/models-5.js", "data/models-6.js", "data/models-7.js", "populaires.js", "data/models-8.js", "data/models-9.js", "rarity.js", "app.js", "recognition.js", "fiche.js", "ui.js", "extras.js", "detourage.js", "vitrines.js", "serie.js", "vitrines.js", "serie.js", "apprendre.js", "data/fixes-2.js", "stats.js"];
 $("btn-download").addEventListener("click", async () => {
   const btn = $("btn-download"), old = btn.textContent; btn.disabled = true; btn.textContent = "Préparation du fichier…";
   try {
@@ -106,10 +106,17 @@ function applyCandidate(c) { $("marque").value = c.marque; $("modele").value = c
 $("ai-dismiss").addEventListener("click", () => $("ai-result").classList.add("hidden"));
 
 /* ---------- Photos ---------- */
+/* 1600 px suffisent à l'écran et ménagent le stockage du téléphone. */
+async function reduirePhoto(file) {
+  const im = new Image(), url = URL.createObjectURL(file); im.src = url;
+  try { await im.decode(); } finally { URL.revokeObjectURL(url); }
+  const k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+  c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); return c.toDataURL("image/jpeg", .85);
+}
 function readPhoto(file) {
   if (!file.type.startsWith("image/")) { alert("Ce fichier n'est pas une image."); return; }
   const r = new FileReader();
-  r.onload = async () => { const img = $("preview"); img.src = r.result; $("preview-zone").classList.remove("hidden"); applyExif(file); try { if (img.decode) await img.decode(); else await new Promise((resolve, reject) => { img.onload = resolve; img.onerror = reject; }); } catch (e) {} analyzePhoto(); };
+  r.onload = async () => { const img = $("preview"); img.src = await reduirePhoto(file).catch(() => r.result); $("preview-zone").classList.remove("hidden"); applyExif(file); try { if (img.decode) await img.decode(); else await new Promise((resolve, reject) => { img.onload = resolve; img.onerror = reject; }); } catch (e) {} analyzePhoto(); };
   r.readAsDataURL(file);
 }
 $("input-cam").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) readPhoto(f); });
@@ -318,14 +325,19 @@ document.querySelectorAll("[data-picker]").forEach((b) => b.addEventListener("cl
 $("brand-options").addEventListener("click", (e) => { const b = e.target.closest("[data-brand]"); if (!b) return; $("marque").value = b.dataset.brand; $("modele").value = ""; updateBrandLogo(); renderModelOptions(""); closePicker("brand-options"); openPicker("model-options"); $("modele").focus(); showModelCard(); });
 $("model-options").addEventListener("click", (e) => { const b = e.target.closest("[data-model]"); if (!b) return; $("modele").value = b.dataset.model; closePicker("model-options"); showModelCard(); });
 document.addEventListener("click", (e) => { if (!e.target.closest(".picker-wrap")) { closePicker("brand-options"); closePicker("model-options"); } });
+function composerSpot(item, spec, prix) {
+  const db = findCar(item.marque, item.modele);
+  if (!db && spec) { const r = noteRarete(spec); item.rarete = r.titre; item.note = r.note; item.db = { annee: spec.annee, puissance: spec.puissance, prod: spec.prod }; }
+  if (db) { item.note = db.note; item.rarete = db.rarete; item.rareteWhy = db.rareteWhy; item.db = { moteur: db.moteur, puissance: db.puissance, annee: db.annee, pays: db.pays, vmax: db.vmax, zero100: db.zero100, history: db.history, anecdotes: db.anecdotes, priceHistory: db.priceHistory, prod: db.prod, generation: db.generation || (String(db.modele).match(/\(([^)]+)\)/) || [])[1] || "" }; }
+  if (!db) item.prixPerso = Number(prix) || null;
+  return item;
+}
 $("form").addEventListener("submit", (e) => {
   e.preventDefault();
   const marque = $("marque").value.trim(), modele = $("modele").value.trim(); if (!marque || !modele) return;
-  const db = findCar(marque, modele), src = $("preview").getAttribute("src") || "";
+  const src = $("preview").getAttribute("src") || "";
   const item = { id: Date.now(), marque, modele, heure: $("heure").value, immat: $("immat").value.trim(), date: $("date").value, lieu: $("lieu").value.trim(), notes: $("notes").value.trim(), categorie: $("categorie").value, photo: /^data:image\//.test(src) ? src : null, ai: aiSuggestion ? { src: aiSuggestion.src, marque: aiSuggestion.car.marque, modele: aiSuggestion.car.modele } : null };
-  if (!db && aiSpec) { const r = noteRarete(aiSpec); item.rarete = r.titre; item.note = r.note; item.db = { annee: aiSpec.annee, puissance: aiSpec.puissance, prod: aiSpec.prod }; }
-  if (db) { item.note = db.note; item.rarete = db.rarete; item.rareteWhy = db.rareteWhy; item.db = { moteur: db.moteur, puissance: db.puissance, annee: db.annee, pays: db.pays, vmax: db.vmax, zero100: db.zero100, history: db.history, anecdotes: db.anecdotes, priceHistory: db.priceHistory, prod: db.prod, generation: db.generation || (String(db.modele).match(/\(([^)]+)\)/) || [])[1] || "" }; }
-  if (!db) item.prixPerso = Number($("prix-perso").value) || null;
+  composerSpot(item, aiSpec, $("prix-perso").value);
   store.items.unshift(item); save();
   e.target.reset(); updateBrandLogo(); $("marque").value = ""; $("modele").value = ""; $("preview").removeAttribute("src"); $("preview-zone").classList.add("hidden"); $("ai-result").classList.add("hidden"); aiSuggestion = null; aiSpec = null;
   $("model-card").classList.add("hidden"); $("rarete-line").classList.add("hidden"); $("date").value = new Date().toISOString().slice(0, 10);
@@ -364,7 +376,8 @@ $("grid").addEventListener("click", (e) => { const c = e.target.closest(".spot-c
 function openDetail(id) {
   const i = store.items.find((x) => x.id === id); if (!i) return;
   const d = i.db, sp = (l, v) => v ? `<div class="spec"><span>${l}</span><b>${esc(v)}</b></div>` : "";
-  let html = `<div class="gal d-gal photo-ph" data-pk="${esc(i.marque)}|${esc(i.modele)}"></div>` + (i.photo ? `<img class="main" src="${i.photo}" alt="Ma photo">` : "");
+  const cle = `data-pk="${esc(i.marque)}|${esc(i.modele)}"`;
+  let html = i.photo ? `<img class="main" src="${i.photo}" alt="Ma photo">` : `<div class="gal d-gal photo-ph" ${cle}></div>`;
   html += `<h2 class="d-title">${esc(i.marque)} ${esc(i.modele)}</h2><p class="d-sub"><span class="badge b-${slug(rName(i))}">${esc(rLabel(i))}</span> repéré le ${esc(dateFr(i.date))}${i.heure ? " à " + esc(i.heure) : ""}${i.lieu ? " à " + esc(i.lieu) : ""}</p>`;
   if (i.immat) html += `<p class="d-sub">Plaque : ${esc(i.immat)}</p>`;
   if (i.ai && i.ai.src && i.ai.src.length) html += `<p class="ai-badge">Identifié à partir de la photo</p>`;
@@ -377,6 +390,7 @@ function openDetail(id) {
     if (Array.isArray(d.anecdotes) && d.anecdotes.length) html += `<h3>Anecdotes</h3>` + d.anecdotes.map((a) => `<div class="anec">${esc(a)}</div>`).join("");
     if (d.priceHistory) html += priceChart(d.priceHistory);
   } else if (i.prixPerso) html += `<div class="price-box"><div class="now">${euro(i.prixPerso)} €</div><small>Valeur saisie manuellement</small></div>`;
+  if (i.photo) html += `<h3>Photos du modèle</h3><div class="gal modele-photos photo-ph" ${cle}></div>`;
   if (i.notes) html += `<h3>Mes notes</h3><div class="story you">${esc(i.notes)}</div>`;
   html += `<button class="mini-btn danger" id="btn-del">Supprimer ce spot</button>`;
   $("detail-body").innerHTML = html;

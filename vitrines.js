@@ -46,7 +46,7 @@ async function bande(i) {
       const k = liste.indexOf(src);
       actions.append(
         bouton("puce", "Mettre en couverture", async () => {
-          const ancienne = i.photo; i.photo = await reduire(src, 1024);
+          const ancienne = i.photo; i.photo = await reduire(src, 1600);
           if (!ecrire("spotgarage_items", store.items)) { i.photo = ancienne; return; }
           liste[k] = ancienne; await garder(i.id, liste); document.dispatchEvent(new CustomEvent("couverture", { detail: i.id })); renderGrid(); rouvrir(i.id);
         }),
