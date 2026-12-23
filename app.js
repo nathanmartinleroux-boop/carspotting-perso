@@ -116,36 +116,58 @@ $("input-cam").addEventListener("change", (e) => { const f = e.target.files[0]; 
 $("input-gal").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) readPhoto(f); });
 
 /* ---------- Photos de référence (Wikimedia Commons), mises en cache sur l'appareil ---------- */
-const WIKI_KEY = "spotgarage_wiki_v5";
+const WIKI_KEY = "spotgarage_wiki_v6";
 const wikiCache = () => { try { return JSON.parse(localStorage.getItem(WIKI_KEY)) || {}; } catch (e) { return {}; } };
 const wikiSave = (o) => { try { localStorage.setItem(WIKI_KEY, JSON.stringify(o)); } catch (e) {} };
 const BAD_PHOTO = /interior|innen|int[ée]rieur|engine|motor\b|moteur|dashboard|cockpit|logo|badge|emblem|wheel|seat\b|toy|miniature|model car|brochure|advert|wreck|crash|detail/i;
-async function wikiPhotos(c) {
-  const key = c.marque + "|" + c.modele, cache = wikiCache();
-  if (cache[key]?.length) return cache[key];
+/* File d'attente : deux requêtes à la fois, nouvel essai si le serveur demande de ralentir. */
+let actives = 0; const attente = [];
+async function poli(url) {
+  if (actives >= 2) await new Promise((ok) => attente.push(ok)); else actives++;
+  try {
+    for (let k = 0; ; k++) {
+      const r = await fetch(url);
+      if (r.ok) return await r.json();
+      if (r.status !== 429 || k >= 2) throw new Error(r.status);
+      await new Promise((ok) => setTimeout(ok, 2000 * (k + 1)));
+    }
+  } finally { const suivant = attente.shift(); if (suivant) suivant(); else actives--; }
+}
+const enCours = new Map();
+function wikiPhotos(c) {
+  const key = c.marque + "|" + c.modele, garde = wikiCache()[key];
+  if (garde?.length) return Promise.resolve(garde);
+  if (!enCours.has(key)) enCours.set(key, chercherPhotos(c, key).finally(() => enCours.delete(key)));
+  return enCours.get(key);
+}
+async function chercherPhotos(c, key) {
   const flat = (s) => norm(s).replace(/[^a-z0-9]+/g, "");
   const core = String(c.modele).replace(/\([^)]*\)/g, " ").trim(), gen = (String(c.modele).match(/\(([^)]*)\)/) || [])[1] || "";
   const court = core.replace(/\b\d\.\d\b/g, " ").replace(/\s+/g, " ").trim();
   const need = toks(court).filter((w) => !["coupe", "berline", "classique", "serie", "classe", "cabriolet"].includes(w));
+  const marque = c.marque.replace("-AMG", ""), bk = flat(c.marque.split(/[ -]/)[0]);
+  const code = /^\D{0,2}\d/.test(gen) && !/^(19|20)\d\d$/.test(gen) ? " " + gen : "";
+  const okYear = (t) => { const y = (t.match(/\b(19[5-9]\d|20[0-3]\d)\b/) || [])[1]; return !y || !c.annee || +y >= c.annee - 1; };
+  let urls = [];
   try {
-    const q = c.marque.replace("-AMG", "") + " " + court + (/^\D{0,2}\d/.test(gen) && !/^(19|20)\d\d$/.test(gen) ? " " + gen : "");
-    const r = await fetch("https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=30&gsrsearch=" + encodeURIComponent(q) + "&prop=imageinfo&iiprop=url|mime&iiurlwidth=500");
-    if (!r.ok) return [];
-    const pages = Object.values((await r.json()).query?.pages || {}).sort((a, b) => a.index - b.index);
-    const avec = (mots) => pages.filter((p) => { const t = p.title.replace(/^File:/, ""), f = flat(t); return p.imageinfo?.[0]?.mime === "image/jpeg" && !BAD_PHOTO.test(t) && mots.every((w) => f.includes(w)); });
-    /* Tous les mots du modèle, sinon au moins son nom (les fichiers précisent rarement la version). */
-    const exact = avec(need), good = exact.length ? exact : avec(need.slice(0, 1));
-    /* Une année de prise de vue ou de modèle antérieure à la sortie signale une autre génération. */
-    const okYear = (p) => { const y = (p.title.match(/\b(19[5-9]\d|20[0-3]\d)\b/) || [])[1]; return !y || !c.annee || +y >= c.annee - 1; };
-    let urls = good.filter(okYear).slice(0, 4).map((p) => p.imageinfo[0].thumburl);
-    if (!urls.length) {
-      const w = await fetch("https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=1&gsrsearch=" + encodeURIComponent(q) + "&prop=pageimages&piprop=thumbnail&pithumbsize=500");
-      const pg = Object.values((await w.json()).query?.pages || {})[0];
-      if (pg?.thumbnail && need.every((x) => flat(pg.title).includes(x))) urls = [pg.thumbnail.source];
+    /* 1. Commons : requête précise, puis plus large. */
+    for (const q of [...new Set([marque + " " + court + code, marque + " " + court, marque + " " + (need[0] || court)])]) {
+      const j = await poli("https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=30&gsrsearch=" + encodeURIComponent(q) + "&prop=imageinfo&iiprop=url|mime&iiurlwidth=500");
+      const pages = Object.values(j.query?.pages || {}).sort((a, b) => a.index - b.index);
+      const avec = (mots) => pages.filter((p) => { const t = p.title.replace(/^File:/, ""), f = flat(t); return p.imageinfo?.[0]?.mime === "image/jpeg" && !BAD_PHOTO.test(t) && mots.every((w) => f.includes(w)) && okYear(t); });
+      const exact = avec(need), good = exact.length ? exact : avec(need.slice(0, 1)).filter((p) => flat(p.title).includes(bk));
+      urls = good.slice(0, 4).map((p) => p.imageinfo[0].thumburl);
+      if (urls.length) break;
     }
-    if (urls.length) { cache[key] = urls; wikiSave(cache); }
-    return urls;
+    /* 2. Image principale de l'article, en français puis en anglais. */
+    for (const langue of urls.length ? [] : ["fr", "en"]) {
+      const j = await poli("https://" + langue + ".wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=5&gsrsearch=" + encodeURIComponent(marque + " " + court) + "&prop=pageimages&piprop=thumbnail&pithumbsize=500");
+      const p = Object.values(j.query?.pages || {}).sort((a, b) => a.index - b.index).find((x) => x.thumbnail && flat(x.title).includes(bk) && need.slice(0, 1).every((w) => flat(x.title).includes(w)));
+      if (p) { urls = [p.thumbnail.source]; break; }
+    }
   } catch (e) { return []; }
+  if (urls.length) { const cache = wikiCache(); cache[key] = urls; wikiSave(cache); }
+  return urls;
 }
 const relaisPhoto = (u) => "https://wsrv.nl/?w=640&output=jpg&url=" + encodeURIComponent(u.split("?")[0]);
 /* Si l'affichage direct échoue : téléchargement puis image locale. Sinon on indique le code reçu. */

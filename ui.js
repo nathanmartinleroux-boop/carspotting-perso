@@ -35,6 +35,16 @@
   document.addEventListener("click", (e) => { if (e.target.closest("#btn-spot-this")) composer(true); }, true);
   $("form").addEventListener("submit", () => { if (!$("marque").value) { composer(false); decor(); } });
   composer(false); decor();
+  /* Célébration à l'enregistrement d'un spot. */
+  let dernier = store.items[0]?.id;
+  $("form").addEventListener("submit", () => {
+    const i = store.items[0]; if (!i || i.id === dernier) return; dernier = i.id;
+    const note = findCar(i.marque, i.modele)?.note || i.note || 0, v = document.createElement("div");
+    v.className = "fete"; v.setAttribute("role", "status");
+    v.innerHTML = (i.photo ? `<img src="${i.photo}" alt="">` : "") + `<div><p>Ajoutée à ta collection</p><h2>${esc(i.marque)}<br>${esc(i.modele)}</h2>${note ? jauge(note) + `<p>${esc(rName(i))} · ${note}/10</p>` : ""}<p class="n">${store.items.length} ${store.items.length > 1 ? "spots" : "spot"}</p></div>`;
+    const fin = () => { v.classList.add("sort"); setTimeout(() => v.remove(), 450); };
+    v.onclick = fin; setTimeout(fin, 3200); document.body.appendChild(v); navigator.vibrate?.(30);
+  });
   /* Les cartes apparaissent au fil du défilement. */
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
     const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -40px" });
