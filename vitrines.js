@@ -30,7 +30,7 @@ choix.onchange = async () => {
   try {
     const liste = await autres(i.id);
     for (const f of fichiers) liste.push(await reduire(f, 1600));
-    if (!i.photo) { const premiere = await reduire(liste.shift(), 1024); i.photo = premiere; if (!ecrire("spotgarage_items", store.items)) i.photo = null; }
+    if (!i.photo) { const premiere = await reduire(liste.shift(), 1024); i.photo = premiere; if (!save()) i.photo = null; }
     await garder(i.id, liste); renderGrid(); rouvrir(i.id);
   } catch (e) { alert("Impossible d'ajouter cette photo."); }
 };
@@ -47,7 +47,7 @@ async function bande(i) {
       actions.append(
         bouton("puce", "Mettre en couverture", async () => {
           const ancienne = i.photo; i.photo = await reduire(src, 1600);
-          if (!ecrire("spotgarage_items", store.items)) { i.photo = ancienne; return; }
+          if (!save()) { i.photo = ancienne; return; }
           liste[k] = ancienne; await garder(i.id, liste); document.dispatchEvent(new CustomEvent("couverture", { detail: i.id })); renderGrid(); rouvrir(i.id);
         }),
         bouton("puce", "Retirer cette photo", async () => { if (!confirm("Retirer cette photo ?")) return; liste.splice(k, 1); await garder(i.id, liste); renderGrid(); rouvrir(i.id); }));

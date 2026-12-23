@@ -140,3 +140,10 @@ main{padding:24px 16px calc(96px + env(safe-area-inset-bottom))}#grid,#enc-grid{
 .serie{position:fixed;inset:0;z-index:55;display:flex;flex-direction:column;gap:10px;padding:16px 16px calc(16px + env(safe-area-inset-bottom));background:#000;color:#fff}.serie[hidden]{display:none}.serie header{display:flex;justify-content:space-between;align-items:center;position:static;min-height:0;padding:0;background:none;border:0}.serie h2{margin:0;font-weight:300}.serie .help{margin:0}
 .serie-liste{flex:1;overflow-y:auto}.serie-ligne{display:flex;gap:10px;margin-bottom:10px;padding:10px;border-radius:16px;background:#1c1c1e}.serie-ligne>img{width:84px;height:100px;object-fit:cover;border-radius:10px;flex:none}.serie-ligne>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}.serie-ligne input{min-height:40px;padding:8px 10px;background:#000;border-color:#3a3a3c;color:#fff}.serie-ligne small{color:#a1a1a6;font-size:.75rem}.serie-oter{flex:none;align-self:flex-start;width:32px;height:32px;border:0;border-radius:50%;background:#2c2c2e;color:#fff}
 .serie-valider{min-height:52px;border:0;border-radius:99px;background:#fff;color:#000;font:inherit;font-weight:600}.serie-valider:disabled{opacity:.35}
+/* Cartes : la photo reste entière, les infos sont dessous */
+#grid:not([data-vue=liste]) .spot-card{display:flex;flex-direction:column;justify-content:flex-start;min-height:0;overflow:hidden}
+#grid:not([data-vue=liste]) .spot-card>img,#grid:not([data-vue=liste]) .spot-card>.ph{position:static;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
+#grid:not([data-vue=liste]) .spot-card .info{position:static;width:100%;padding:12px 16px 16px;background:none;gap:4px}
+#grid[data-vue=grand] .spot-card .info>b{font-size:20px!important;line-height:1.2}
+#grid[data-vue=mosaique] .spot-card .info{padding:8px 10px 10px}
+#grid:not([data-vue=liste]) .spot-card>img.detoure{padding:8px}

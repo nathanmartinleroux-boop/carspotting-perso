@@ -67,7 +67,7 @@ function enregistrer() {
     const marque = l.marque.value.trim(), modele = l.modele.value.trim();
     const item = composerSpot({ id: Date.now() + k, marque, modele, date: l.info?.date || new Date().toISOString().slice(0, 10), heure: l.info?.heure || "", lieu: l.info?.lieu || "", immat: "", notes: "", categorie: l.spec?.categorie || "Sportive", photo: l.photo, ai: null }, l.spec, l.spec?.prixCourant);
     store.items.unshift(item);
-    try { localStorage.setItem("spotgarage_items", JSON.stringify(store.items)); } catch (e) { store.items.shift(); alert("Stockage plein : les photos restantes ne sont pas enregistrées."); break; }
+    if (!save()) { store.items.shift(); break; }
     l.carte.remove(); lignes = lignes.filter((x) => x !== l); n++;
   }
   renderGrid(); compter();

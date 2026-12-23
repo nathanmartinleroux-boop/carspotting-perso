@@ -63,7 +63,7 @@ $("sauve-file").onchange = async (e) => {
     const tout = JSON.parse(await f.text()), lus = tout.items, connus = new Set(store.items.map((i) => i.id));
     const neufs = lus.filter((i) => i && Number.isSafeInteger(i.id) && !connus.has(i.id) && typeof i.marque === "string" && typeof i.modele === "string").map((i) => ({ ...propre(i), photo: /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(i.photo) ? i.photo : null }));
     const avant = store.items; store.items = [...neufs, ...avant];
-    try { localStorage.setItem("spotgarage_items", JSON.stringify(store.items)); } catch (err) { store.items = avant; etat.textContent = "Stockage plein : rien n'a été importé."; return; }
+    if (!save()) { store.items = avant; etat.textContent = "Stockage plein : rien n'a été importé."; return; }
     await window.SGVitrines.importer(tout, neufs); renderGrid(); etat.textContent = neufs.length + " spot(s) ajouté(s).";
   } catch (err) { etat.textContent = "Ce fichier n'est pas une sauvegarde SpotGarage."; }
 };

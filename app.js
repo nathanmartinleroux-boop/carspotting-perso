@@ -8,7 +8,40 @@ const RANK = { "Légendaire": 0, "Très rare": 1, "Rare": 2, "Peu courante": 3, 
 
 function loadItems() { try { const a = JSON.parse(localStorage.getItem("spotgarage_items") || "[]"); return Array.isArray(a) ? a.filter((i) => i && typeof i.marque === "string" && typeof i.modele === "string") : []; } catch (e) { return []; } }
 const store = { items: loadItems() };
-const save = () => { try { localStorage.setItem("spotgarage_items", JSON.stringify(store.items)); } catch (e) { alert("Stockage plein : supprime des spots avec photo."); } };
+/* Les photos vivent dans IndexedDB (grande capacité) ; localStorage ne garde que les fiches, avec la mention "idb". */
+let basePhotos;
+const photos = async (mode, agir) => {
+  const d = await (basePhotos || (basePhotos = new Promise((ok, ko) => { const r = indexedDB.open("spotgarage-couvertures", 1); r.onupgradeneeded = () => r.result.createObjectStore("p"); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); })));
+  return new Promise((ok, ko) => { const t = d.transaction("p", mode), r = agir(t.objectStore("p")); t.oncomplete = () => ok(r.result); t.onerror = t.onabort = () => ko(t.error); });
+};
+const ecrites = new Map(), enAttente = new Set();
+function save() {
+  const ids = new Set();
+  store.items.forEach((i) => {
+    ids.add(i.id);
+    if (!i.photo || ecrites.get(i.id) === i.photo) return;
+    ecrites.set(i.id, i.photo);
+    photos("readwrite", (s) => s.put(i.photo, i.id)).catch(() => { ecrites.delete(i.id); alert("La photo n'a pas pu être enregistrée : libère de l'espace sur le téléphone."); });
+  });
+  ecrites.forEach((v, id) => { if (ids.has(id)) return; ecrites.delete(id); photos("readwrite", (s) => s.delete(id)).catch(() => {}); });
+  try { localStorage.setItem("spotgarage_items", JSON.stringify(store.items.map((i) => (i.photo || enAttente.has(i.id) ? { ...i, photo: "idb" } : i)))); return true; }
+  catch (e) { alert("Stockage plein : supprime des spots."); return false; }
+}
+/* À l'ouverture : relit les photos et déplace celles de l'ancien format, sans rien effacer avant leur copie. */
+async function chargerPhotos() {
+  const anciens = [];
+  store.items.forEach((i) => { if (i.photo === "idb") { i.photo = null; enAttente.add(i.id); } else if (i.photo) anciens.push(i); });
+  try {
+    for (const i of store.items.filter((x) => enAttente.has(x.id))) {
+      const p = await photos("readonly", (s) => s.get(i.id));
+      if (p) { i.photo = p; ecrites.set(i.id, p); enAttente.delete(i.id); }
+    }
+    for (const i of anciens) { await photos("readwrite", (s) => s.put(i.photo, i.id)); ecrites.set(i.id, i.photo); }
+    if (anciens.length) save();
+    navigator.storage?.persist?.();
+  } catch (e) {}
+  renderGrid();
+}
 
 /* ---------- Rareté automatique (production + valeur) ---------- */
 const lastPrice = (ph) => { const k = Object.keys(ph || {}); return k.length ? Number(ph[k[k.length - 1]]) || 0 : 0; };
@@ -366,7 +399,8 @@ function renderGrid() {
   const S = { "date-desc": (a, b) => when(b).localeCompare(when(a)), "date-asc": (a, b) => when(a).localeCompare(when(b)), "rarete-desc": (a, b) => noteOf(b) - noteOf(a), "prix-desc": (a, b) => (priceOf(b) || 0) - (priceOf(a) || 0), "prix-asc": (a, b) => (priceOf(a) ?? Infinity) - (priceOf(b) ?? Infinity), "puissance-desc": (a, b) => powOf(b) - powOf(a), "marque-asc": (a, b) => name(a).localeCompare(name(b)) };
   list.sort(S[$("f-sort").value] || S["date-desc"]);
   $("count").textContent = store.items.length; $("empty").style.display = list.length ? "none" : "block";
-  $("grid").innerHTML = list.map((i) => `<button type="button" class="spot-card${i.photo ? "" : i.db ? " with-photo" : ""}" data-id="${Number(i.id)}" aria-label="Voir le spot ${esc(i.marque)} ${esc(i.modele)}">${i.photo ? `<img src="${i.photo}" alt="${esc(i.marque)} ${esc(i.modele)}" loading="lazy">` : i.db ? `<div class="ph photo-ph" data-pk="${esc(i.marque)}|${esc(i.modele)}">${esc(initials(i.marque))}</div>` : `<div class="ph">${esc(i.marque.slice(0, 1))}${esc(i.modele.slice(0, 1))}</div>`}<span class="info"><b>${esc(i.marque)} ${esc(i.modele)}</b><span class="badge b-${slug(rName(i))}">${esc(rLabel(i))}</span>${i.db && i.db.generation ? `<small>Génération ${esc(i.db.generation)}</small>` : ""}<small>${esc(yearOf(i) || "Année non précisée")}${powOf(i) ? " · " + esc(powOf(i)) + " ch" : ""}</small>${priceOf(i) ? `<span class="price">≈ ${euro(priceOf(i))} €</span>` : ""}<small>${esc(i.date || "Date non précisée")}${i.heure ? " · " + esc(i.heure) : ""}${i.lieu ? " · " + esc(i.lieu) : ""}</small></span></button>`).join("");
+  const ligne = (t) => { const x = t.filter(Boolean).join(" · "); return x ? `<small>${esc(x)}</small>` : ""; };
+  $("grid").innerHTML = list.map((i) => `<button type="button" class="spot-card${i.photo ? "" : i.db ? " with-photo" : ""}" data-id="${Number(i.id)}" aria-label="Voir le spot ${esc(i.marque)} ${esc(i.modele)}">${i.photo ? `<img src="${i.photo}" alt="${esc(i.marque)} ${esc(i.modele)}" loading="lazy">` : i.db && !enAttente.has(i.id) ? `<div class="ph photo-ph" data-pk="${esc(i.marque)}|${esc(i.modele)}">${esc(initials(i.marque))}</div>` : `<div class="ph">${esc(i.marque.slice(0, 1))}${esc(i.modele.slice(0, 1))}</div>`}<span class="info"><b>${esc(i.marque)} ${esc(i.modele)}</b><span class="badge b-${slug(rName(i))}">${esc(rLabel(i))}</span>${ligne([yearOf(i), powOf(i) ? powOf(i) + " ch" : "", priceOf(i) ? "≈ " + euro(priceOf(i)) + " €" : ""])}${ligne([i.date ? dateFr(i.date) : "", i.lieu])}</span></button>`).join("");
   hydratePhotos($("grid"));
 }
 $("grid").addEventListener("click", (e) => { const c = e.target.closest(".spot-card"); if (c) openDetail(Number(c.dataset.id)); });
@@ -458,3 +492,4 @@ document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () 
   renderBrandOptions(); renderModelOptions(); gvState(); renderGrid();
   const s = document.createElement("script"); s.src = "stats.js"; document.body.appendChild(s);
 })();
+chargerPhotos();
