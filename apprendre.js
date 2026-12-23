@@ -17,7 +17,7 @@ async function manche() {
   jeu.innerHTML = '<div class="jeu-photo"><p>Recherche d\'une photo…</p></div>';
   let c, photos = [];
   /* Jusqu'à six essais : tous les modèles n'ont pas de photo libre. */
-  for (let k = 0; k < 6 && !photos.length; k++) { c = hasard(CARS_DB.filter((x) => x.annee)); photos = await wikiPhotos(c); }
+  for (let k = 0; k < 10 && !photos.length; k++) { c = hasard(CARS_DB.filter((x) => x.annee)); photos = await wikiPhotos(c); }
   if (t !== tour) return;
   if (!photos.length) { jeu.innerHTML = '<p class="help">Aucune photo reçue : vérifie ta connexion.</p><button type="button" class="mini-btn">Réessayer</button>'; jeu.querySelector("button").onclick = manche; return; }
   /* Pièges crédibles : même type de voiture, époque proche. */

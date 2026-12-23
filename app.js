@@ -116,7 +116,7 @@ $("input-cam").addEventListener("change", (e) => { const f = e.target.files[0]; 
 $("input-gal").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) readPhoto(f); });
 
 /* ---------- Photos de référence (Wikimedia Commons), mises en cache sur l'appareil ---------- */
-const WIKI_KEY = "spotgarage_wiki_v6";
+const WIKI_KEY = "spotgarage_wiki_v7";
 const wikiCache = () => { try { return JSON.parse(localStorage.getItem(WIKI_KEY)) || {}; } catch (e) { return {}; } };
 const wikiSave = (o) => { try { localStorage.setItem(WIKI_KEY, JSON.stringify(o)); } catch (e) {} };
 const BAD_PHOTO = /interior|innen|int[ée]rieur|engine|motor\b|moteur|dashboard|cockpit|logo|badge|emblem|wheel|seat\b|toy|miniature|model car|brochure|advert|wreck|crash|detail/i;
@@ -134,40 +134,62 @@ async function poli(url) {
   } finally { const suivant = attente.shift(); if (suivant) suivant(); else actives--; }
 }
 const enCours = new Map();
+const KO_KEY = "spotgarage_photos_ko";
+const refusees = () => { try { return JSON.parse(localStorage.getItem(KO_KEY)) || []; } catch (e) { return []; } };
 function wikiPhotos(c) {
-  const key = c.marque + "|" + c.modele, garde = wikiCache()[key];
+  const key = c.marque + "|" + c.modele, ko = refusees(), garde = wikiCache()[key]?.filter((u) => !ko.includes(u));
   if (garde?.length) return Promise.resolve(garde);
   if (!enCours.has(key)) enCours.set(key, chercherPhotos(c, key).finally(() => enCours.delete(key)));
   return enCours.get(key);
 }
+/* Un mot qui désigne une variante, présent dans le titre mais pas dans le nom du modèle, écarte la photo. */
+const VARIANTES = ["gti", "gtd", "rs", "st", "sti", "gt2", "gt3", "gt4", "amg", "abarth", "nismo", "typer", "cabrio", "cabriolet", "convertible", "spider", "spyder", "roadster", "targa", "break", "estate", "avant", "touring", "sw", "turbo", "competition", "performante", "trophy", "evo", "svj", "sv", "pista", "scuderia", "speciale", "clubsport", "weissach"];
+const HORS_SUJET = /replica|r[ée]plique|tuning|tuned|mansory|brabus|police|polizei|rally|rallye|race ?car|racing|concept|prototype|lego|scale model/i;
+const termes = (t) => { const w = norm(t).match(/[a-z0-9]+/g) || []; return new Set([...w, ...w.slice(1).map((x, i) => w[i] + x), ...w.flatMap((x) => (x.match(/^(\d{2,})([a-z]{2,})$/) || []).slice(1))]); };
 async function chercherPhotos(c, key) {
-  const flat = (s) => norm(s).replace(/[^a-z0-9]+/g, "");
   const core = String(c.modele).replace(/\([^)]*\)/g, " ").trim(), gen = (String(c.modele).match(/\(([^)]*)\)/) || [])[1] || "";
-  const court = core.replace(/\b\d\.\d\b/g, " ").replace(/\s+/g, " ").trim();
-  const need = toks(court).filter((w) => !["coupe", "berline", "classique", "serie", "classe", "cabriolet"].includes(w));
-  const marque = c.marque.replace("-AMG", ""), bk = flat(c.marque.split(/[ -]/)[0]);
-  const code = /^\D{0,2}\d/.test(gen) && !/^(19|20)\d\d$/.test(gen) ? " " + gen : "";
+  const court = core.replace(/\b\d\.\d\b/g, " ").replace(/\s+/g, " ").trim(), marque = c.marque.replace("-AMG", "");
+  const need = (norm(court).match(/[a-z0-9]+/g) || []).filter((w) => !["coupe", "berline", "classique", "serie", "classe"].includes(w) && !norm(c.marque).split(/[ -]/).includes(w));
+  if (!need.length) return [];
+  const bk = norm(c.marque).match(/[a-z0-9]+/)[0], alias = [bk, ...(bk === "volkswagen" ? ["vw"] : []), ...(bk === "chevrolet" ? ["chevy"] : [])];
+  const voulu = termes(c.marque + " " + c.modele), g = norm(gen).replace(/[^a-z0-9]/g, "");
   const okYear = (t) => { const y = (t.match(/\b(19[5-9]\d|20[0-3]\d)\b/) || [])[1]; return !y || !c.annee || +y >= c.annee - 1; };
+  /* Tous les mots du modèle, la marque, aucune variante en trop. */
+  const convient = (t) => { const m = termes(t); return need.every((w) => m.has(w)) && alias.some((a) => m.has(a)) && !VARIANTES.some((v) => m.has(v) && !voulu.has(v)) && !HORS_SUJET.test(t) && okYear(t); };
+  const ko = refusees();
   let urls = [];
   try {
-    /* 1. Commons : requête précise, puis plus large. */
-    for (const q of [...new Set([marque + " " + court + code, marque + " " + court, marque + " " + (need[0] || court)])]) {
-      const j = await poli("https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=30&gsrsearch=" + encodeURIComponent(q) + "&prop=imageinfo&iiprop=url|mime&iiurlwidth=500");
-      const pages = Object.values(j.query?.pages || {}).sort((a, b) => a.index - b.index);
-      const avec = (mots) => pages.filter((p) => { const t = p.title.replace(/^File:/, ""), f = flat(t); return p.imageinfo?.[0]?.mime === "image/jpeg" && !BAD_PHOTO.test(t) && mots.every((w) => f.includes(w)) && okYear(t); });
-      const exact = avec(need), good = exact.length ? exact : avec(need.slice(0, 1)).filter((p) => flat(p.title).includes(bk));
-      urls = good.slice(0, 4).map((p) => p.imageinfo[0].thumburl);
+    const code = g && !/^(19|20)\d\d$/.test(g) ? " " + gen : "";
+    for (const q of [...new Set([marque + " " + court + code, marque + " " + court])]) {
+      const j = await poli("https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=40&gsrsearch=" + encodeURIComponent(q) + "&prop=imageinfo&iiprop=url|mime&iiurlwidth=500");
+      const bons = Object.values(j.query?.pages || {}).filter((p) => { const t = p.title.replace(/^File:/, ""); return p.imageinfo?.[0]?.mime === "image/jpeg" && !BAD_PHOTO.test(t) && convient(t); });
+      /* La génération demandée passe en premier. */
+      const note = (p) => (g && termes(p.title).has(g) ? 0 : 1000) + p.index;
+      urls = bons.sort((a, b) => note(a) - note(b)).map((p) => p.imageinfo[0].thumburl).filter((u) => !ko.includes(u)).slice(0, 4);
       if (urls.length) break;
     }
-    /* 2. Image principale de l'article, en français puis en anglais. */
     for (const langue of urls.length ? [] : ["fr", "en"]) {
       const j = await poli("https://" + langue + ".wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=5&gsrsearch=" + encodeURIComponent(marque + " " + court) + "&prop=pageimages&piprop=thumbnail&pithumbsize=500");
-      const p = Object.values(j.query?.pages || {}).sort((a, b) => a.index - b.index).find((x) => x.thumbnail && flat(x.title).includes(bk) && need.slice(0, 1).every((w) => flat(x.title).includes(w)));
+      const p = Object.values(j.query?.pages || {}).sort((a, b) => a.index - b.index).find((x) => x.thumbnail && !ko.includes(x.thumbnail.source) && convient(x.title));
       if (p) { urls = [p.thumbnail.source]; break; }
     }
   } catch (e) { return []; }
   if (urls.length) { const cache = wikiCache(); cache[key] = urls; wikiSave(cache); }
   return urls;
+}
+/* « Ce n'est pas le bon modèle » : la photo visible est écartée pour de bon. */
+function boutonPhotoKo(el, c) {
+  if (el.nextElementSibling?.classList.contains("photo-ko")) el.nextElementSibling.remove();
+  const b = document.createElement("button"); b.type = "button"; b.className = "photo-ko"; b.textContent = "Mauvais modèle ? Retirer cette photo";
+  b.onclick = () => {
+    const ims = [...el.querySelectorAll("img")]; if (!ims.length) return b.remove();
+    const milieu = el.getBoundingClientRect().left + el.clientWidth / 2;
+    const im = ims.reduce((a, x) => Math.abs(x.getBoundingClientRect().left + x.clientWidth / 2 - milieu) < Math.abs(a.getBoundingClientRect().left + a.clientWidth / 2 - milieu) ? x : a);
+    try { localStorage.setItem(KO_KEY, JSON.stringify([...refusees(), im.dataset.source].slice(-500))); } catch (e) {}
+    im.remove();
+    if (!el.querySelector("img")) { el.innerHTML = '<p class="gal-msg">Pas de photo fiable pour ce modèle</p>'; b.remove(); }
+  };
+  el.after(b);
 }
 const relaisPhoto = (u) => "https://wsrv.nl/?w=640&output=jpg&url=" + encodeURIComponent(u.split("?")[0]);
 /* Si l'affichage direct échoue : téléchargement puis image locale. Sinon on indique le code reçu. */
@@ -190,11 +212,12 @@ function hydratePhotos(root) {
     const io = new IntersectionObserver((es) => es.forEach((en) => {
       if (!en.isIntersecting) return; io.disconnect();
       wikiPhotos(c).then((p) => {
-        if (!p.length) { if (el.classList.contains("gal")) el.innerHTML = '<p class="gal-msg">Pas de photo libre pour ce modèle</p>'; return; }
+        if (!p.length) { if (el.classList.contains("gal")) el.innerHTML = '<p class="gal-msg">Pas de photo fiable pour ce modèle</p>'; return; }
         el.classList.add("has-photo");
         const card = el.closest(".enc-card, .spot-card"); if (card) card.classList.add("with-photo");
         if (el.classList.contains("gal")) {
-          el.innerHTML = p.map((u) => `<img src="${esc(u)}" alt="${esc(c.marque)} ${esc(c.modele)}" loading="lazy">`).join("");
+          el.innerHTML = p.map((u) => `<img src="${esc(u)}" data-source="${esc(u)}" alt="${esc(c.marque)} ${esc(c.modele)}" loading="lazy">`).join("");
+          boutonPhotoKo(el, c);
           el.querySelectorAll("img").forEach((im) => im.addEventListener("error", () => repliPhoto(im, el), { once: true }));
           el.querySelectorAll("img").forEach((im) => im.addEventListener("click", () => { $("lightbox-img").src = im.src; $("lightbox").classList.remove("hidden"); }));
         } else {
