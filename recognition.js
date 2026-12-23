@@ -1,6 +1,8 @@
 /* SpotGarage - reconnaissance : Gemini (principal), Google Vision (secours). */
 const GEM_KEY = () => (localStorage.getItem("spotgarage_gemini_key") || "").replace(/["'`\s]/g, "");
-const GEM_MODELS = ["gemini-flash-latest", "gemini-flash-lite-latest", "gemini-2.5-flash"];
+/* Flash-Lite d'abord (le plus rapide) ; Flash, réflexion réduite, en renfort. */
+const LITE = { id: "gemini-flash-lite-latest" }, FLASH = { id: "gemini-flash-latest", think: { thinkingLevel: "low" } }, OLD = { id: "gemini-2.5-flash", think: { thinkingBudget: 0 } };
+const GEM_PHOTO = [LITE, FLASH, OLD], GEM_TEXT = [FLASH, LITE, OLD];
 let aiSuggestion = null, aiSpec = null, scanId = 0;
 
 async function fetchJson(url, opts, ms) {
@@ -18,11 +20,11 @@ const photoB64 = (src, max) => new Promise((res, rej) => {
   im.onerror = () => rej(new Error("photo illisible"));
   im.src = src;
 });
-async function askGemini(parts, key) {
+async function askGemini(parts, key, models = GEM_PHOTO) {
   let last;
-  for (const model of GEM_MODELS) {
+  for (const m of models) {
     try {
-      const j = await fetchJson("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify({ contents: [{ parts }], generationConfig: { temperature: 0.1, responseMimeType: "application/json" } }) }, 20000);
+      const j = await fetchJson("https://generativelanguage.googleapis.com/v1beta/models/" + m.id + ":generateContent", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify({ contents: [{ parts }], generationConfig: { temperature: 0.1, responseMimeType: "application/json", ...(m.think ? { thinkingConfig: m.think } : {}) } }) }, models === GEM_TEXT ? 30000 : 12000);
       const text = ((((j.candidates || [])[0] || {}).content || {}).parts || []).map((p) => p.text || "").join("");
       const o = JSON.parse(text.replace(/```(json)?/g, "").trim());
       return Array.isArray(o) ? o[0] : o;
@@ -96,7 +98,10 @@ async function analyzePhoto() {
     if (!gem && !gv) errors.push("Aucune clé enregistrée : ouvre les Réglages (⚙) et ajoute une clé Gemini.");
     if (gem) try {
       say("Identification avec Gemini…");
-      const r = await askGemini([{ text: PROMPT }, { inline_data: { mime_type: "image/jpeg", data: await photoB64(src, 1280) } }], gem);
+      const parts = [{ text: PROMPT }, { inline_data: { mime_type: "image/jpeg", data: await photoB64(src, 768) } }];
+      let r = await askGemini(parts, gem);
+      /* Doute : un second avis du modèle plus précis. */
+      if (!r || !r.model || Number(r.confidence) < 0.55) { say("Vérification approfondie…"); try { r = await askGemini(parts, gem, [FLASH]); } catch (e) {} }
       if (id !== scanId) return;
       if (r && r.brand && r.model) { showResult(r, "Gemini"); done = true; } else errors.push("Gemini ne voit pas de voiture identifiable.");
     } catch (e) { errors.push("Gemini : " + e.message); }

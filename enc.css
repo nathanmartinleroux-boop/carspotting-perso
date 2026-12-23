@@ -60,3 +60,6 @@
 .bar-row{margin:10px 0}.bar-row .lbl{display:flex;justify-content:space-between;font-size:.9rem}
 .bar{height:10px;background:var(--surface-2);border-radius:9px;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--accent)}.bar.g i{background:var(--green)}
 .c-gold b{font-size:1.4rem;line-height:1.25}
+.modal-content img.main{display:block;width:100%;max-height:34vh;object-fit:cover;border-radius:14px;cursor:zoom-in}
+.gauge{height:8px;background:var(--surface-2);border-radius:9px;overflow:hidden;margin-top:8px}.gauge i{display:block;height:100%;background:var(--accent)}
+a.chip{text-decoration:none}.fiche li{margin:8px 0}

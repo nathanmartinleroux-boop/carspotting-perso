@@ -53,10 +53,57 @@ const D = {
 "Dacia":"Sandero,2008,0,90,Q,9;Duster,2010,0,115,Q,13",
 "Tesla":"Model 3,2017,0,325,Q,28;Model S,2012,0,525,L,30"
 };
+const D2 = {
+"DS":"DS 3,2015,2019,130,Q,10;DS 4,2021,0,180,Q,28;DS 7,2017,0,180,L,28",
+"Simca":"1000 Rallye,1970,1978,86,S,16;1100 TI,1974,1981,82,C,9;Aronde,1960,1963,62,C,8",
+"Talbot":"Samba Rallye,1983,1986,90,S,14;Sunbeam Lotus,1979,1983,150,S,35,2308",
+"Matra":"530,1967,1973,75,C,17,9609;Bagheera,1973,1980,90,C,11;Murena,1980,1983,118,S,16,10680;Djet,1962,1968,103,S,55",
+"Panhard":"24 CT,1963,1967,60,C,13",
+"Ligier":"JS2,1971,1975,195,S,140",
+"Venturi":"Atlantique 300,1994,2000,310,S,90",
+"Facel Vega":"Facellia,1960,1964,115,L,45;HK500,1958,1961,360,L,190,489",
+"NSU":"TT,1967,1972,65,S,17;Ro 80,1967,1977,115,C,14",
+"Trabant":"601,1964,1990,26,C,5",
+"Lada":"Niva,1977,0,80,Q,9;2101,1970,1988,64,C,5",
+"Peugeot":"604,1975,1985,144,L,8;605,1989,1999,170,L,4;505 Turbo,1983,1990,180,S,13;107,2005,2014,68,Q,4;206,1998,2012,75,Q,3;207,2006,2014,90,Q,5;307,2001,2008,110,Q,4;308,2007,0,130,Q,10;2008,2013,0,130,Q,15;5008,2009,0,130,Q,18",
+"Renault":"4CV,1947,1961,21,C,10;Dauphine,1960,1967,31,C,9;Floride,1960,1968,40,C,16;8,1962,1973,48,C,8;15 et 17,1971,1979,108,C,10;25 V6 Turbo,1985,1992,205,L,9;Safrane Biturbo,1993,1996,268,L,18,806;Avantime,2001,2003,207,C,10,8557;Vel Satis,2002,2009,180,L,4;Clio 2,1998,2012,75,Q,3;Clio 3,2005,2014,90,Q,5;Zoe,2012,2024,110,Q,9;Kangoo,1997,0,90,Q,8",
+"Citroën":"Traction 11,1946,1957,59,C,22;Type H,1960,1981,50,C,18;XM,1989,2000,170,L,6;C6,2005,2012,215,L,11,23384;C1,2005,2022,68,Q,5;C4,2004,0,110,Q,8;Berlingo,1996,0,100,Q,11",
+"Volkswagen":"Passat,1973,0,130,Q,14;Tiguan,2007,0,150,Q,22;New Beetle,1998,2011,115,Q,5;Lupo GTI,2000,2005,125,S,11",
+"Toyota":"Aygo,2005,2022,70,Q,6;RAV4,1994,0,150,Q,20;Prius,1997,0,122,Q,12;Celica,1970,2006,140,S,10",
+"BMW":"Série 5,1972,0,190,Q,28;Série 7,1977,0,286,L,30;X5,1999,0,286,L,25;M135i,2012,2019,320,S,24",
+"Mercedes-Benz":"W108,1965,1972,160,L,18;W124,1984,1997,136,Q,7;GLA,2013,0,136,Q,22;Classe E,1995,0,190,L,22",
+"Mercedes-AMG":"A 45,2013,0,381,S,35;C 63,2008,0,476,S,45;GT,2014,0,476,S,100",
+"Audi":"100 Coupé S,1970,1976,112,C,18;A4,1994,0,150,Q,16;A6,1994,0,190,L,20;Q5,2008,0,190,L,22",
+"Lexus":"LS 400,1989,2000,260,L,10;IS F,2007,2013,423,S,35;LC 500,2017,0,477,L,80;LFA,2010,2012,560,S,700,500",
+"Infiniti":"G37,2007,2013,320,L,12",
+"Hyundai":"i30 N,2017,0,275,S,27;i20 N,2021,2024,204,S,24;Ioniq 5 N,2023,0,650,S,65",
+"Kia":"Stinger GT,2017,2023,370,S,32;Picanto,2004,0,70,Q,7;Sportage,1993,0,140,Q,20",
+"Cupra":"Formentor,2020,0,310,S,35;Born,2021,0,204,Q,27",
+"Jeep":"CJ-5,1960,1983,100,C,20;Wrangler,1987,0,200,Q,35;Grand Cherokee SRT8,2006,2021,468,S,30",
+"Cadillac":"Eldorado,1960,1978,345,L,35;Escalade,1999,0,420,L,45",
+"Chrysler":"300C,2004,2010,340,L,12;PT Cruiser,2000,2010,141,Q,4",
+"Lincoln":"Continental,1961,1969,320,L,32",
+"Buick":"Riviera,1963,1973,340,L,30",
+"De Tomaso":"Pantera,1971,1992,330,S,110,7200;Mangusta,1967,1971,305,S,350,401",
+"Iso":"Grifo,1965,1974,350,S,380,413",
+"TVR":"Griffith,1991,2002,340,S,35;Sagaris,2005,2006,406,S,80",
+"Morgan":"4/4,1960,2019,110,C,35;Plus 8,1968,2004,190,C,45",
+"Caterham":"Seven,1973,0,135,S,32",
+"Wiesmann":"MF5,2009,2013,507,S,230",
+"Alpina":"B3,1993,0,400,S,45;B7 Turbo,1978,1988,300,S,75",
+"Daihatsu":"Copen,2002,2012,87,C,9",
+"MG":"MG4,2022,0,204,Q,27",
+"Fiat":"124 Berline,1966,1974,60,C,8;Multipla,1998,2010,103,Q,4;Tipo,1988,0,100,Q,8",
+"Ford":"Taunus,1960,1982,70,C,9;Cortina Lotus,1963,1970,106,S,55;Ka,1996,2021,70,Q,3;Focus,1998,0,115,Q,8;Ranger Raptor,2019,0,213,Q,50",
+"Opel":"Kadett B,1965,1973,55,C,8;Commodore GS/E,1970,1977,160,C,16",
+"Nissan":"Qashqai,2006,0,130,Q,15;Juke,2010,0,115,Q,11",
+"Honda":"Civic,1972,0,120,Q,12",
+"Volvo":"V70 R,2003,2007,300,S,16;XC90,2002,0,235,L,25"
+};
 const T = { S: "Sportive", L: "Luxe", C: "Classique", Q: "Quotidienne" };
 const key = (m, n) => (m + n).toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "");
 const seen = new Set(CARS_DB.map((c) => key(c.marque, c.modele)));
-Object.entries(D).forEach(([marque, s]) => s.split(";").forEach((row) => {
+[...Object.entries(D), ...Object.entries(D2)].forEach(([marque, s]) => s.split(";").forEach((row) => {
   const [modele, a, fin, ch, t, k, prod] = row.split(",");
   if (seen.has(key(marque, modele))) return;
   seen.add(key(marque, modele));
