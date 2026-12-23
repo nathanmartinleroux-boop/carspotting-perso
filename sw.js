@@ -1,14 +1,14 @@
 /* SpotGarage - service worker : fonctionne hors ligne après le 1er chargement */
-const CACHE = "spotgarage-v29";
+const CACHE = "spotgarage-v30";
 const CORE = ["./", "./index.html", "./style.css", "./enc.css", "./app.js", "./stats.js", "./cars-data.js", "./data/brands.js", "./data/logos.js", "./data/models-2.js", "./data/models-3.js", "./data/models-4.js", "./data/models-5.js", "./data/models-6.js", "./data/models-7.js", "./populaires.js", "./rarity.js", "./recognition.js", "./fiche.js", "./apprendre.js", "./data/fixes-2.js", "./manifest.json", "./icon.svg"];
-self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting())); });
+self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE.map((u) => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   const url = new URL(e.request.url);
   const own = url.origin === location.origin, lib = url.hostname === "cdn.jsdelivr.net" || url.hostname === "upload.wikimedia.org";
   if (!own && !lib) return;
-  const net = () => fetch(e.request).then((res) => { if (res.ok || res.type === "opaque") { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); } return res; });
-  if (own) e.respondWith(net().catch(() => caches.match(e.request).then((h) => h || caches.match("./index.html"))));
+  const net = () => (own ? fetch(e.request.url, { cache: "no-cache" }) : fetch(e.request)).then((res) => { if (res.ok || res.type === "opaque") { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); } return res; });
+  if (own) e.respondWith(net().catch(() => caches.match(e.request, { ignoreSearch: true }).then((h) => h || caches.match("./index.html"))));
   else e.respondWith(caches.match(e.request).then((h) => h || net()));
 });

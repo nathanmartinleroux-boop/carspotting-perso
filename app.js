@@ -47,7 +47,7 @@ $("btn-download").addEventListener("click", async () => {
   } catch (e) { alert("Export impossible : connecte-toi à Internet puis réessaie."); }
   btn.disabled = false; btn.textContent = old;
 });
-if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => {});
 
 /* ---------- EXIF : date, heure, position depuis la photo ---------- */
 function readExif(buf) {
@@ -116,7 +116,7 @@ $("input-cam").addEventListener("change", (e) => { const f = e.target.files[0]; 
 $("input-gal").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) readPhoto(f); });
 
 /* ---------- Photos de référence (Wikimedia Commons), mises en cache sur l'appareil ---------- */
-const WIKI_KEY = "spotgarage_wiki_v3";
+const WIKI_KEY = "spotgarage_wiki_v4";
 const wikiCache = () => { try { return JSON.parse(localStorage.getItem(WIKI_KEY)) || {}; } catch (e) { return {}; } };
 const wikiSave = (o) => { try { localStorage.setItem(WIKI_KEY, JSON.stringify(o)); } catch (e) {} };
 const BAD_PHOTO = /interior|innen|int[ée]rieur|engine|motor\b|moteur|dashboard|cockpit|logo|badge|emblem|wheel|seat\b|toy|miniature|model car|brochure|advert|wreck|crash|detail/i;
@@ -128,7 +128,7 @@ async function wikiPhotos(c) {
   const need = toks(core).filter((w) => !["coupe", "berline", "classique", "serie", "classe", "cabriolet"].includes(w));
   try {
     const q = c.marque.replace("-AMG", "") + " " + core + (/^\D{0,2}\d/.test(gen) && !/^(19|20)\d\d$/.test(gen) ? " " + gen : "");
-    const r = await fetch("https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=30&gsrsearch=" + encodeURIComponent(q) + "&prop=imageinfo&iiprop=url|mime&iiurlwidth=640");
+    const r = await fetch("https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=30&gsrsearch=" + encodeURIComponent(q) + "&prop=imageinfo&iiprop=url|mime&iiurlwidth=500");
     if (!r.ok) return [];
     const pages = Object.values((await r.json()).query?.pages || {}).sort((a, b) => a.index - b.index);
     const good = pages.filter((p) => { const t = p.title.replace(/^File:/, ""), f = flat(t); return p.imageinfo?.[0]?.mime === "image/jpeg" && !BAD_PHOTO.test(t) && need.every((w) => f.includes(w)); });
@@ -136,7 +136,7 @@ async function wikiPhotos(c) {
     const okYear = (p) => { const y = (p.title.match(/\b(19[5-9]\d|20[0-3]\d)\b/) || [])[1]; return !y || !c.annee || +y >= c.annee - 1; };
     let urls = good.filter(okYear).slice(0, 4).map((p) => p.imageinfo[0].thumburl);
     if (!urls.length) {
-      const w = await fetch("https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=1&gsrsearch=" + encodeURIComponent(q) + "&prop=pageimages&piprop=thumbnail&pithumbsize=640");
+      const w = await fetch("https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=1&gsrsearch=" + encodeURIComponent(q) + "&prop=pageimages&piprop=thumbnail&pithumbsize=500");
       const pg = Object.values((await w.json()).query?.pages || {})[0];
       if (pg?.thumbnail && need.every((x) => flat(pg.title).includes(x))) urls = [pg.thumbnail.source];
     }
@@ -149,7 +149,7 @@ function hydratePhotos(root) {
   if (!root) return;
   root.querySelectorAll("[data-pk]:not([data-done])").forEach((el) => {
     el.dataset.done = "1";
-    const i = el.dataset.pk.indexOf("|"), c = findCar(el.dataset.pk.slice(0, i), el.dataset.pk.slice(i + 1)); if (!c) return;
+    const i = el.dataset.pk.indexOf("|"), mq = el.dataset.pk.slice(0, i), mod = el.dataset.pk.slice(i + 1), c = findCar(mq, mod) || { marque: mq, modele: mod };
     const io = new IntersectionObserver((es) => es.forEach((en) => {
       if (!en.isIntersecting) return; io.disconnect();
       wikiPhotos(c).then((p) => {
@@ -158,6 +158,7 @@ function hydratePhotos(root) {
         const card = el.closest(".enc-card, .spot-card"); if (card) card.classList.add("with-photo");
         if (el.classList.contains("gal")) {
           el.innerHTML = p.map((u) => `<img src="${esc(u)}" alt="${esc(c.marque)} ${esc(c.modele)}" loading="lazy">`).join("");
+          el.querySelectorAll("img").forEach((im) => im.addEventListener("error", () => { im.remove(); if (!el.querySelector("img")) el.classList.remove("has-photo"); }, { once: true }));
           el.querySelectorAll("img").forEach((im) => im.addEventListener("click", () => { $("lightbox-img").src = im.src; $("lightbox").classList.remove("hidden"); }));
         } else { el.style.backgroundImage = `url("${p[0]}")`; el.textContent = ""; }
       });

@@ -26,12 +26,29 @@ function ficheHtml(f) {
   ${prix.length ? `<div class="price-box"><h3>Prix depuis la sortie</h3>${prix.map((p) => `<div class="pr-row"><span>${esc(p.annee)}</span><i><em style="width:${Math.max(3, 100 * p.eur / mx)}%"></em></i><b>${euro(p.eur)} €</b></div>`).join("")}<small>La première ligne est le prix neuf, les suivantes la cote en occasion.</small></div>` : ""}
   <p class="help">Données générées par Gemini : à vérifier avant tout achat ou réparation.</p>`;
 }
+/* Description libre (Wikipédia en français), disponible sans clé. */
+const DESC_KEY = "spotgarage_desc_v1";
+async function descriptionWiki(c) {
+  let all = {}; try { all = JSON.parse(localStorage.getItem(DESC_KEY)) || {}; } catch (e) {}
+  const key = c.marque + "|" + c.modele; if (all[key]) return all[key];
+  const plat = (s) => norm(s).replace(/[^a-z0-9]+/g, "");
+  const nom = String(c.modele).replace(/\([^)]*\)/g, " ").trim(), mots = toks(nom);
+  const r = await fetch("https://fr.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=8&prop=extracts&exintro=1&explaintext=1&exlimit=8&gsrsearch=" + encodeURIComponent(c.marque.replace("-AMG", "") + " " + nom));
+  const pages = Object.values((await r.json()).query?.pages || {}).sort((a, b) => a.index - b.index);
+  /* Le titre doit nommer le modèle, sinon on n'affiche rien plutôt qu'une autre voiture. */
+  const p = pages.find((x) => x.extract && mots.some((m) => plat(x.title).includes(m)) && (plat(x.title).includes(plat(c.marque.split(/[ -]/)[0])) || plat(x.extract.slice(0, 300)).includes(plat(c.marque.split(/[ -]/)[0]))) && mots.filter((m) => /\d/.test(m)).every((m) => plat(x.title + x.extract.slice(0, 600)).includes(m)));
+  if (!p) return null;
+  const d = { titre: p.title, texte: p.extract.length > 900 ? p.extract.slice(0, 900).replace(/[^.]*$/, "") : p.extract };
+  all[key] = d; try { localStorage.setItem(DESC_KEY, JSON.stringify(all)); } catch (e) {}
+  return d;
+}
 async function ficheEnrichie(box, c) {
   if (!box || !c) return;
   const div = document.createElement("div");
-  div.innerHTML = `<div class="sugg-list"><a class="chip" target="_blank" rel="noopener noreferrer" href="${esc(lienImages(c, "brochure d'époque"))}">Brochures d'époque ↗</a><a class="chip" target="_blank" rel="noopener noreferrer" href="${esc(lienImages(c, "présentation salon de lancement"))}">Photos de lancement ↗</a></div><div class="fiche"></div>`;
+  div.innerHTML = `<div class="sugg-list"><a class="chip" target="_blank" rel="noopener noreferrer" href="${esc(lienImages(c, "brochure d'époque"))}">Brochures d'époque ↗</a><a class="chip" target="_blank" rel="noopener noreferrer" href="${esc(lienImages(c, "présentation salon de lancement"))}">Photos de lancement ↗</a></div><div class="desc"></div><div class="fiche"></div>`;
   box.insertBefore(div, box.querySelector("#btn-spot-this, .price-box"));
   const zone = div.querySelector(".fiche"), key = c.marque + "|" + c.modele;
+  descriptionWiki(c).then((d) => { if (d) div.querySelector(".desc").innerHTML = `<h3>Description</h3><p class="mc-hist">${esc(d.texte)}</p><p class="help"><a target="_blank" rel="noopener noreferrer" href="https://fr.wikipedia.org/wiki/${encodeURIComponent(d.titre)}">Source : Wikipédia, « ${esc(d.titre)} »</a> (CC BY-SA)</p>`; }).catch(() => {});
   const show = (f) => { zone.innerHTML = ficheHtml(f); if ((f.prix || []).length) box.querySelectorAll(".price-box").forEach((p) => { if (!zone.contains(p)) p.remove(); }); };
   if (ficheCache()[key]) return show(ficheCache()[key]);
   if (!GEM_KEY()) { zone.innerHTML = '<p class="help">Ajoute une clé Gemini dans ⚙ pour les anecdotes et le prix depuis la sortie.</p>'; return; }
