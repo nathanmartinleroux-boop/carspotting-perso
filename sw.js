@@ -11,4 +11,4 @@ self.addEventListener("fetch", (e) => {
   const net = () => (own ? fetch(e.request.url, { cache: "no-cache" }) : fetch(e.request)).then((res) => { if (res.ok || res.type === "opaque") { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); } return res; });
   if (own) e.respondWith(net().catch(() => caches.match(e.request, { ignoreSearch: true }).then((h) => h || caches.match("./index.html"))));
   else e.respondWith(caches.match(e.request).then((h) => h || net()));
-}
+});
