@@ -1,16 +1,26 @@
 /* SpotGarage - statistiques et graphiques */
 function SG_STATS() {
-  const P = ["#f5f5f7", "#0a84ff", "#ff453a", "#64d2ff", "#30d158", "#bf5af2", "#ff9f0a", "#8e8e93"];
-  const charts = {};
-  const TXT = "#e5e5ea";
   const count = (arr, key) => Object.entries(arr.reduce((m, i) => { const v = typeof key === "function" ? key(i) : i[key]; if (v) m[v] = (m[v] || 0) + 1; return m; }, {})).sort((a, b) => b[1] - a[1]);
-  const bars = (arr, cls) => { const mx = arr[0] ? arr[0][1] : 1; return arr.length ? arr.map(([k, v], i) => `<div class="bar-row"><div class="lbl"><span>${esc(k)}</span><b>${v}</b></div><div class="bar ${cls || ""}"><i style="width:${100 * v / mx}%;${cls ? "" : `background:${P[i % P.length]}`}"></i></div></div>`).join("") : `<small class="help">Aucune donnée.</small>`; };
-  const chart = (id, cfg) => {
-    const cv = $(id); if (!cv) return;
-    if (typeof Chart === "undefined") { if (!cv.dataset.off) { cv.dataset.off = "1"; cv.outerHTML = `<p class="help" id="${id}">Graphique indisponible : connecte-toi une fois.</p>`; } return; }
-    if (charts[id]) charts[id].destroy(); charts[id] = new Chart(cv.getContext("2d"), cfg);
+  const vide = '<p class="help">Aucune donnée.</p>';
+  const rang = (arr) => arr.length ? '<ol class="rang">' + arr.map(([k, v]) => `<li><span>${esc(k)}</span><b>${v}</b><i style="--w:${100 * v / arr[0][1]}%"></i></li>`).join("") + "</ol>" : vide;
+  /* Du plus rare (blanc) au plus courant (gris). */
+  const ECHELLE = ["Légendaire", "Très rare", "Rare", "Peu courante", "Commune"], TON = ["#ffffff", "#c7c7cc", "#98989d", "#6c6c70", "#48484a"];
+  const rarete = (items) => {
+    if (!items.length) return vide;
+    const n = ECHELLE.map((nom) => items.filter((i) => rName(i) === nom).length);
+    return '<div class="ruban">' + n.map((v, k) => v ? `<i style="flex:${v};background:${TON[k]}"></i>` : "").join("") + "</div><ul class='echelle'>" +
+      ECHELLE.map((nom, k) => `<li class="${n[k] ? "" : "zero"}"><i style="background:${TON[k]}"></i><span>${nom}</span><b>${n[k]}</b><em>${Math.round(100 * n[k] / items.length)} %</em></li>`).join("") + "</ul>";
   };
-  const tick = { ticks: { color: TXT, font: { size: 12 } } }, grid = { color: "rgba(255,255,255,.16)" }, noLeg = { legend: { display: false } };
+  const activite = (months) => {
+    const mx = Math.max(1, ...months.map((m) => m.n));
+    return '<div class="colonnes">' + months.map((m, k) => `<div class="${k === 11 ? "actuel" : ""}" title="${m.label} : ${m.n}"><b>${m.n || ""}</b><i style="height:${m.n ? Math.max(6, 100 * m.n / mx) : 0}%"></i><span>${m.label.charAt(0).toUpperCase()}</span></div>`).join("") + "</div>";
+  };
+  const valeur = (months) => {
+    const fin = months[11].v; if (!fin) return vide;
+    const mx = Math.max(...months.map((m) => m.v)), pt = months.map((m, k) => [k * 300 / 11, 92 - 84 * m.v / mx]);
+    const d = "M" + pt.map((p) => p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" L");
+    return `<p class="gros">${euro(fin)} €</p><svg viewBox="0 0 300 96" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="voile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><path d="${d} L300 96 L0 96 Z" fill="url(#voile)"/><path class="trait" d="${d}" pathLength="1" fill="none" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><div class="axe"><span>${months[0].label}</span><span>${months[11].label}</span></div>`;
+  };
   window.renderStats = function () {
     const per = $("st-periode").value, fm = $("st-marque").value, fc = $("st-cat").value, now = new Date();
     let items = store.items.slice();
@@ -26,16 +36,12 @@ function SG_STATS() {
     $("s-marques-n").textContent = new Set(items.map((i) => i.marque)).size;
     const mp = Math.max(...items.map(powOf), 0); $("s-puiss").textContent = mp ? mp + " ch" : "—";
     const tc = top(items); $("s-record").textContent = tc ? (tc.marque + " " + tc.modele) : "—";
-    $("s-marques").innerHTML = bars(count(items, "marque").slice(0, 6)); $("s-lieux").innerHTML = bars(count(items, "lieu").slice(0, 6), "g");
-    const rc = count(items, rName);
-    chart("chart-cats", { type: "doughnut", data: { labels: rc.map((c) => c[0]), datasets: [{ data: rc.map((c) => c[1]), backgroundColor: P, borderWidth: 0 }] }, options: { plugins: { legend: { position: "bottom", labels: { color: TXT, font: { size: 13 } } } } } });
+    $("s-marques").innerHTML = rang(count(items, "marque").slice(0, 6)); $("s-lieux").innerHTML = rang(count(items, "lieu").slice(0, 6));
+    $("chart-cats").innerHTML = rarete(items);
     const months = []; for (let k = 11; k >= 0; k--) { const d = new Date(now.getFullYear(), now.getMonth() - k, 1); months.push({ key: d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"), label: d.toLocaleDateString("fr-FR", { month: "short" }), n: 0, v: 0 }); }
     store.items.forEach((i) => { const m = months.find((x) => x.key === String(i.date || "").slice(0, 7)); if (m) m.n++; });
     months.forEach((m, idx) => { m.v = store.items.filter((i) => String(i.date || "").slice(0, 7) <= m.key).reduce((a, i) => a + (priceOf(i) || 0), 0); });
-    chart("chart-activite", { type: "bar", data: { labels: months.map((m) => m.label), datasets: [{ data: months.map((m) => m.n), backgroundColor: "#0a84ff", borderRadius: 6 }] }, options: { plugins: noLeg, scales: { x: { ...tick, grid: { display: false } }, y: { ...tick, grid, ticks: { ...tick.ticks, stepSize: 1, precision: 0 } } } } });
-    chart("chart-valeur", { type: "line", data: { labels: months.map((m) => m.label), datasets: [{ data: months.map((m) => m.v), borderColor: "#64d2ff", borderWidth: 3, backgroundColor: "rgba(100,210,255,.28)", fill: true, tension: 0.35, pointRadius: 4, pointBackgroundColor: "#fff" }] }, options: { plugins: { ...noLeg, tooltip: { callbacks: { label: (c) => euro(c.parsed.y) + " €" } } }, scales: { x: { ...tick, grid: { display: false } }, y: { ...tick, grid, ticks: { color: TXT, callback: (v) => v >= 1e6 ? v / 1e6 + " M€" : v / 1000 + "k" } } } } });
-    const mb = count(items, "marque").slice(0, 8);
-    chart("chart-marques", { type: "bar", data: { labels: mb.map((m) => m[0]), datasets: [{ data: mb.map((m) => m[1]), backgroundColor: mb.map((_, i) => P[i % P.length]), borderRadius: 6 }] }, options: { indexAxis: "y", plugins: noLeg, scales: { x: { ...tick, grid, ticks: { ...tick.ticks, stepSize: 1, precision: 0 } }, y: { ticks: { color: TXT, font: { size: 13 } }, grid: { display: false } } } } });
+    $("chart-activite").innerHTML = activite(months); $("chart-valeur").innerHTML = valeur(months);
   };
   ["st-periode", "st-marque", "st-cat"].forEach((id) => $(id).addEventListener("change", renderStats));
 }

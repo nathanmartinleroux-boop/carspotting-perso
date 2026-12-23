@@ -1,8 +1,8 @@
 /* SpotGarage - reconnaissance : Gemini (principal), Google Vision (secours). */
 const GEM_KEY = () => (localStorage.getItem("spotgarage_gemini_key") || "").replace(/["'`\s]/g, "");
 /* Flash-Lite d'abord (le plus rapide) ; Flash, réflexion réduite, en renfort. */
-const LITE = { id: "gemini-flash-lite-latest" }, FLASH = { id: "gemini-flash-latest", think: { thinkingLevel: "low" } }, OLD = { id: "gemini-2.5-flash", think: { thinkingBudget: 0 } };
-const GEM_PHOTO = [OLD], GEM_TEXT = [OLD];
+const LITE = { id: "gemini-3.5-flash-lite" }, LAST = { id: "gemini-flash-lite-latest" }, FLASH = { id: "gemini-flash-latest", think: { thinkingLevel: "low" } };
+const GEM_PHOTO = [LITE, LAST, FLASH], GEM_TEXT = [LITE, FLASH, LAST];
 let aiSuggestion = null, aiSpec = null, scanId = 0;
 
 async function fetchJson(url, opts, ms) {
@@ -24,7 +24,7 @@ async function askGemini(parts, key, models = GEM_PHOTO, liste = false) {
   let last;
   for (const m of models) {
     try {
-      const j = await fetchJson("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + encodeURIComponent(key), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents: [{ parts }], generationConfig: { temperature: 0.1, responseMimeType: "application/json", ...(m.think ? { thinkingConfig: m.think } : {}) } }) }, models === GEM_TEXT ? (liste ? 90000 : 30000) : 12000);
+      const j = await fetchJson("https://generativelanguage.googleapis.com/v1beta/models/" + m.id + ":generateContent", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify({ contents: [{ parts }], generationConfig: { temperature: 0.1, responseMimeType: "application/json", ...(m.think ? { thinkingConfig: m.think } : {}) } }) }, models === GEM_TEXT ? (liste ? 90000 : 30000) : 12000);
       const text = ((((j.candidates || [])[0] || {}).content || {}).parts || []).map((p) => p.text || "").join("");
       const o = JSON.parse(text.replace(/```(json)?/g, "").trim());
       return Array.isArray(o) && !liste ? o[0] : o;
@@ -37,31 +37,23 @@ const PROMPT = 'Identifie précisément la voiture principale visible (badges, c
 const flat = (s) => norm(s).replace(/[^a-z0-9]+/g, "");
 const BRAND_ALIAS = { vw: "volkswagen", chevy: "chevrolet", mercedes: "mercedesbenz", mercedesamg: "mercedesbenz", alfa: "alfaromeo", delorean: "dmc", bmwm: "bmw" };
 const brandKey = (b) => BRAND_ALIAS[flat(b)] || flat(b);
-/* Correspondance stricte : les termes génériques ne constituent jamais une preuve. */
-const GENERIC_MODEL_TOKENS = new Set(("car cars automobile automobiles vehicle vehicles auto sports sport supercar hypercar sedan saloon coupe coupé hatch hatchback suv crossover wagon estate gt s rs roadster spyder spider convertible cabrio cabriolet performance series edition version model the and de la le l coupe sportif sportive berline luxe luxury touring quattro amg m sportline line").split(" "));
-function distinctiveTokens(value) {
-  return (String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().match(/[a-z0-9]+/g) || [])
-    .filter((t) => (t.length >= 2 || /\d/.test(t)) && !GENERIC_MODEL_TOKENS.has(t));
-}
+/* Correspondance stricte : tous les mots du nom de la fiche doivent figurer dans la réponse ; la fiche la plus précise gagne. */
+const TUNERS = ["brabus", "mansory", "manhart", "manthey", "alpina", "singer", "hennessey", "novitec", "prior", "techart", "ruf"];
+const mots = (v) => norm(String(v || "")).match(/[a-z0-9]+/g) || [];
 function rankCars(r) {
   const bk = brandKey(r.brand); if (!bk) return [];
-  const responseText = [r.model, r.generation, r.variant].filter(Boolean).join(" ");
-  const responseTokens = new Set(distinctiveTokens(responseText));
-  if (!responseTokens.size) return [];
-  const tunerNames = new Set(["brabus", "mansory", "manhart", "manthey", "alpina", "singer", "hennessey", "novitec", "prior", "techart", "ruf"]);
-  const brandTokens = new Set(distinctiveTokens(r.brand));
-  return CARS_DB.filter((c) => brandKey(c.marque) === bk).map((c) => {
-    const modelText = String(c.modele).replace(/\([^)]*\)/g, " ");
-    const required = [...new Set(distinctiveTokens(modelText))];
-    const modelBrandTokens = distinctiveTokens(c.marque);
-    const isTuner = modelBrandTokens.some((t) => tunerNames.has(t)) || [...tunerNames].some((t) => brandKey(c.marque).includes(t));
-    if (!required.length || (isTuner && ![...brandTokens].some((t) => tunerNames.has(t)))) return null;
-    const hits = required.filter((t) => responseTokens.has(t));
-    const full = hits.length === required.length;
-    // All distinctive tokens (including numeric tokens) must match exactly; threshold 10 is a full match.
-    const score = full ? 10 + required.length : hits.length / required.length * 10;
-    return { car: c, score, full, any: full && score >= 10 };
-  }).filter((x) => x && x.any).sort((a, b) => b.score - a.score || a.car.modele.length - b.car.modele.length).slice(0, 6);
+  const vus = new Set(mots([r.model, r.generation, r.variant].filter(Boolean).join(" ")));
+  const colle = flat([r.model, r.variant].filter(Boolean).join(""));
+  if (!vus.size) return [];
+  return CARS_DB.filter((c) => brandKey(c.marque) === bk && (!TUNERS.some((t) => flat(c.marque).includes(t)) || TUNERS.some((t) => flat(r.brand).includes(t)))).map((c) => {
+    const nom = String(c.modele).replace(/\([^)]*\)/g, " "), need = [...new Set(mots(nom))].filter((w) => !mots(c.marque).includes(w));
+    const gen = (String(c.modele).match(/\(([^)]*)\)/) || [])[1];
+    const ok = need.length && (need.every((w) => vus.has(w)) || flat(nom) === colle);
+    let score = need.length * 10;
+    if (gen && vus.has(flat(gen))) score += 5;
+    if (r.year && c.annee) score -= Math.min(6, Math.abs(r.year - c.annee) / 3);
+    return ok ? { car: c, score, full: true, any: true } : null;
+  }).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, 6);
 }
 function applyUnknown(r) {
   $("marque").value = String(r.brand).slice(0, 40); $("modele").value = [r.model, r.generation || "", r.variant || ""].filter(Boolean).join(" ").trim().slice(0, 60);

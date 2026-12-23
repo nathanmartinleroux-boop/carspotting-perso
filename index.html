@@ -2,16 +2,16 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://cdn.jsdelivr.net https://cdn.simpleicons.org https://upload.wikimedia.org https://wsrv.nl; connect-src 'self' https://upload.wikimedia.org https://cdn.jsdelivr.net https://generativelanguage.googleapis.com https://vision.googleapis.com https://storage.googleapis.com https://nominatim.openstreetmap.org https://en.wikipedia.org https://commons.wikimedia.org https://fr.wikipedia.org; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://cdn.jsdelivr.net https://cdn.simpleicons.org https://upload.wikimedia.org https://thumb.wikimedia.org https://wsrv.nl; connect-src 'self' https://upload.wikimedia.org https://thumb.wikimedia.org https://cdn.jsdelivr.net https://generativelanguage.googleapis.com https://vision.googleapis.com https://storage.googleapis.com https://nominatim.openstreetmap.org https://en.wikipedia.org https://commons.wikimedia.org https://fr.wikipedia.org; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self';">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>SpotGarage</title>
-<link rel="stylesheet" href="style.css?v=35">
-<link rel="stylesheet" href="enc.css?v=35">
-<link rel="stylesheet" href="premium.css?v=35">
+<link rel="stylesheet" href="style.css?v=36">
+<link rel="stylesheet" href="enc.css?v=36">
+<link rel="stylesheet" href="premium.css?v=36">
 </head>
 <body>
 <header>
@@ -99,12 +99,11 @@
       <div class="card"><b id="s-puiss">—</b><span>Puissance max</span></div>
       <div class="card c-gold"><b id="s-record">—</b><span>Plus chère</span></div>
     </div>
-    <div class="chart-card glass"><h3>Top marques</h3><div id="s-marques"></div></div>
-    <div class="chart-card glass"><h3>Répartition par rareté</h3><canvas id="chart-cats" height="200"></canvas></div>
-    <div class="chart-card glass"><h3>Activité (12 derniers mois)</h3><canvas id="chart-activite" height="200"></canvas></div>
-    <div class="chart-card glass"><h3>Valeur estimée au fil du temps</h3><canvas id="chart-valeur" height="200"></canvas></div>
-    <div class="chart-card glass"><h3>Top lieux</h3><div id="s-lieux"></div></div>
-    <div class="chart-card glass"><h3>Spots par marque</h3><canvas id="chart-marques" height="220"></canvas></div>
+    <div class="viz"><h3>Rareté de ta collection</h3><div id="chart-cats"></div></div>
+    <div class="viz"><h3>Activité sur 12 mois</h3><div id="chart-activite"></div></div>
+    <div class="viz"><h3>Valeur de la collection</h3><div id="chart-valeur"></div></div>
+    <div class="viz"><h3>Marques</h3><div id="s-marques"></div></div>
+    <div class="viz"><h3>Lieux</h3><div id="s-lieux"></div></div>
   </section>
   <section id="enc" class="panel">
     <div class="section-head"><h2>Encyclopédie</h2><p><span id="enc-count">0</span> modèles et variantes, à consulter sans spotter.</p></div>
@@ -129,7 +128,7 @@
     <input type="password" id="gemini-key" placeholder="Clé API Gemini" autocomplete="off">
     <button id="gemini-save" class="mini-btn">Enregistrer</button> <button id="gemini-test" class="mini-btn">Tester</button> <button id="gemini-clear" class="mini-btn ghost">Supprimer</button>
     <p id="gemini-state" class="help"></p>
-    <p class="help">Version 35 · Textes : Wikipédia (CC BY-SA). Photos : Wikimedia Commons, licences libres.</p>
+    <p class="help">Version 36 · Textes : Wikipédia (CC BY-SA). Photos : Wikimedia Commons, licences libres.</p>
     <h3>Fiches complètes</h3>
     <p class="help">Spécifications, anecdotes, rareté et prix de tout le catalogue. Peut prendre plusieurs sessions selon ton quota Gemini.</p>
     <button id="fill-btn" class="mini-btn">Remplir toutes les fiches</button>
@@ -149,23 +148,22 @@
     <p class="help">Fichier autonome à ouvrir avec Chrome. La reconnaissance Google et les graphiques demandent une connexion au premier usage.</p>
   </div>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
-<script src="cars-data.js?v=35"></script>
-<script src="data/brands.js?v=35"></script>
-<script src="data/logos.js?v=35"></script>
-<script src="data/models-2.js?v=35"></script>
-<script src="data/models-3.js?v=35"></script>
-<script src="data/models-4.js?v=35"></script>
-<script src="data/models-5.js?v=35"></script>
-<script src="data/models-6.js?v=35"></script>
-<script src="data/models-7.js?v=35"></script>
-<script src="populaires.js?v=35"></script>
-<script src="rarity.js?v=35"></script>
-<script src="app.js?v=35"></script>
-<script src="recognition.js?v=35"></script>
-<script src="fiche.js?v=35"></script>
-<script src="apprendre.js?v=35"></script>
-<script src="ui.js?v=35"></script>
-<script src="data/fixes-2.js?v=35"></script>
+<script src="cars-data.js?v=36"></script>
+<script src="data/brands.js?v=36"></script>
+<script src="data/logos.js?v=36"></script>
+<script src="data/models-2.js?v=36"></script>
+<script src="data/models-3.js?v=36"></script>
+<script src="data/models-4.js?v=36"></script>
+<script src="data/models-5.js?v=36"></script>
+<script src="data/models-6.js?v=36"></script>
+<script src="data/models-7.js?v=36"></script>
+<script src="populaires.js?v=36"></script>
+<script src="rarity.js?v=36"></script>
+<script src="app.js?v=36"></script>
+<script src="recognition.js?v=36"></script>
+<script src="fiche.js?v=36"></script>
+<script src="apprendre.js?v=36"></script>
+<script src="ui.js?v=36"></script>
+<script src="data/fixes-2.js?v=36"></script>
 </body>
 </html>

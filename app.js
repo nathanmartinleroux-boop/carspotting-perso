@@ -40,7 +40,7 @@ $("btn-download").addEventListener("click", async () => {
     const t = await Promise.all(APP_FILES.map(async (f) => (await fetch(f)).text()));
     if (t.some((x) => !x)) throw 0;
     const sh = (c) => "<script>" + c.replace(/<\/script/gi, "<\\/script") + "<\/script>";
-    const cdn = ["chart.js@4.4.3/dist/chart.umd.min.js"].map((u) => `<script src="https://cdn.jsdelivr.net/npm/${u}"><\/script>`).join("");
+    const cdn = "";
     const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080b10"><title>SpotGarage</title><style>${t[0]}\n${t[1]}\n${t[2]}</style></head><body>${document.querySelector("header").outerHTML}<main>${document.querySelector("main").innerHTML}</main>${["detail", "lightbox", "settings"].map((id) => $(id).outerHTML).join("")}${cdn}${t.slice(3).map(sh).join("")}</body></html>`;
     const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
     const a = document.createElement("a"); a.href = url; a.download = "SpotGarage.html"; a.click();
@@ -173,7 +173,7 @@ const relaisPhoto = (u) => "https://wsrv.nl/?w=640&output=jpg&url=" + encodeURIC
 /* Si l'affichage direct échoue : téléchargement puis image locale. Sinon on indique le code reçu. */
 async function repliPhoto(im, el) {
   let raison = "réseau";
-  if (!im.dataset.relais && im.src.includes("upload.wikimedia.org")) { im.dataset.relais = "1"; im.addEventListener("error", () => repliPhoto(im, el), { once: true }); im.src = relaisPhoto(im.src); return; }
+  if (!im.dataset.relais && /(upload|thumb)\.wikimedia\.org/.test(im.src)) { im.dataset.relais = "1"; im.addEventListener("error", () => repliPhoto(im, el), { once: true }); im.src = relaisPhoto(im.src); return; }
   try {
     const r = await fetch(im.src, { referrerPolicy: "strict-origin-when-cross-origin" });
     if (r.ok) { im.src = URL.createObjectURL(await r.blob()); return; }
