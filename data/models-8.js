@@ -1,0 +1,51 @@
+/* SpotGarage - complément catalogue. "Modèle,début,fin,ch,type,cote_k€[,production]" (fin 0 = toujours produit). Ordres de grandeur indicatifs. */
+(() => {
+const D = {
+"Bentley":"Bentayga,2016,0,550,L,130;Bentayga Speed,2019,2024,635,L,180;Bentayga Hybrid,2019,0,462,L,130;Bentayga EWB,2022,0,550,L,220;Continental GT Speed,2021,2023,659,L,200;Continental GTC,2006,2011,560,L,55;Continental GT Supersports,2009,2011,630,S,80;Continental GT3-R,2014,2015,580,S,160,300;Continental GT V8,2012,2018,507,L,75;Flying Spur (2005),2005,2013,560,L,32;Flying Spur V8,2014,2019,507,L,75;Mulsanne,2010,2020,512,L,140,7300;Mulsanne (1980),1980,1992,200,L,18,532;Mulsanne Turbo,1982,1985,298,L,25,498;Turbo R,1985,1997,385,L,20;Eight,1984,1992,200,L,14,1734;Brooklands,1992,1998,300,L,25;Brooklands Coupé,2008,2011,537,L,130,550;Azure,1995,2003,389,L,60,1311;Arnage,1998,2009,450,L,35;Continental R,1991,2003,385,L,55,1292;Continental T,1996,2002,420,S,110,350;S1 Continental,1955,1959,180,C,250,431;S2,1959,1962,200,C,45;S3,1962,1965,220,C,55;Mk VI,1946,1952,130,C,45;Bacalar,2021,2021,659,L,1800,12;Batur,2023,2024,740,L,2000,18",
+"Rolls-Royce":"Silver Cloud III,1962,1966,220,L,70;Silver Shadow,1965,1980,200,L,22;Corniche,1971,1995,200,L,60;Camargue,1975,1986,220,L,75,531;Silver Spirit,1980,1998,205,L,18;Silver Seraph,1998,2002,326,L,40,1570;Phantom (2003),2003,2016,460,L,110;Phantom VIII,2017,0,571,L,420;Ghost,2009,0,570,L,140;Wraith,2013,2023,632,L,180;Dawn,2015,2023,571,L,230;Cullinan,2018,0,571,L,320;Spectre,2023,0,585,L,380",
+"Aston Martin":"DB7,1994,2004,340,S,40;V12 Vanquish,2001,2007,460,S,85;DB9,2004,2016,450,S,50;V8 Vantage (2005),2005,2017,385,S,48;DBS (2007),2007,2012,517,S,110;Rapide,2010,2020,477,L,60;Virage,1989,1996,330,L,60;V8 Saloon,1972,1989,320,C,100;Lagonda,1976,1990,280,L,90,645;Cygnet,2011,2013,98,Q,40,300;DB11,2016,2023,608,S,130;DBX,2020,0,550,L,140;Vantage (2018),2018,0,510,S,110;DB12,2023,0,680,S,240;Vanquish (2024),2024,0,835,S,400;Valhalla,2025,0,1079,S,900,999",
+"Jaguar":"Mk2,1959,1967,210,C,35;XJ6 Série 1,1968,1973,245,L,18;XJ-S,1975,1996,295,L,20;XK8,1996,2006,284,L,16;XKR-S,2011,2014,550,S,60;S-Type R,2002,2007,396,S,14;X-Type,2001,2009,231,Q,4;XF,2007,0,300,L,20;F-Pace SVR,2019,2024,550,S,60;I-Pace,2018,2024,400,L,30",
+"Land Rover":"Range Rover Classic,1970,1994,135,L,30;Range Rover Sport SVR,2015,2022,550,L,55;Range Rover Velar,2017,0,300,L,40;Range Rover Evoque,2011,0,240,L,22;Defender 90,1983,2016,122,C,30;Defender (2020),2020,0,300,L,60;Discovery,1989,0,200,Q,12;Freelander,1997,2014,150,Q,5",
+"Maserati":"Ghibli (1967),1967,1973,330,S,220,1295;Merak,1972,1983,208,S,50;Khamsin,1974,1982,320,S,180,435;Biturbo,1981,1994,180,S,12;3200 GT,1998,2002,370,S,25;GranSport,2004,2007,400,S,32;GranCabrio,2010,2019,450,L,50;Levante,2016,2024,350,L,40;MC20,2020,0,630,S,200;Grecale,2022,0,330,L,60",
+"McLaren":"MP4-12C,2011,2014,600,S,110;650S,2014,2017,650,S,140;570S,2015,2021,570,S,120;600LT,2018,2020,600,S,190;765LT,2020,2022,765,S,400,1500;Artura,2022,0,680,S,200;750S,2023,0,750,S,320;Senna,2018,2019,800,S,1100,500",
+"Porsche":"924,1976,1988,125,S,10;928,1977,1995,245,L,35;944,1982,1991,163,S,16;968,1991,1995,240,S,28;Boxster 986,1996,2004,204,S,15;Cayman 987,2005,2012,245,S,24;Cayenne (2002),2002,2010,340,L,14;Macan,2014,0,265,L,40;Panamera,2009,0,400,L,45;Taycan,2019,0,408,S,75",
+"Audi":"80 quattro,1978,1996,136,Q,7;100 C3,1982,1991,136,Q,4;V8,1988,1993,250,L,9;S2,1990,1995,230,S,18;A3,1996,0,150,Q,12;A4,1994,0,150,Q,13;A6,1994,0,190,Q,18;A8,1994,0,330,L,25;S3,1999,0,300,S,25;Q5,2008,0,190,Q,22;Q7,2005,0,272,L,25;Q8,2018,0,286,L,60;RS Q3,2013,0,340,S,35;e-tron GT,2021,0,476,S,75",
+"BMW":"2002,1968,1976,100,C,20;3.0 CSL,1971,1975,206,S,190,1265;Série 3 E21,1975,1983,109,C,9;Série 3 E30,1982,1994,129,C,12;Série 3 E36,1990,2000,150,Q,6;Série 3 E46,1998,2006,170,Q,6;Série 5 E34,1988,1996,170,Q,6;Série 7 E38,1994,2001,286,L,10;Série 8 E31,1989,1999,300,L,35;X3,2003,0,190,Q,20;X5,1999,0,286,L,22;X6,2008,0,306,L,30;i3,2013,2022,170,Q,15;i8,2014,2020,362,S,60;XM,2023,0,653,L,150",
+"Mercedes-Benz":"W123,1976,1986,109,C,9;W124,1984,1996,136,Q,7;190 E 2.3-16,1984,1988,185,S,35;S-Class W126,1979,1991,231,L,14;S-Class W140,1991,1998,286,L,14;500 E,1991,1995,326,S,45,10479;CLK,1997,2009,218,L,8;CLS,2004,2023,306,L,18;Classe A,1997,0,136,Q,12;Classe C,1993,0,184,Q,16;Classe E,1993,0,197,L,22;GLE,2015,0,330,L,55;EQS,2021,0,450,L,80",
+"Mercedes-AMG":"A 45 S,2019,0,421,S,55;C 63,2008,2021,476,S,40;E 63 S,2017,2023,612,S,75;GT 63 S 4 portes,2018,0,639,S,130;G 63,2012,0,585,L,160;SL 63,2022,0,585,L,160;GLE 63 S,2015,0,612,L,100;SLS AMG,2010,2014,571,S,250",
+"Volkswagen":"Scirocco,1974,1992,110,S,12;Corrado VR6,1991,1995,190,S,16;Polo GTI,1998,0,192,S,13;Passat,1973,0,150,Q,10;Beetle,1998,2019,150,Q,8;Touareg,2002,0,310,L,20;Tiguan,2007,0,150,Q,18;T-Roc,2017,0,150,Q,22;Phaeton,2002,2016,335,L,10;ID.3,2020,0,204,Q,22",
+"Toyota":"2000GT,1967,1970,150,S,700,351;Celica GT-Four,1986,1999,242,S,25;MR2,1984,2007,170,S,14;AE86 Corolla,1983,1987,128,S,25;Land Cruiser J40,1960,1984,135,C,35;Prius,1997,0,122,Q,12;Yaris,1999,0,110,Q,10;RAV4,1994,0,218,Q,18;C-HR,2016,0,140,Q,20",
+"Peugeot":"208,2012,0,100,Q,12;308,2007,0,130,Q,12;3008,2009,0,130,Q,18;5008,2009,0,130,Q,18;2008,2013,0,130,Q,15;508,2010,0,160,Q,15;106,1991,2003,60,Q,3;206,1998,2012,75,Q,3;207,2006,2014,90,Q,4;407 Coupé,2005,2011,205,L,8;RCZ R,2014,2015,270,S,25",
+"Renault":"Twingo,1993,0,60,Q,4;Clio V,2019,0,100,Q,14;Mégane,1995,0,130,Q,9;Scénic,1996,0,130,Q,8;Espace,1984,0,150,Q,10;Captur,2013,0,130,Q,15;Laguna,1993,2015,150,Q,4;Avantime,2001,2003,207,Q,12,8557;5 E-Tech,2024,0,150,Q,28",
+"Citroën":"C3,2002,0,83,Q,9;C4 Cactus,2014,2020,110,Q,10;C6,2005,2012,215,L,12,23384;DS3 Racing,2010,2012,207,S,16;Traction Avant,1934,1957,56,C,22;Berlingo,1996,0,110,Q,12;Ami,2020,0,8,Q,7",
+"Ford":"Capri 2.8i,1981,1987,160,S,22;Escort RS Cosworth,1992,1996,227,S,60,7145;Sierra Cosworth,1986,1992,204,S,55;Fiesta ST,2004,0,200,S,14;Focus RS,2002,2018,350,S,30;Puma,1997,2002,125,Q,5;Mondeo,1993,2022,150,Q,6;Bronco,2021,0,330,Q,70;F-150 Raptor,2009,0,450,Q,75",
+"Chevrolet":"Corvette C1,1953,1962,283,C,85;Camaro SS (1967),1967,1969,375,S,60;Chevelle SS,1964,1973,375,S,55;Impala,1958,1985,250,C,28;Bel Air,1955,1957,162,C,45;El Camino,1959,1987,250,C,25",
+"Cadillac":"Eldorado,1953,2002,345,L,40;DeVille,1959,2005,325,L,30;Escalade,1999,0,426,L,70;CTS-V,2004,2019,649,S,50",
+"Lexus":"LS 400,1989,2000,245,L,10;SC 430,2001,2010,286,L,18;IS F,2008,2014,423,S,35;RC F,2014,0,477,S,55;NX,2014,0,244,L,30;RX,1998,0,250,L,22",
+"Tesla":"Model S,2012,0,670,L,35;Model X,2015,0,670,L,50;Model Y,2020,0,384,Q,35;Cybertruck,2023,0,600,Q,100",
+"Alfa Romeo":"Montreal,1970,1977,200,S,90,3900;Alfetta GTV,1974,1987,160,S,18;SZ,1989,1991,210,S,90,1036;GTV (916),1995,2005,220,S,10;156,1997,2007,150,Q,4;159,2005,2011,200,Q,7;8C Competizione,2007,2010,450,S,300,500;Stelvio Quadrifoglio,2017,0,510,S,60",
+"Volvo":"P1800,1961,1973,115,C,35;240,1974,1993,115,Q,7;850 T-5R,1994,1996,240,S,20;XC40,2017,0,190,Q,28;XC60,2008,0,250,L,28",
+"MINI":"Cooper S (2001),2001,2006,163,S,8;John Cooper Works GP,2006,2020,306,S,28;Countryman,2010,0,136,Q,18",
+"Jeep":"Wrangler,1986,0,200,Q,35;Grand Cherokee,1992,0,250,L,20;Cherokee XJ,1984,2001,177,Q,9",
+"Škoda":"Octavia,1996,0,150,Q,12;Superb,2001,0,200,Q,18;Fabia,1999,0,95,Q,9",
+"Seat":"Leon Cupra,2000,2020,300,S,18;Arona,2017,0,110,Q,17",
+"Dacia":"Duster,2010,0,130,Q,14;Spring,2021,0,65,Q,13;Logan,2004,0,75,Q,5",
+"Hyundai":"i30 N,2017,0,280,S,28;Tucson,2004,0,180,Q,20;Ioniq 5 N,2023,0,650,S,70",
+"Kia":"Sportage,1993,0,180,Q,20;EV6,2021,0,325,Q,45"
+};
+const T = { S: "Sportive", L: "Luxe", C: "Classique", Q: "Quotidienne" };
+const key = (m, n) => (m + n).toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "");
+const seen = new Set(CARS_DB.map((c) => key(c.marque, c.modele)));
+Object.entries(D).forEach(([marque, s]) => s.split(";").forEach((row) => {
+  const [modele, a, fin, ch, t, k, prod] = row.split(",");
+  if (seen.has(key(marque, modele))) return;
+  seen.add(key(marque, modele));
+  CARS_DB.push({ marque, modele, annee: +a, fin: +fin, puissance: +ch, catBase: T[t], prixCourant: +k * 1000 || null, prod: prod ? prod + " ex." : "" });
+}));
+/* Doublons « Modèle » / « Modèle (année) » : on garde la fiche la plus complète. */
+for (let i = CARS_DB.length - 1; i >= 0; i--) {
+  const c = CARS_DB[i];
+  if (/\(\d{4}\)/.test(c.modele)) continue;
+  if (CARS_DB.some((x) => x !== c && x.marque === c.marque && x.annee === c.annee && x.modele === c.modele + " (" + c.annee + ")")) CARS_DB.splice(i, 1);
+}
+})();

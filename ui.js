@@ -10,7 +10,7 @@
   const essai = (src) => new Promise((ok) => { const im = new Image(); const t = setTimeout(() => ok("délai dépassé"), 10000); im.onload = () => { clearTimeout(t); ok("OK " + im.naturalWidth + " px"); }; im.onerror = () => { clearTimeout(t); ok("échec"); }; im.src = src; });
   $("diag-btn").onclick = async () => {
     const out = $("diag-out"), l = []; const log = (x) => { l.push(x); out.textContent = l.join("\n"); };
-    log("Diagnostic v38");
+    log("Diagnostic v39");
     log("Cache actif : " + (navigator.serviceWorker?.controller ? "oui" : "non"));
     try {
       const r = await fetch("https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=5&gsrsearch=Alpine%20A110&prop=imageinfo&iiprop=url&iiurlwidth=500");
@@ -29,7 +29,7 @@
   const composer = (on) => { ajout.classList.toggle("compose", on); titre.textContent = on ? "Nouveau spot" : "Chaque voiture a une histoire."; };
   texte.textContent = "Photographie-la, l'appli l'identifie.";
   const scene = document.createElement("div"); scene.className = "scene"; scene.setAttribute("aria-hidden", "true");
-  scene.innerHTML = '<svg viewBox="0 0 360 150"><g class="ligne" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" d="M22 108C20 92 28 84 48 80L98 72C128 48 152 38 190 38C232 38 258 52 284 72L322 78C338 81 342 92 340 108L312 108"/><path pathLength="1" d="M256 108L112 108M68 108L22 108"/><path pathLength="1" d="M108 72C132 54 154 46 188 46C220 46 242 56 262 72Z"/></g><g class="roue"><circle cx="90" cy="108" r="21"/><path d="M90 90v36M72 108h36M77 95l26 26M103 95l-26 26"/></g><g class="roue"><circle cx="284" cy="108" r="21"/><path d="M284 90v36M266 108h36M271 95l26 26M297 95l-26 26"/></g><path class="feu" d="M30 90h20"/><path class="arriere" d="M318 88h16"/></svg><i class="route"></i>';
+  scene.innerHTML = "<b></b><b></b><b></b>" + "<i></i>".repeat(5);
   ajout.querySelector(".section-head").prepend(scene);
   const manuel = document.createElement("button"); manuel.type = "button"; manuel.id = "manual"; manuel.textContent = "Saisir sans photo"; manuel.onclick = () => composer(true);
   $("form").before(manuel);
@@ -47,6 +47,26 @@
     const fin = () => { v.classList.add("sort"); setTimeout(() => v.remove(), 450); };
     v.onclick = fin; setTimeout(fin, 3200); document.body.appendChild(v); navigator.vibrate?.(30);
   });
+  /* Encyclopédie : la liste des marques devient une grille de logos. */
+  const choix = $("enc-marque"), ouvrir = document.createElement("button"); ouvrir.type = "button"; ouvrir.className = "marque-btn";
+  choix.classList.add("hidden"); choix.after(ouvrir);
+  const libelle = () => { ouvrir.innerHTML = "<img alt=''><span>" + esc(choix.value || "Toutes les marques") + "</span><span style='flex:0'>›</span>"; const im = ouvrir.querySelector("img"); if (choix.value) setLogo(im, choix.value); else im.remove(); };
+  libelle();
+  ouvrir.onclick = () => {
+    const v = document.createElement("div"); v.className = "marques"; v.setAttribute("role", "dialog");
+    v.innerHTML = '<header><input type="search" placeholder="Chercher une marque" aria-label="Chercher une marque"><button type="button" class="fermer">Fermer</button></header><div class="grille"></div>';
+    const g = v.querySelector(".grille"), n = {}; CARS_DB.forEach((c) => { n[c.marque] = (n[c.marque] || 0) + 1; });
+    [["", "Toutes", CARS_DB.length], ...Object.keys(n).sort((a, b) => a.localeCompare(b, "fr")).map((m) => [m, m, n[m]])].forEach(([val, nom, nb]) => {
+      const b = document.createElement("button"); b.type = "button"; if (choix.value === val) b.className = "on";
+      b.innerHTML = (val ? "<img alt='' loading='lazy'>" : "") + "<span>" + esc(nom) + "</span><small>" + nb + "</small>";
+      if (val) setLogo(b.querySelector("img"), val);
+      b.onclick = () => { choix.value = val; choix.dispatchEvent(new Event("input", { bubbles: true })); libelle(); v.remove(); };
+      g.appendChild(b);
+    });
+    v.querySelector("input").oninput = (e) => { const q = norm(e.target.value); g.querySelectorAll("button").forEach((b) => { b.hidden = !norm(b.querySelector("span").textContent).includes(q); }); };
+    v.querySelector(".fermer").onclick = () => v.remove();
+    document.body.appendChild(v);
+  };
   /* Les cartes apparaissent au fil du défilement. */
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
     const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -40px" });

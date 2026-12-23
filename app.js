@@ -33,7 +33,7 @@ $("gv-save").addEventListener("click", () => { const k = $("gv-key").value.trim(
 $("gv-clear").addEventListener("click", () => { localStorage.removeItem("spotgarage_gv_key"); gvState(); });
 
 /* ---------- Export en un seul fichier ---------- */
-const APP_FILES = ["style.css", "enc.css", "premium.css", "cars-data.js", "data/brands.js", "data/logos.js", "data/models-2.js", "data/models-3.js", "data/models-4.js", "data/models-5.js", "data/models-6.js", "data/models-7.js", "populaires.js", "rarity.js", "app.js", "recognition.js", "fiche.js", "ui.js", "apprendre.js", "data/fixes-2.js", "stats.js"];
+const APP_FILES = ["style.css", "enc.css", "premium.css", "cars-data.js", "data/brands.js", "data/logos.js", "data/models-2.js", "data/models-3.js", "data/models-4.js", "data/models-5.js", "data/models-6.js", "data/models-7.js", "populaires.js", "data/models-8.js", "rarity.js", "app.js", "recognition.js", "fiche.js", "ui.js", "apprendre.js", "data/fixes-2.js", "stats.js"];
 $("btn-download").addEventListener("click", async () => {
   const btn = $("btn-download"), old = btn.textContent; btn.disabled = true; btn.textContent = "Préparation du fichier…";
   try {
@@ -116,7 +116,7 @@ $("input-cam").addEventListener("change", (e) => { const f = e.target.files[0]; 
 $("input-gal").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) readPhoto(f); });
 
 /* ---------- Photos de référence (Wikimedia Commons), mises en cache sur l'appareil ---------- */
-const WIKI_KEY = "spotgarage_wiki_v7";
+const WIKI_KEY = "spotgarage_wiki_v8";
 const wikiCache = () => { try { return JSON.parse(localStorage.getItem(WIKI_KEY)) || {}; } catch (e) { return {}; } };
 const wikiSave = (o) => { try { localStorage.setItem(WIKI_KEY, JSON.stringify(o)); } catch (e) {} };
 const BAD_PHOTO = /interior|innen|int[ée]rieur|engine|motor\b|moteur|dashboard|cockpit|logo|badge|emblem|wheel|seat\b|toy|miniature|model car|brochure|advert|wreck|crash|detail/i;
@@ -153,7 +153,11 @@ async function chercherPhotos(c, key) {
   if (!need.length) return [];
   const bk = norm(c.marque).match(/[a-z0-9]+/)[0], alias = [bk, ...(bk === "volkswagen" ? ["vw"] : []), ...(bk === "chevrolet" ? ["chevy"] : [])];
   const voulu = termes(c.marque + " " + c.modele), g = norm(gen).replace(/[^a-z0-9]/g, "");
-  const okYear = (t) => { const y = (t.match(/\b(19[5-9]\d|20[0-3]\d)\b/) || [])[1]; return !y || !c.annee || +y >= c.annee - 1; };
+  /* Fin de la génération : année d'arrêt, sinon génération suivante, sinon huit ans après la sortie. */
+  const base = (m) => norm(m).replace(/\([^)]*\)/g, "").trim();
+  const suite = CARS_DB.filter((x) => x.marque === c.marque && base(x.modele) === base(c.modele) && x.annee > c.annee).map((x) => x.annee);
+  const borne = c.fin > 0 ? c.fin + 1 : suite.length ? Math.min(...suite) : c.fin === 0 ? 9999 : c.annee + 8;
+  const okYear = (t) => { const y = +((t.match(/\b(19[5-9]\d|20[0-3]\d)\b/) || [])[1] || 0); return !y || !c.annee || (y >= c.annee - 1 && (c.annee < 1995 || y <= borne)); };
   /* Tous les mots du modèle, la marque, aucune variante en trop. */
   const convient = (t) => { const m = termes(t); return need.every((w) => m.has(w)) && alias.some((a) => m.has(a)) && !VARIANTES.some((v) => m.has(v) && !voulu.has(v)) && !HORS_SUJET.test(t) && okYear(t); };
   const ko = refusees();
@@ -164,7 +168,7 @@ async function chercherPhotos(c, key) {
       const j = await poli("https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=40&gsrsearch=" + encodeURIComponent(q) + "&prop=imageinfo&iiprop=url|mime&iiurlwidth=500");
       const bons = Object.values(j.query?.pages || {}).filter((p) => { const t = p.title.replace(/^File:/, ""); return p.imageinfo?.[0]?.mime === "image/jpeg" && !BAD_PHOTO.test(t) && convient(t); });
       /* La génération demandée passe en premier. */
-      const note = (p) => (g && termes(p.title).has(g) ? 0 : 1000) + p.index;
+      const note = (p) => (g && termes(p.title).has(g) ? 0 : 1000) + (/\b(19|20)\d\d\b/.test(p.title) ? 0 : 500) + p.index;
       urls = bons.sort((a, b) => note(a) - note(b)).map((p) => p.imageinfo[0].thumburl).filter((u) => !ko.includes(u)).slice(0, 4);
       if (urls.length) break;
     }
@@ -284,7 +288,7 @@ function renderBrandOptions(query = "") {
 function renderModelOptions(query = "") {
   const brand = $("marque").value.trim(), q = norm(query);
   const list = CARS_DB.filter((c) => norm(c.marque) === norm(brand) && (!q || norm(c.modele).includes(q)));
-  $("model-options").innerHTML = list.map((c) => `<button type="button" class="picker-option" role="option" data-model="${esc(c.modele)}"><span>${esc(c.modele)}</span><small>${esc(c.annee || "")}${c.moteur ? " · " + esc(c.moteur) : ""}</small></button>`).join("") || `<div class="picker-empty">${brand ? "Aucun modèle correspondant — tu peux saisir le nom." : "Choisis d’abord une marque."}</div>`;
+  $("model-options").innerHTML = list.map((c) => `<button type="button" class="picker-option" role="option" data-model="${esc(c.modele)}"><span>${esc(c.modele)}</span><small>${esc(c.annee || "")}${moteurSeul(c.moteur) ? " · " + esc(moteurSeul(c.moteur)) : ""}</small></button>`).join("") || `<div class="picker-empty">${brand ? "Aucun modèle correspondant — tu peux saisir le nom." : "Choisis d’abord une marque."}</div>`;
 }
 function openPicker(id) { $(id).classList.remove("hidden"); const input = id === "brand-options" ? $("marque") : $("modele"); input.setAttribute("aria-expanded", "true"); }
 function closePicker(id) { $(id).classList.add("hidden"); const input = id === "brand-options" ? $("marque") : $("modele"); input.setAttribute("aria-expanded", "false"); }
