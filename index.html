@@ -9,9 +9,9 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>SpotGarage</title>
-<link rel="stylesheet" href="style.css?v=50">
-<link rel="stylesheet" href="enc.css?v=50">
-<link rel="stylesheet" href="premium.css?v=50">
+<link rel="stylesheet" href="style.css?v=51">
+<link rel="stylesheet" href="enc.css?v=51">
+<link rel="stylesheet" href="premium.css?v=51">
 </head>
 <body>
 <header>
@@ -68,6 +68,7 @@
     <div class="section-head"><h2>Collection <span class="pill" id="count">0</span></h2></div>
     <input type="search" id="search" placeholder="Marque, modèle, variante, lieu, plaque…">
     <div class="filters glass">
+      <div class="field"><label>Type</label><select id="f-type"><option value="">Tous</option></select></div>
       <div class="field"><label>Rareté</label><select id="f-cat"><option value="">Toutes</option></select></div>
       <div class="field"><label>Marque</label><select id="f-marque"><option value="">Toutes</option></select></div>
       <div class="field"><label>Année du modèle</label><select id="f-annee"><option value="">Toutes</option></select></div>
@@ -157,37 +158,39 @@
     <button type="button" id="diag-btn" class="mini-btn">Tester les photos</button>
     <pre id="diag-out" class="help" style="white-space:pre-wrap;word-break:break-all"></pre>
     </details>
-    <p class="help">Version 50 · Textes : Wikipédia (CC BY-SA). Photos : Wikimedia Commons, licences libres.</p>
+    <p class="help">Version 51 · Textes : Wikipédia (CC BY-SA). Photos : Wikimedia Commons, licences libres.</p>
     <h3>Installer l'appli</h3>
     <p class="help">Sur la version en ligne : menu Chrome (⋮) → « Ajouter à l'écran d'accueil ». L'appli fonctionne ensuite hors ligne.</p>
     <button id="btn-download" class="primary">Télécharger l'appli (fichier .html)</button>
     <p class="help">Fichier autonome à ouvrir avec Chrome. La reconnaissance et les photos demandent une connexion.</p>
   </div>
 </div>
-<script src="cars-data.js?v=50"></script>
-<script src="data/brands.js?v=50"></script>
-<script src="data/logos.js?v=50"></script>
-<script src="data/models-2.js?v=50"></script>
-<script src="data/models-3.js?v=50"></script>
-<script src="data/models-4.js?v=50"></script>
-<script src="data/models-5.js?v=50"></script>
-<script src="data/models-6.js?v=50"></script>
-<script src="data/models-7.js?v=50"></script>
-<script src="populaires.js?v=50"></script>
-<script src="data/models-8.js?v=50"></script>
-<script src="data/models-9.js?v=50"></script>
-<script src="data/models-10.js?v=50"></script>
-<script src="rarity.js?v=50"></script>
-<script src="app.js?v=50"></script>
-<script src="recognition.js?v=50"></script>
-<script src="fiche.js?v=50"></script>
-<script src="apprendre.js?v=50"></script>
-<script src="ui.js?v=50"></script>
-<script src="extras.js?v=50"></script>
-<script src="detourage.js?v=50"></script>
-<script src="vitrines.js?v=50"></script>
-<script src="serie.js?v=50"></script>
-<script src="verre.js?v=50"></script>
-<script src="data/fixes-2.js?v=50"></script>
+<script src="cars-data.js?v=51"></script>
+<script src="data/brands.js?v=51"></script>
+<script src="data/logos.js?v=51"></script>
+<script src="data/models-2.js?v=51"></script>
+<script src="data/models-3.js?v=51"></script>
+<script src="data/models-4.js?v=51"></script>
+<script src="data/models-5.js?v=51"></script>
+<script src="data/models-6.js?v=51"></script>
+<script src="data/models-7.js?v=51"></script>
+<script src="populaires.js?v=51"></script>
+<script src="data/models-8.js?v=51"></script>
+<script src="data/models-9.js?v=51"></script>
+<script src="data/models-10.js?v=51"></script>
+<script src="rarity.js?v=51"></script>
+<script src="types.js?v=51"></script>
+<script src="app.js?v=51"></script>
+<script src="recognition.js?v=51"></script>
+<script src="fiche.js?v=51"></script>
+<script src="apprendre.js?v=51"></script>
+<script src="ui.js?v=51"></script>
+<script src="extras.js?v=51"></script>
+<script src="detourage.js?v=51"></script>
+<script src="vitrines.js?v=51"></script>
+<script src="serie.js?v=51"></script>
+<script src="verre.js?v=51"></script>
+<script src="stats2.js?v=51"></script>
+<script src="data/fixes-2.js?v=51"></script>
 </body>
 </html>

@@ -28,18 +28,34 @@ function save() {
   catch (e) { alert("Stockage plein : supprime des spots."); return false; }
 }
 /* À l'ouverture : relit les photos et déplace celles de l'ancien format, sans rien effacer avant leur copie. */
+function signalerPhotos(panne) {
+  document.querySelector(".photos-ko")?.remove(); if (!enAttente.size) return;
+  const b = document.createElement("button"); b.type = "button"; b.className = "puce photos-ko";
+  b.textContent = `${enAttente.size} photo(s) introuvable(s) : ${panne || "cause inconnue"}. Toucher pour réessayer.`;
+  b.onclick = () => { basePhotos = null; chargerPhotos(); };
+  $("grid").before(b);
+}
 async function chargerPhotos() {
   const anciens = [];
   store.items.forEach((i) => { if (i.photo === "idb") { i.photo = null; enAttente.add(i.id); } else if (i.photo) anciens.push(i); });
-  try {
-    for (const i of store.items.filter((x) => enAttente.has(x.id))) {
-      const p = await photos("readonly", (s) => s.get(i.id));
-      if (p) { i.photo = p; ecrites.set(i.id, p); enAttente.delete(i.id); }
+  let panne = "";
+  const lire = async (i) => {
+    for (let essai = 0; essai < 3; essai++) {
+      try {
+        const p = await photos("readonly", (s) => s.get(i.id));
+        if (p) { i.photo = p; ecrites.set(i.id, p); enAttente.delete(i.id); } else panne = "absente du stockage";
+        return;
+      } catch (e) { panne = (e && (e.name + " " + e.message)) || "erreur inconnue"; basePhotos = null; await new Promise((ok) => setTimeout(ok, 300 * (essai + 1))); }
     }
+  };
+  const aLire = store.items.filter((x) => enAttente.has(x.id));
+  for (let k = 0; k < aLire.length; k += 4) { await Promise.all(aLire.slice(k, k + 4).map(lire)); renderGrid(); }
+  try {
     for (const i of anciens) { await photos("readwrite", (s) => s.put(i.photo, i.id)); ecrites.set(i.id, i.photo); }
     if (anciens.length) save();
     navigator.storage?.persist?.();
-  } catch (e) {}
+  } catch (e) { panne = e?.message || panne; }
+  signalerPhotos(panne);
   renderGrid();
 }
 
@@ -66,7 +82,7 @@ $("gv-save").addEventListener("click", () => { const k = $("gv-key").value.trim(
 $("gv-clear").addEventListener("click", () => { localStorage.removeItem("spotgarage_gv_key"); gvState(); });
 
 /* ---------- Export en un seul fichier ---------- */
-const APP_FILES = ["style.css", "enc.css", "premium.css", "cars-data.js", "data/brands.js", "data/logos.js", "data/models-2.js", "data/models-3.js", "data/models-4.js", "data/models-5.js", "data/models-6.js", "data/models-7.js", "populaires.js", "data/models-8.js", "data/models-9.js", "data/models-10.js", "rarity.js", "app.js", "recognition.js", "fiche.js", "ui.js", "extras.js", "detourage.js", "vitrines.js", "serie.js", "verre.js", "vitrines.js", "serie.js", "verre.js", "apprendre.js", "data/fixes-2.js", "stats.js"];
+const APP_FILES = ["style.css", "enc.css", "premium.css", "cars-data.js", "data/brands.js", "data/logos.js", "data/models-2.js", "data/models-3.js", "data/models-4.js", "data/models-5.js", "data/models-6.js", "data/models-7.js", "populaires.js", "data/models-8.js", "data/models-9.js", "data/models-10.js", "rarity.js", "app.js", "recognition.js", "fiche.js", "ui.js", "extras.js", "detourage.js", "vitrines.js", "serie.js", "verre.js", "types.js", "stats2.js", "vitrines.js", "serie.js", "verre.js", "types.js", "stats2.js", "apprendre.js", "data/fixes-2.js", "stats.js"];
 $("btn-download").addEventListener("click", async () => {
   const btn = $("btn-download"), old = btn.textContent; btn.disabled = true; btn.textContent = "Préparation du fichier…";
   try {
@@ -287,7 +303,7 @@ const specCell = (l, v) => v ? `<div class="spec"><span>${l}</span><b>${esc(v)}<
 function modelCardHtml(c) {
   const b = window.BRANDS && BRANDS[c.marque];
   return `<div class="gal mc-gal photo-ph" data-pk="${esc(c.marque)}|${esc(c.modele)}"></div><div class="mc-head"><b>${esc(c.marque)} ${esc(c.modele)}</b><span class="badge b-${slug(c.rarete)}">${esc(c.rarete)} · ${c.note}/10</span></div>
-    <div class="specs">${specCell("Année", c.annee)}${specCell("Pays", c.pays)}${specCell("Moteur", moteurSeul(c.moteur))}${specCell("Puissance", c.puissance ? c.puissance + " ch" : "")}${specCell("Vitesse max", c.vmax ? c.vmax + " km/h" : "")}${specCell("0-100 km/h", c.zero100 ? c.zero100 + " s" : "")}${specCell("Type", c.catBase)}${specCell("Exemplaires", prodTexte(c.prod))}${specCell("Valeur estimée", c.prixCourant ? euro(c.prixCourant) + " €" : "")}</div>
+    <div class="specs">${specCell("Année", c.annee)}${specCell("Pays", c.pays)}${specCell("Moteur", moteurSeul(c.moteur))}${specCell("Puissance", c.puissance ? c.puissance + " ch" : "")}${specCell("Vitesse max", c.vmax ? c.vmax + " km/h" : "")}${specCell("0-100 km/h", c.zero100 ? c.zero100 + " s" : "")}${specCell("Type", typeDe(c.marque, c.modele, c))}${specCell("Exemplaires", prodTexte(c.prod))}${specCell("Valeur estimée", c.prixCourant ? euro(c.prixCourant) + " €" : "")}</div>
     ${jauge(c.note)}<p class="mc-sub">Rareté : ${c.note}/10, ${esc(c.rarete)} (${esc(c.rareteWhy)})</p>
     <div class="desc"></div>
     ${c.history ? `<p class="mc-hist">${esc(c.history)}</p>` : ""}
@@ -395,6 +411,7 @@ function renderGrid() {
   let list = store.items.filter((i) => !q || norm([i.marque, i.modele, i.lieu, i.immat, rName(i)].join(" ")).includes(q));
   const fc = $("f-cat").value, fm = $("f-marque").value, fa = $("f-annee").value, fp = $("f-prix").value;
   if (fc) list = list.filter((i) => rName(i) === fc);
+  const ft = $("f-type").value; if (ft) list = list.filter((i) => typeDe(i.marque, i.modele, fiche(i) || i.db || {}) === ft);
   if (fm) list = list.filter((i) => i.marque === fm);
   if (fa) list = list.filter((i) => yearOf(i) === fa);
   if (fp) { const [a, b] = fp.split("-").map(Number); list = list.filter((i) => priceOf(i) !== null && priceOf(i) >= a && priceOf(i) < b); }
@@ -407,7 +424,7 @@ function renderGrid() {
   hydratePhotos($("grid"));
 }
 $("grid").addEventListener("click", (e) => { const c = e.target.closest(".spot-card"); if (c) openDetail(Number(c.dataset.id)); });
-["search", "f-cat", "f-marque", "f-annee", "f-prix", "f-sort"].forEach((id) => $(id).addEventListener("input", renderGrid));
+["search", "f-type", "f-cat", "f-marque", "f-annee", "f-prix", "f-sort"].forEach((id) => $(id).addEventListener("input", renderGrid));
 
 /* ---------- Fiche d'un spot ---------- */
 function openDetail(id) {
@@ -419,7 +436,7 @@ function openDetail(id) {
   if (i.immat) html += `<p class="d-sub">Plaque : ${esc(i.immat)}</p>`;
   if (i.ai && i.ai.src && i.ai.src.length) html += `<p class="ai-badge">Identifié à partir de la photo</p>`;
   if (d) {
-    html += `<div class="specs">${sp("Année", d.annee)}${sp("Génération", d.generation)}${sp("Pays", d.pays)}${sp("Moteur", moteurSeul(d.moteur))}${sp("Puissance", d.puissance ? d.puissance + " ch" : "")}${sp("Vitesse max", d.vmax ? d.vmax + " km/h" : "")}${sp("0-100 km/h", d.zero100 ? d.zero100 + " s" : "")}${sp("Exemplaires", prodTexte(d.prod || fiche(i)?.prod))}${priceOf(i) ? sp("Valeur estimée", euro(priceOf(i)) + " €") : ""}</div>`;
+    html += `<div class="specs">${sp("Type", typeDe(i.marque, i.modele, fiche(i) || d))}${sp("Année", d.annee)}${sp("Génération", d.generation)}${sp("Pays", d.pays)}${sp("Moteur", moteurSeul(d.moteur))}${sp("Puissance", d.puissance ? d.puissance + " ch" : "")}${sp("Vitesse max", d.vmax ? d.vmax + " km/h" : "")}${sp("0-100 km/h", d.zero100 ? d.zero100 + " s" : "")}${sp("Exemplaires", prodTexte(d.prod || fiche(i)?.prod))}${priceOf(i) ? sp("Valeur estimée", euro(priceOf(i)) + " €") : ""}</div>`;
     const fc = findCar(i.marque, i.modele), note = fc?.note || i.note;
     if (note) html += jauge(note) + `<p class="d-sub">Rareté : ${esc(fc?.rareteWhy || i.rareteWhy || "")}</p>`;
     html += `<div class="desc"></div>`;
@@ -444,7 +461,7 @@ $("detail-close").onclick = () => $("detail").classList.add("hidden");
 /* ---------- Encyclopédie ---------- */
 function renderEnc() {
   const q = norm($("enc-search").value), fm = $("enc-marque").value, fc = $("enc-cat").value;
-  const list = CARS_DB.filter((c) => (!q || norm([c.marque, c.modele, c.moteur, c.annee, c.history, c.pays].join(" ")).includes(q)) && (!fm || c.marque === fm) && (!fc || c.catBase === fc || c.rarete === fc));
+  const list = CARS_DB.filter((c) => (!q || norm([c.marque, c.modele, c.moteur, c.annee, c.history, c.pays].join(" ")).includes(q)) && (!fm || c.marque === fm) && (!fc || typeDe(c.marque, c.modele, c) === fc));
   const S = { "annee-asc": (a, b) => (a.annee || 0) - (b.annee || 0), "annee-desc": (a, b) => (b.annee || 0) - (a.annee || 0), "prix-desc": (a, b) => (b.prixCourant || 0) - (a.prixCourant || 0), "prix-asc": (a, b) => (a.prixCourant ?? Infinity) - (b.prixCourant ?? Infinity), "puissance-desc": (a, b) => (b.puissance || 0) - (a.puissance || 0) }[$("enc-sort").value] || ((a, b) => norm(a.marque + a.modele).localeCompare(norm(b.marque + b.modele)));
   list.sort(S);
   $("enc-count").textContent = list.length + " / " + CARS_DB.length; $("enc-empty").style.display = list.length ? "none" : "block";
@@ -489,7 +506,8 @@ document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () 
   const rars = Object.keys(RANK), cats = [...new Set(CARS_DB.map((c) => c.catBase).filter(Boolean))];
   ["f-marque", "st-marque", "enc-marque"].forEach((id) => { $(id).innerHTML += opts(brands); });
   $("f-cat").innerHTML += opts(rars); $("st-cat").innerHTML += opts(rars);
-  $("enc-cat").innerHTML += opts([...cats, ...rars]);
+  $("enc-cat").innerHTML += opts(TYPES);
+  $("f-type").innerHTML += opts(TYPES);
   $("f-annee").innerHTML += opts([...new Set(CARS_DB.map((c) => c.annee).filter(Boolean))].sort((a, b) => b - a).map(String));
   $("date").value = new Date().toISOString().slice(0, 10);
   renderBrandOptions(); renderModelOptions(); gvState(); renderGrid();

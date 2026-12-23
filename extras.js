@@ -13,8 +13,8 @@ const vue = (v) => { grid.dataset.vue = v; ecrire("spotgarage_vue", v); barre.qu
 vue(lire("spotgarage_vue", "grand"));
 barre.querySelector(".vues").onclick = (e) => { const b = e.target.closest("[data-v]"); if (b) vue(b.dataset.v); };
 $("b-filtres").onclick = (e) => { const ouvert = !filtres.classList.toggle("repli"); e.target.setAttribute("aria-expanded", ouvert); };
-const compter = () => { const n = ["f-cat", "f-marque", "f-annee", "f-prix"].filter((id) => $(id).value).length; $("b-filtres").textContent = "Filtres et tri" + (n ? " (" + n + ")" : ""); };
-["f-cat", "f-marque", "f-annee", "f-prix"].forEach((id) => $(id).addEventListener("input", compter));
+const compter = () => { const n = ["f-type", "f-cat", "f-marque", "f-annee", "f-prix"].filter((id) => $(id).value).length; $("b-filtres").textContent = "Filtres et tri" + (n ? " (" + n + ")" : ""); };
+["f-type", "f-cat", "f-marque", "f-annee", "f-prix"].forEach((id) => $(id).addEventListener("input", compter));
 
 /* Favoris. */
 const marquer = () => {
