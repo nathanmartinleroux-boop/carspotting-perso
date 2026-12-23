@@ -67,4 +67,20 @@ $("sauve-file").onchange = async (e) => {
     renderGrid(); etat.textContent = neufs.length + " spot(s) ajouté(s).";
   } catch (err) { etat.textContent = "Ce fichier n'est pas une sauvegarde SpotGarage."; }
 };
+
+/* Encyclopédie : pastille verticale de logos. */
+const rail = $("rail"), choix = $("enc-marque");
+const marques = [...new Set(CARS_DB.map((c) => c.marque))].sort((a, b) => a.localeCompare(b, "fr"));
+rail.innerHTML = '<button type="button" data-m="" aria-label="Toutes les marques"><span>Tout</span></button>';
+marques.forEach((m) => { const b = document.createElement("button"); b.type = "button"; b.dataset.m = m; b.title = m; b.setAttribute("aria-label", m); b.innerHTML = "<img alt='' loading='lazy'>"; setLogo(b.firstChild, m); rail.appendChild(b); });
+const suivre = () => rail.querySelectorAll("button").forEach((b) => {
+  const on = b.dataset.m === choix.value; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
+  if (on) rail.scrollTo({ top: b.offsetTop - rail.clientHeight / 2 + b.clientHeight / 2, behavior: "smooth" });
+});
+rail.onclick = (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  choix.value = b.dataset.m === choix.value ? "" : b.dataset.m; choix.dispatchEvent(new Event("input", { bubbles: true })); navigator.vibrate?.(10);
+  const haut = rail.parentElement.getBoundingClientRect().top + scrollY - 80; if (scrollY > haut) scrollTo({ top: haut });
+};
+choix.addEventListener("input", suivre); suivre();
 })();
