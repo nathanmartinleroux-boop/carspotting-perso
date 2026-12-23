@@ -73,14 +73,25 @@ const rail = $("rail"), choix = $("enc-marque");
 const marques = [...new Set(CARS_DB.map((c) => c.marque))].sort((a, b) => a.localeCompare(b, "fr"));
 rail.innerHTML = '<button type="button" data-m="" aria-label="Toutes les marques"><span>Tout</span></button>';
 marques.forEach((m) => { const b = document.createElement("button"); b.type = "button"; b.dataset.m = m; b.title = m; b.setAttribute("aria-label", m); b.innerHTML = "<img alt='' loading='lazy'>"; setLogo(b.firstChild, m); rail.appendChild(b); });
-const suivre = () => rail.querySelectorAll("button").forEach((b) => {
-  const on = b.dataset.m === choix.value; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
-  if (on) rail.scrollTo({ top: b.offsetTop - rail.clientHeight / 2 + b.clientHeight / 2, behavior: "smooth" });
-});
-rail.onclick = (e) => {
-  const b = e.target.closest("button"); if (!b) return;
-  choix.value = b.dataset.m === choix.value ? "" : b.dataset.m; choix.dispatchEvent(new Event("input", { bubbles: true })); navigator.vibrate?.(10);
-  const haut = rail.parentElement.getBoundingClientRect().top + scrollY - 80; if (scrollY > haut) scrollTo({ top: haut });
+const boutons = [...rail.querySelectorAll("button")];
+const marquerRail = (actif) => boutons.forEach((b) => { b.classList.toggle("on", b === actif); b.setAttribute("aria-pressed", b === actif); });
+const auCentre = () => { const y = rail.scrollTop + rail.clientHeight / 2; return boutons.reduce((a, b) => Math.abs(b.offsetTop + 19 - y) < Math.abs(a.offsetTop + 19 - y) ? b : a); };
+const centrer = (b, doux) => rail.scrollTo({ top: b.offsetTop + 19 - rail.clientHeight / 2, behavior: doux ? "smooth" : "auto" });
+let courant = null, delai = 0, pilote = false;
+const filtrer = (b) => {
+  if (choix.value === b.dataset.m) return;
+  pilote = true; choix.value = b.dataset.m; choix.dispatchEvent(new Event("input", { bubbles: true })); pilote = false;
+  const haut = rail.parentElement.getBoundingClientRect().top + scrollY - 80; if (Math.abs(scrollY - haut) > 4) scrollTo({ top: haut, behavior: "smooth" });
 };
+/* Chaque logo qui passe au centre est sélectionné, avec une vibration ; la liste suit dès que le doigt ralentit. */
+rail.addEventListener("scroll", () => {
+  if (!rail.clientHeight) return;
+  const b = auCentre(); if (b === courant) return;
+  courant = b; marquerRail(b); navigator.vibrate?.(8);
+  clearTimeout(delai); delai = setTimeout(() => filtrer(b), 160);
+}, { passive: true });
+rail.onclick = (e) => { const b = e.target.closest("button"); if (b) centrer(b, true); };
+const suivre = () => { if (pilote) return; courant = boutons.find((b) => b.dataset.m === choix.value) || boutons[0]; marquerRail(courant); if (rail.clientHeight) centrer(courant); };
+new ResizeObserver(() => { if (rail.clientHeight) centrer(courant || boutons[0]); }).observe(rail);
 choix.addEventListener("input", suivre); suivre();
 })();

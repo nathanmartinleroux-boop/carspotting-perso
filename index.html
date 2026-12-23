@@ -2,16 +2,16 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://cdn.jsdelivr.net https://cdn.simpleicons.org https://upload.wikimedia.org https://thumb.wikimedia.org https://wsrv.nl; connect-src 'self' https://upload.wikimedia.org https://thumb.wikimedia.org https://cdn.jsdelivr.net https://generativelanguage.googleapis.com https://vision.googleapis.com https://storage.googleapis.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://nominatim.openstreetmap.org https://en.wikipedia.org https://commons.wikimedia.org https://fr.wikipedia.org; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://cdn.jsdelivr.net https://cdn.simpleicons.org https://upload.wikimedia.org https://thumb.wikimedia.org https://wsrv.nl; connect-src 'self' https://upload.wikimedia.org https://thumb.wikimedia.org https://cdn.jsdelivr.net https://generativelanguage.googleapis.com https://vision.googleapis.com https://storage.googleapis.com https://nominatim.openstreetmap.org https://en.wikipedia.org https://commons.wikimedia.org https://fr.wikipedia.org; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self';">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>SpotGarage</title>
-<link rel="stylesheet" href="style.css?v=42">
-<link rel="stylesheet" href="enc.css?v=42">
-<link rel="stylesheet" href="premium.css?v=42">
+<link rel="stylesheet" href="style.css?v=43">
+<link rel="stylesheet" href="enc.css?v=43">
+<link rel="stylesheet" href="premium.css?v=43">
 </head>
 <body>
 <header>
@@ -129,9 +129,8 @@
     <h2>Réglages</h2>
     <h3>Affichage</h3>
     <label class="bascule"><span>Animations</span><input type="checkbox" id="opt-anim" checked></label>
-    <label class="bascule"><span>N'afficher que le véhicule</span><input type="checkbox" id="opt-detour"></label>
-    <p class="help">Détoure tes photos sur le téléphone. Environ 17 Mo à charger la première fois. Tes originaux sont conservés.</p>
-    <p id="detour-state" class="help" role="status"></p>
+    <label class="bascule"><span>Afficher les images détourées</span><input type="checkbox" id="opt-detour"></label>
+    <p class="help">Ajoute une image à fond transparent depuis la fiche d'un spot. Elle n'est pas incluse dans la sauvegarde.</p>
     <h3>Sauvegarde</h3>
     <p class="help">Garde une copie de tes spots ou transfère-les sur un autre téléphone. Le fichier contient tes photos et tes plaques.</p>
     <button type="button" id="sauve-export" class="mini-btn">Exporter</button> <button type="button" id="sauve-import" class="mini-btn">Importer</button>
@@ -157,33 +156,33 @@
     <button type="button" id="diag-btn" class="mini-btn">Tester les photos</button>
     <pre id="diag-out" class="help" style="white-space:pre-wrap;word-break:break-all"></pre>
     </details>
-    <p class="help">Version 42 · Textes : Wikipédia (CC BY-SA). Photos : Wikimedia Commons, licences libres.</p>
+    <p class="help">Version 43 · Textes : Wikipédia (CC BY-SA). Photos : Wikimedia Commons, licences libres.</p>
     <h3>Installer l'appli</h3>
     <p class="help">Sur la version en ligne : menu Chrome (⋮) → « Ajouter à l'écran d'accueil ». L'appli fonctionne ensuite hors ligne.</p>
     <button id="btn-download" class="primary">Télécharger l'appli (fichier .html)</button>
     <p class="help">Fichier autonome à ouvrir avec Chrome. La reconnaissance et les photos demandent une connexion.</p>
   </div>
 </div>
-<script src="cars-data.js?v=42"></script>
-<script src="data/brands.js?v=42"></script>
-<script src="data/logos.js?v=42"></script>
-<script src="data/models-2.js?v=42"></script>
-<script src="data/models-3.js?v=42"></script>
-<script src="data/models-4.js?v=42"></script>
-<script src="data/models-5.js?v=42"></script>
-<script src="data/models-6.js?v=42"></script>
-<script src="data/models-7.js?v=42"></script>
-<script src="populaires.js?v=42"></script>
-<script src="data/models-8.js?v=42"></script>
-<script src="data/models-9.js?v=42"></script>
-<script src="rarity.js?v=42"></script>
-<script src="app.js?v=42"></script>
-<script src="recognition.js?v=42"></script>
-<script src="fiche.js?v=42"></script>
-<script src="apprendre.js?v=42"></script>
-<script src="ui.js?v=42"></script>
-<script src="extras.js?v=42"></script>
-<script src="detourage.js?v=42"></script>
-<script src="data/fixes-2.js?v=42"></script>
+<script src="cars-data.js?v=43"></script>
+<script src="data/brands.js?v=43"></script>
+<script src="data/logos.js?v=43"></script>
+<script src="data/models-2.js?v=43"></script>
+<script src="data/models-3.js?v=43"></script>
+<script src="data/models-4.js?v=43"></script>
+<script src="data/models-5.js?v=43"></script>
+<script src="data/models-6.js?v=43"></script>
+<script src="data/models-7.js?v=43"></script>
+<script src="populaires.js?v=43"></script>
+<script src="data/models-8.js?v=43"></script>
+<script src="data/models-9.js?v=43"></script>
+<script src="rarity.js?v=43"></script>
+<script src="app.js?v=43"></script>
+<script src="recognition.js?v=43"></script>
+<script src="fiche.js?v=43"></script>
+<script src="apprendre.js?v=43"></script>
+<script src="ui.js?v=43"></script>
+<script src="extras.js?v=43"></script>
+<script src="detourage.js?v=43"></script>
+<script src="data/fixes-2.js?v=43"></script>
 </body>
 </html>

@@ -122,3 +122,5 @@ main{padding:24px 16px calc(96px + env(safe-area-inset-bottom))}#grid,#enc-grid{
 /* Véhicule détouré */
 .spot-card.decoupe{background:radial-gradient(90% 55% at 50% 42%,#34353b,#0b0b0c 75%)}.spot-card>img.detoure{object-fit:contain!important;padding:12px 10px 90px}#grid[data-vue=liste] .spot-card>img.detoure{padding:4px}#grid[data-vue=liste] .spot-card.decoupe{background:none}img.main.detoure{background:radial-gradient(90% 55% at 50% 50%,#34353b,#0b0b0c 80%);object-fit:contain}
 #rail{order:-1;margin:0;right:auto;left:auto}
+/* Molette des marques */
+#rail{height:min(50dvh,380px);max-height:none;padding:0 6px;scroll-snap-type:y mandatory;border-radius:32px}#rail::before,#rail::after{content:"";flex:none;height:calc(50% - 27px)}#rail button{scroll-snap-align:center}#rail{position:sticky}
