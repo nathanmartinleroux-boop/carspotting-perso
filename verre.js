@@ -54,3 +54,23 @@ async function completer() {
 setTimeout(completer, 2500);
 new MutationObserver(() => setTimeout(completer, 500)).observe($("grid"), { childList: true });
 })();
+/* Palmarès en tête de la collection : valeur totale, spot le plus rare, le plus cher. */
+(() => {
+const zone = document.createElement("div"); zone.className = "palmares"; $("liste").querySelector(".section-head").after(zone);
+const tuile = (titre, valeur, detail, spot) => {
+  const b = document.createElement(spot ? "button" : "div"); b.className = "verre"; if (spot) b.type = "button";
+  [["em", titre], ["strong", valeur], ["small", detail]].forEach(([t, x]) => { const n = document.createElement(t); n.textContent = x; b.append(n); });
+  if (spot) b.onclick = () => openDetail(spot.id);
+  return b;
+};
+const maj = () => {
+  const l = store.items; zone.hidden = !l.length; if (!l.length) return;
+  const total = l.reduce((s, i) => s + (priceOf(i) || 0), 0), note = (i) => findCar(i.marque, i.modele)?.note || i.note || 0;
+  const rare = l.slice().sort((a, b) => note(b) - note(a) || (priceOf(b) || 0) - (priceOf(a) || 0))[0], cher = l.slice().sort((a, b) => (priceOf(b) || 0) - (priceOf(a) || 0))[0];
+  const chiffres = l.filter((i) => priceOf(i)).length;
+  zone.replaceChildren(tuile("Valeur totale", total ? "≈ " + euro(total) + " €" : "—", `${chiffres} spot${chiffres > 1 ? "s" : ""} chiffré${chiffres > 1 ? "s" : ""} sur ${l.length}`),
+    tuile("La plus rare", titreCourt(rare), rLabel(rare), rare),
+    tuile("La plus chère", priceOf(cher) ? titreCourt(cher) : "—", priceOf(cher) ? "≈ " + euro(priceOf(cher)) + " €" : "", priceOf(cher) ? cher : null));
+};
+new MutationObserver(maj).observe($("grid"), { childList: true }); maj();
+})();

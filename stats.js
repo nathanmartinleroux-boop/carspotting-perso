@@ -36,6 +36,7 @@ function SG_STATS() {
     $("s-marques-n").textContent = new Set(items.map((i) => i.marque)).size;
     const mp = Math.max(...items.map(powOf), 0); $("s-puiss").textContent = mp ? mp + " ch" : "—";
     const tc = top(items); $("s-record").textContent = tc ? (tc.marque + " " + tc.modele) : "—";
+    const tr = items.slice().sort((a, b) => (findCar(b.marque, b.modele)?.note || b.note || 0) - (findCar(a.marque, a.modele)?.note || a.note || 0))[0]; $("s-rarest").textContent = tr ? tr.marque + " " + tr.modele : "—";
     $("s-marques").innerHTML = rang(count(items, "marque").slice(0, 6)); $("s-lieux").innerHTML = rang(count(items, "lieu").slice(0, 6));
     $("chart-cats").innerHTML = rarete(items);
     const months = []; for (let k = 11; k >= 0; k--) { const d = new Date(now.getFullYear(), now.getMonth() - k, 1); months.push({ key: d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"), label: d.toLocaleDateString("fr-FR", { month: "short" }), n: 0, v: 0 }); }
