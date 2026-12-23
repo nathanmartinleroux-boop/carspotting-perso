@@ -3,8 +3,10 @@
 /* Images conservées à part, pour ne pas remplir le stockage des spots. */
 const base = new Promise((ok) => { try { const r = indexedDB.open("spotgarage-decoupes", 1); r.onupgradeneeded = () => r.result.createObjectStore("d"); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); } catch (e) { ok(null); } });
 const acces = async (mode, f) => { const db = await base; if (!db) return undefined; return new Promise((ok) => { const r = f(db.transaction("d", mode).objectStore("d")); r.onsuccess = () => ok(r.result); r.onerror = () => ok(undefined); }); };
-const actif = () => { try { return localStorage.getItem("spotgarage_detour") === "1"; } catch (e) { return false; } };
-const regler = (v) => { try { localStorage.setItem("spotgarage_detour", v ? "1" : "0"); } catch (e) {} $("opt-detour").checked = v; };
+/* Désactivé à chaque ouverture de l'appli : le choix n'est pas mémorisé. */
+let allume = false;
+const actif = () => allume;
+const regler = (v) => { allume = v; $("opt-detour").checked = v; };
 const montrer = async (img, id) => {
   if (!actif()) return;
   const res = await acces("readonly", (s) => s.get(id));
