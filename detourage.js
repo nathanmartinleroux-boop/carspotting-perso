@@ -132,6 +132,7 @@ $("grid").addEventListener("click", async (e) => {
 $("opt-detour").checked = actif();
 $("opt-detour").onchange = (e) => { regler(e.target.checked); rates.clear(); renderGrid(); };
 appliquer(); tous();
+document.addEventListener("couverture", async (e) => { await acces("readwrite", (s) => s.delete(e.detail)); rates.delete(e.detail); });
 /* Supprime les anciens découpages automatiques. */
 try { indexedDB.deleteDatabase("spotgarage-detour"); } catch (e) {}
 })();

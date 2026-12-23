@@ -53,31 +53,31 @@ const calme = $("opt-anim"), appliquer = () => document.documentElement.classLis
 calme.checked = lire("spotgarage_anim", "1") === "1"; appliquer();
 calme.onchange = () => { ecrire("spotgarage_anim", calme.checked ? "1" : "0"); appliquer(); };
 const etat = $("sauve-state");
-$("sauve-export").onclick = () => { telecharger(new Blob([JSON.stringify({ app: "SpotGarage", items: store.items })], { type: "application/json" }), "spotgarage-" + new Date().toISOString().slice(0, 10) + ".json"); etat.textContent = store.items.length + " spot(s) exporté(s)."; };
+$("sauve-export").onclick = async () => { const plus = await window.SGVitrines.exporter(); telecharger(new Blob([JSON.stringify({ app: "SpotGarage", items: store.items, ...plus })], { type: "application/json" }), "spotgarage-" + new Date().toISOString().slice(0, 10) + ".json"); etat.textContent = store.items.length + " spot(s) exporté(s)."; };
 $("sauve-import").onclick = () => $("sauve-file").click();
 /* Un fichier importé n'est pas fiable : textes débarrassés des caractères HTML, photos limitées aux images intégrées. */
 const propre = (v) => typeof v === "string" ? v.replace(/[<>"`]/g, "") : Array.isArray(v) ? v.map(propre) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, w]) => [propre(k), propre(w)])) : v;
 $("sauve-file").onchange = async (e) => {
   const f = e.target.files[0]; e.target.value = ""; if (!f) return;
   try {
-    const lus = JSON.parse(await f.text()).items, connus = new Set(store.items.map((i) => i.id));
+    const tout = JSON.parse(await f.text()), lus = tout.items, connus = new Set(store.items.map((i) => i.id));
     const neufs = lus.filter((i) => i && Number.isSafeInteger(i.id) && !connus.has(i.id) && typeof i.marque === "string" && typeof i.modele === "string").map((i) => ({ ...propre(i), photo: /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(i.photo) ? i.photo : null }));
     const avant = store.items; store.items = [...neufs, ...avant];
     try { localStorage.setItem("spotgarage_items", JSON.stringify(store.items)); } catch (err) { store.items = avant; etat.textContent = "Stockage plein : rien n'a été importé."; return; }
-    renderGrid(); etat.textContent = neufs.length + " spot(s) ajouté(s).";
+    await window.SGVitrines.importer(tout, neufs); renderGrid(); etat.textContent = neufs.length + " spot(s) ajouté(s).";
   } catch (err) { etat.textContent = "Ce fichier n'est pas une sauvegarde SpotGarage."; }
 };
 
 /* Encyclopédie : pastille verticale de logos. */
 const rail = $("rail"), choix = $("enc-marque");
 const marques = [...new Set(CARS_DB.map((c) => c.marque))].sort((a, b) => a.localeCompare(b, "fr"));
-rail.innerHTML = '<button type="button" data-m="" aria-label="Toutes les marques"><span>Tout</span></button>';
+rail.innerHTML = "";
 marques.forEach((m) => { const b = document.createElement("button"); b.type = "button"; b.dataset.m = m; b.title = m; b.setAttribute("aria-label", m); b.innerHTML = "<img alt='' loading='lazy'>"; setLogo(b.firstChild, m); rail.appendChild(b); });
 const boutons = [...rail.querySelectorAll("button")];
 const marquerRail = (actif) => boutons.forEach((b) => { b.classList.toggle("on", b === actif); b.setAttribute("aria-pressed", b === actif); });
 const auCentre = () => { const y = rail.scrollTop + rail.clientHeight / 2; return boutons.reduce((a, b) => Math.abs(b.offsetTop + 19 - y) < Math.abs(a.offsetTop + 19 - y) ? b : a); };
 const centrer = (b, doux) => rail.scrollTo({ top: b.offsetTop + 19 - rail.clientHeight / 2, behavior: doux ? "smooth" : "auto" });
-let courant = null, delai = 0, pilote = false;
+let courant = null, delai = 0, pilote = false, touche = false;
 const filtrer = (b) => {
   if (choix.value === b.dataset.m) return;
   pilote = true; choix.value = b.dataset.m; choix.dispatchEvent(new Event("input", { bubbles: true })); pilote = false;
@@ -85,13 +85,15 @@ const filtrer = (b) => {
 };
 /* Chaque logo qui passe au centre est sélectionné, avec une vibration ; la liste suit dès que le doigt ralentit. */
 rail.addEventListener("scroll", () => {
-  if (!rail.clientHeight) return;
+  if (!touche || !rail.clientHeight) return;
   const b = auCentre(); if (b === courant) return;
   courant = b; marquerRail(b); navigator.vibrate?.(8);
   clearTimeout(delai); delai = setTimeout(() => filtrer(b), 160);
 }, { passive: true });
-rail.onclick = (e) => { const b = e.target.closest("button"); if (b) centrer(b, true); };
-const suivre = () => { if (pilote) return; courant = boutons.find((b) => b.dataset.m === choix.value) || boutons[0]; marquerRail(courant); if (rail.clientHeight) centrer(courant); };
-new ResizeObserver(() => { if (rail.clientHeight) centrer(courant || boutons[0]); }).observe(rail);
+rail.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; touche = true; if (b === auCentre()) { courant = b; marquerRail(b); filtrer(b); } else centrer(b, true); };
+["pointerdown", "touchstart", "wheel", "keydown"].forEach((t) => rail.addEventListener(t, () => (touche = true), { passive: true }));
+/* Sans geste sur la pastille, toutes les marques restent affichées. */
+const suivre = () => { if (pilote) return; touche = false; clearTimeout(delai); courant = boutons.find((b) => b.dataset.m === choix.value) || null; marquerRail(courant); if (!rail.clientHeight) return; if (courant) centrer(courant); else rail.scrollTop = 0; };
+new ResizeObserver(() => { if (!rail.clientHeight) return; if (courant) centrer(courant); else rail.scrollTop = 0; }).observe(rail);
 choix.addEventListener("input", suivre); suivre();
 })();

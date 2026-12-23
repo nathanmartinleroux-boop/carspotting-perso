@@ -125,3 +125,9 @@ main{padding:24px 16px calc(96px + env(safe-area-inset-bottom))}#grid,#enc-grid{
 /* Molette des marques */
 #rail{height:min(50dvh,380px);max-height:none;padding:0 6px;scroll-snap-type:y mandatory;border-radius:32px}#rail::before,#rail::after{content:"";flex:none;height:calc(50% - 27px)}#rail button{scroll-snap-align:center}#rail{position:sticky}
 .detour-note{position:fixed;left:16px;right:16px;bottom:96px;z-index:60;padding:12px 16px;border-radius:16px;background:#fff;color:#000;font-size:.9rem;text-align:center;pointer-events:none}
+/* Vitrines, groupes et photos */
+.vitrines{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}.vitrines .puce{flex:none;white-space:nowrap}.vitrine-outils:empty{display:none}.vitrine-outils{margin-bottom:12px}
+#grid .spot-card.cache{display:none!important}.spot-card{position:relative}.spot-card .nb{position:absolute;top:10px;right:10px;z-index:2;padding:4px 10px;border-radius:99px;background:#fff;color:#000;font-size:.75rem;font-weight:600}
+#grid .spot-card.groupe{margin-bottom:10px;box-shadow:0 6px 0 -3px #3a3a3c,0 12px 0 -7px #242426}
+.ligne{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 8px;padding:10px;border:0;border-radius:16px;background:#1c1c1e;color:#fff;text-align:left;font:inherit}.ligne .vig{flex:none;width:76px;height:56px;border-radius:10px;object-fit:cover;background:#2c2c2e;display:grid;place-items:center}.ligne .texte{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.ligne small{color:#a1a1a6}.ligne input{flex:none;width:24px;height:24px;accent-color:#fff}
+.rang-photos{display:flex;gap:8px;overflow-x:auto;padding:10px 0}.rang-photos .mini{flex:none;width:72px;height:56px;padding:0;border:2px solid transparent;border-radius:12px;overflow:hidden;background:#1c1c1e;color:#fff;font-size:.75rem}.rang-photos .mini.on{border-color:#fff}.rang-photos img{width:100%;height:100%;object-fit:cover;display:block}
