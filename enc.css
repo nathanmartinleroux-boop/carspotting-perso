@@ -66,3 +66,5 @@ a.chip{text-decoration:none}.fiche li{margin:8px 0}
 #lightbox{align-items:center;justify-content:center;padding:12px;background:#000}
 #lightbox-img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}
 .pr-spec{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-size:.88rem}.pr-spec span{color:var(--secondary)}.pr-spec b{text-align:right}
+.gal-msg{grid-column:1/-1;margin:auto;padding:12px;color:#aaa;font-size:.8rem;text-align:center}
+.gal:empty{min-height:80px}

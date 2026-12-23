@@ -1,7 +1,6 @@
 /* SpotGarage - fiche enrichie à la demande (histoire, anecdotes, cote depuis la sortie), gardée sur l'appareil. */
 const FICHE_KEY = "spotgarage_fiche_v2";
 const ficheCache = () => { try { return JSON.parse(localStorage.getItem(FICHE_KEY)) || {}; } catch (e) { return {}; } };
-const lienImages = (c, mots) => "https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(c.marque + " " + c.modele + " " + mots);
 const SPECS = [["moteur", "Moteur"], ["puissance", "Puissance"], ["couple", "Couple"], ["zero100", "0-100 km/h"], ["vmax", "Vitesse maxi"], ["poids", "Poids"], ["transmission", "Transmission"], ["boite", "Boîte"], ["conso", "Consommation"], ["carrosserie", "Carrosserie"], ["annees", "Production (années)"], ["production", "Exemplaires"]];
 const FORMAT = '{"nom":"recopié à l\'identique","specs":{"moteur":"","puissance":"ch","couple":"Nm","zero100":"s","vmax":"km/h","poids":"kg","transmission":"","boite":"","conso":"","carrosserie":"","annees":"début-fin"},"production":0,"presentation":"lieu et date de la première présentation","histoire":"3 phrases","rarete":"2 phrases : survivantes, versions recherchées","entretien":"points faibles connus et conseils, 2 phrases","anecdotes":["4 anecdotes précises et surprenantes : course, cinéma, célébrités, conception, records, échecs"],"prix":[{"annee":0,"eur":0}]}';
 const CONSIGNE = "En français. prix : 5 à 7 points, le premier = prix neuf en France l'année de sortie converti en euros, puis la cote moyenne d'occasion tous les 5 à 10 ans jusqu'à 2026. production = total d'exemplaires, 0 si inconnu. N'invente rien : laisse vide ce dont tu n'es pas sûr.";
@@ -42,13 +41,20 @@ async function descriptionWiki(c) {
   all[key] = d; try { localStorage.setItem(DESC_KEY, JSON.stringify(all)); } catch (e) {}
   return d;
 }
+function resumeLocal(c) {
+  const marque = (typeof BRANDS !== "undefined" && BRANDS[c.marque]) || null;
+  return [`La ${c.marque} ${c.modele} est une voiture de type ${String(c.catBase || "sportive").toLowerCase()}${c.pays ? " (" + c.pays + ")" : ""}${c.annee ? ", apparue en " + c.annee : ""}.`, c.puissance ? `Elle développe ${c.puissance} ch.` : "", c.rarete ? `Sa rareté est évaluée à ${c.note}/10 (${c.rarete.toLowerCase()}).` : "", marque ? marque[3] : ""].filter(Boolean).join(" ");
+}
 async function ficheEnrichie(box, c) {
   if (!box || !c) return;
   const div = document.createElement("div");
-  div.innerHTML = `<div class="sugg-list"><a class="chip" target="_blank" rel="noopener noreferrer" href="${esc(lienImages(c, "brochure d'époque"))}">Brochures d'époque ↗</a><a class="chip" target="_blank" rel="noopener noreferrer" href="${esc(lienImages(c, "présentation salon de lancement"))}">Photos de lancement ↗</a></div><div class="desc"></div><div class="fiche"></div>`;
-  box.insertBefore(div, box.querySelector("#btn-spot-this, .price-box"));
-  const zone = div.querySelector(".fiche"), key = c.marque + "|" + c.modele;
-  descriptionWiki(c).then((d) => { if (d) div.querySelector(".desc").innerHTML = `<h3>Description</h3><p class="mc-hist">${esc(d.texte)}</p><p class="help"><a target="_blank" rel="noopener noreferrer" href="https://fr.wikipedia.org/wiki/${encodeURIComponent(d.titre)}">Source : Wikipédia, « ${esc(d.titre)} »</a> (CC BY-SA)</p>`; }).catch(() => {});
+  div.className = "fiche";
+  box.insertBefore(div, box.querySelector("#btn-spot-this, #btn-del, .price-box"));
+  const zone = div, key = c.marque + "|" + c.modele, desc = box.querySelector(".desc") || box.insertBefore(document.createElement("div"), div);
+  /* Toujours un texte : résumé local d'abord, remplacé par l'article quand il existe. */
+  const ecrire = (t) => { desc.innerHTML = `<h3>Description</h3><p class="mc-hist">${esc(t)}</p>`; };
+  ecrire(resumeLocal(c));
+  descriptionWiki(c).then((d) => { if (d) ecrire(d.texte); }).catch(() => {});
   const show = (f) => { zone.innerHTML = ficheHtml(f); if ((f.prix || []).length) box.querySelectorAll(".price-box").forEach((p) => { if (!zone.contains(p)) p.remove(); }); };
   if (ficheCache()[key]) return show(ficheCache()[key]);
   if (!GEM_KEY()) { zone.innerHTML = '<p class="help">Ajoute une clé Gemini dans ⚙ pour les anecdotes et le prix depuis la sortie.</p>'; return; }

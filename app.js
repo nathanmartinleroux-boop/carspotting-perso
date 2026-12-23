@@ -116,7 +116,7 @@ $("input-cam").addEventListener("change", (e) => { const f = e.target.files[0]; 
 $("input-gal").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) readPhoto(f); });
 
 /* ---------- Photos de référence (Wikimedia Commons), mises en cache sur l'appareil ---------- */
-const WIKI_KEY = "spotgarage_wiki_v4";
+const WIKI_KEY = "spotgarage_wiki_v5";
 const wikiCache = () => { try { return JSON.parse(localStorage.getItem(WIKI_KEY)) || {}; } catch (e) { return {}; } };
 const wikiSave = (o) => { try { localStorage.setItem(WIKI_KEY, JSON.stringify(o)); } catch (e) {} };
 const BAD_PHOTO = /interior|innen|int[ée]rieur|engine|motor\b|moteur|dashboard|cockpit|logo|badge|emblem|wheel|seat\b|toy|miniature|model car|brochure|advert|wreck|crash|detail/i;
@@ -125,13 +125,16 @@ async function wikiPhotos(c) {
   if (cache[key]?.length) return cache[key];
   const flat = (s) => norm(s).replace(/[^a-z0-9]+/g, "");
   const core = String(c.modele).replace(/\([^)]*\)/g, " ").trim(), gen = (String(c.modele).match(/\(([^)]*)\)/) || [])[1] || "";
-  const need = toks(core).filter((w) => !["coupe", "berline", "classique", "serie", "classe", "cabriolet"].includes(w));
+  const court = core.replace(/\b\d\.\d\b/g, " ").replace(/\s+/g, " ").trim();
+  const need = toks(court).filter((w) => !["coupe", "berline", "classique", "serie", "classe", "cabriolet"].includes(w));
   try {
-    const q = c.marque.replace("-AMG", "") + " " + core + (/^\D{0,2}\d/.test(gen) && !/^(19|20)\d\d$/.test(gen) ? " " + gen : "");
+    const q = c.marque.replace("-AMG", "") + " " + court + (/^\D{0,2}\d/.test(gen) && !/^(19|20)\d\d$/.test(gen) ? " " + gen : "");
     const r = await fetch("https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=30&gsrsearch=" + encodeURIComponent(q) + "&prop=imageinfo&iiprop=url|mime&iiurlwidth=500");
     if (!r.ok) return [];
     const pages = Object.values((await r.json()).query?.pages || {}).sort((a, b) => a.index - b.index);
-    const good = pages.filter((p) => { const t = p.title.replace(/^File:/, ""), f = flat(t); return p.imageinfo?.[0]?.mime === "image/jpeg" && !BAD_PHOTO.test(t) && need.every((w) => f.includes(w)); });
+    const avec = (mots) => pages.filter((p) => { const t = p.title.replace(/^File:/, ""), f = flat(t); return p.imageinfo?.[0]?.mime === "image/jpeg" && !BAD_PHOTO.test(t) && mots.every((w) => f.includes(w)); });
+    /* Tous les mots du modèle, sinon au moins son nom (les fichiers précisent rarement la version). */
+    const exact = avec(need), good = exact.length ? exact : avec(need.slice(0, 1));
     /* Une année de prise de vue ou de modèle antérieure à la sortie signale une autre génération. */
     const okYear = (p) => { const y = (p.title.match(/\b(19[5-9]\d|20[0-3]\d)\b/) || [])[1]; return !y || !c.annee || +y >= c.annee - 1; };
     let urls = good.filter(okYear).slice(0, 4).map((p) => p.imageinfo[0].thumburl);
@@ -144,6 +147,16 @@ async function wikiPhotos(c) {
     return urls;
   } catch (e) { return []; }
 }
+/* Si l'affichage direct échoue : téléchargement puis image locale. Sinon on indique le code reçu. */
+async function repliPhoto(im, el) {
+  let raison = "réseau";
+  try {
+    const r = await fetch(im.src, { referrerPolicy: "strict-origin-when-cross-origin" });
+    if (r.ok) { im.src = URL.createObjectURL(await r.blob()); return; }
+    raison = "code " + r.status;
+  } catch (e) {}
+  im.remove(); if (!el.querySelector("img")) el.innerHTML = `<p class="gal-msg">Photo indisponible (${raison})</p>`;
+}
 /* Charge les photos quand l'élément approche de l'écran. */
 function hydratePhotos(root) {
   if (!root) return;
@@ -153,12 +166,12 @@ function hydratePhotos(root) {
     const io = new IntersectionObserver((es) => es.forEach((en) => {
       if (!en.isIntersecting) return; io.disconnect();
       wikiPhotos(c).then((p) => {
-        if (!p.length) return;
+        if (!p.length) { if (el.classList.contains("gal")) el.innerHTML = '<p class="gal-msg">Pas de photo libre pour ce modèle</p>'; return; }
         el.classList.add("has-photo");
         const card = el.closest(".enc-card, .spot-card"); if (card) card.classList.add("with-photo");
         if (el.classList.contains("gal")) {
           el.innerHTML = p.map((u) => `<img src="${esc(u)}" alt="${esc(c.marque)} ${esc(c.modele)}" loading="lazy">`).join("");
-          el.querySelectorAll("img").forEach((im) => im.addEventListener("error", () => { im.remove(); if (!el.querySelector("img")) el.classList.remove("has-photo"); }, { once: true }));
+          el.querySelectorAll("img").forEach((im) => im.addEventListener("error", () => repliPhoto(im, el), { once: true }));
           el.querySelectorAll("img").forEach((im) => im.addEventListener("click", () => { $("lightbox-img").src = im.src; $("lightbox").classList.remove("hidden"); }));
         } else { el.style.backgroundImage = `url("${p[0]}")`; el.textContent = ""; }
       });
@@ -172,12 +185,13 @@ function priceChart(ph) {
   const ys = Object.keys(ph), mx = Math.max(...ys.map((y) => Number(ph[y]))) || 1;
   return `<div class="price-box"><h3>Valeur estimée (indicative)</h3>` + ys.map((y) => `<div class="pr-row"><span>${esc(y)}</span><i><em style="width:${Math.max(4, 100 * Number(ph[y]) / mx)}%"></em></i><b>${euro(ph[y])} €</b></div>`).join("") + `</div>`;
 }
+const specCell = (l, v) => v ? `<div class="spec"><span>${l}</span><b>${esc(v)}</b></div>` : "";
 function modelCardHtml(c) {
   const b = window.BRANDS && BRANDS[c.marque];
   return `<div class="gal mc-gal photo-ph" data-pk="${esc(c.marque)}|${esc(c.modele)}"></div><div class="mc-head"><b>${esc(c.marque)} ${esc(c.modele)}</b><span class="badge b-${slug(c.rarete)}">${esc(c.rarete)} · ${c.note}/10</span></div>
-    <p class="mc-sub">${esc(c.annee || "—")}${c.pays ? " · " + esc(c.pays) : ""}${c.prod ? " · " + esc(c.prod) : ""}</p>
-    <p class="mc-sub">${esc(c.moteur || "")}${c.puissance ? " · " + esc(c.puissance) + " ch" : ""}${c.vmax ? " · " + esc(c.vmax) + " km/h" : ""}${c.zero100 ? " · 0-100 en " + esc(c.zero100) + " s" : ""}</p>
-    <div class="gauge"><i style="width:${c.note * 10}%"></i></div><p class="mc-sub">Rareté : ${c.note}/10, ${esc(c.rarete)} (${esc(c.rareteWhy)})</p>${!c.priceHistory && c.prixCourant ? `<p class="mc-sub">Cote indicative : ${euro(c.prixCourant)} €</p>` : ""}
+    <div class="specs">${specCell("Année", c.annee)}${specCell("Pays", c.pays)}${specCell("Moteur", c.moteur)}${specCell("Puissance", c.puissance ? c.puissance + " ch" : "")}${specCell("Vitesse max", c.vmax ? c.vmax + " km/h" : "")}${specCell("0-100 km/h", c.zero100 ? c.zero100 + " s" : "")}${specCell("Type", c.catBase)}${specCell("Production", c.prod || "Série")}${specCell("Valeur estimée", c.prixCourant ? euro(c.prixCourant) + " €" : "")}</div>
+    <div class="gauge"><i style="width:${c.note * 10}%"></i></div><p class="mc-sub">Rareté : ${c.note}/10, ${esc(c.rarete)} (${esc(c.rareteWhy)})</p>
+    <div class="desc"></div>
     ${c.history ? `<p class="mc-hist">${esc(c.history)}</p>` : ""}
     ${b ? `<details class="mc-anec"><summary>La marque ${esc(c.marque)}</summary><p>${esc(b[3])}</p><div class="anec">${esc(b[4])}</div></details>` : ""}
     ${Array.isArray(c.anecdotes) && c.anecdotes.length ? `<details class="mc-anec"><summary>Anecdotes du modèle</summary>${c.anecdotes.map((a) => `<div class="anec">${esc(a)}</div>`).join("")}</details>` : ""}
@@ -292,13 +306,14 @@ $("grid").addEventListener("click", (e) => { const c = e.target.closest(".spot-c
 function openDetail(id) {
   const i = store.items.find((x) => x.id === id); if (!i) return;
   const d = i.db, sp = (l, v) => v ? `<div class="spec"><span>${l}</span><b>${esc(v)}</b></div>` : "";
-  let html = i.photo ? `<img class="main" src="${i.photo}" alt="">` : "";
+  let html = `<div class="gal d-gal photo-ph" data-pk="${esc(i.marque)}|${esc(i.modele)}"></div>` + (i.photo ? `<img class="main" src="${i.photo}" alt="Ma photo">` : "");
   html += `<h2 class="d-title">${esc(i.marque)} ${esc(i.modele)}</h2><p class="d-sub"><span class="badge b-${slug(rName(i))}">${esc(rLabel(i))}</span> repéré le ${esc(i.date || "—")}${i.heure ? " à " + esc(i.heure) : ""}${i.lieu ? " à " + esc(i.lieu) : ""}</p>`;
   if (i.immat) html += `<p class="d-sub">Plaque : ${esc(i.immat)}</p>`;
   if (i.ai && i.ai.src && i.ai.src.length) html += `<p class="ai-badge">Reconnu par ${esc(i.ai.src.join(" + "))}</p>`;
   if (d) {
-    html += `<div class="gal d-gal photo-ph" data-pk="${esc(i.marque)}|${esc(i.modele)}"></div><div class="specs">${sp("Année", d.annee)}${sp("Génération", d.generation)}${sp("Pays", d.pays)}${sp("Moteur", d.moteur)}${sp("Puissance", d.puissance ? d.puissance + " ch" : "")}${sp("Vitesse max", d.vmax ? d.vmax + " km/h" : "")}${sp("0-100 km/h", d.zero100 ? d.zero100 + " s" : "")}${sp("Production", d.prod)}${priceOf(i) ? sp("Valeur estimée", euro(priceOf(i)) + " €") : ""}</div>`;
+    html += `<div class="specs">${sp("Année", d.annee)}${sp("Génération", d.generation)}${sp("Pays", d.pays)}${sp("Moteur", d.moteur)}${sp("Puissance", d.puissance ? d.puissance + " ch" : "")}${sp("Vitesse max", d.vmax ? d.vmax + " km/h" : "")}${sp("0-100 km/h", d.zero100 ? d.zero100 + " s" : "")}${sp("Production", d.prod)}${priceOf(i) ? sp("Valeur estimée", euro(priceOf(i)) + " €") : ""}</div>`;
     if (i.rareteWhy) html += `<p class="d-sub">Rareté : ${esc(i.rareteWhy)}</p>`;
+    html += `<div class="desc"></div>`;
     if (d.history) html += `<h3>Histoire</h3><div class="story">${esc(d.history)}</div>`;
     if (Array.isArray(d.anecdotes) && d.anecdotes.length) html += `<h3>Anecdotes</h3>` + d.anecdotes.map((a) => `<div class="anec">${esc(a)}</div>`).join("");
     if (d.priceHistory) html += priceChart(d.priceHistory);
