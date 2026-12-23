@@ -66,7 +66,7 @@ $("gv-save").addEventListener("click", () => { const k = $("gv-key").value.trim(
 $("gv-clear").addEventListener("click", () => { localStorage.removeItem("spotgarage_gv_key"); gvState(); });
 
 /* ---------- Export en un seul fichier ---------- */
-const APP_FILES = ["style.css", "enc.css", "premium.css", "cars-data.js", "data/brands.js", "data/logos.js", "data/models-2.js", "data/models-3.js", "data/models-4.js", "data/models-5.js", "data/models-6.js", "data/models-7.js", "populaires.js", "data/models-8.js", "data/models-9.js", "rarity.js", "app.js", "recognition.js", "fiche.js", "ui.js", "extras.js", "detourage.js", "vitrines.js", "serie.js", "vitrines.js", "serie.js", "apprendre.js", "data/fixes-2.js", "stats.js"];
+const APP_FILES = ["style.css", "enc.css", "premium.css", "cars-data.js", "data/brands.js", "data/logos.js", "data/models-2.js", "data/models-3.js", "data/models-4.js", "data/models-5.js", "data/models-6.js", "data/models-7.js", "populaires.js", "data/models-8.js", "data/models-9.js", "rarity.js", "app.js", "recognition.js", "fiche.js", "ui.js", "extras.js", "detourage.js", "vitrines.js", "serie.js", "verre.js", "vitrines.js", "serie.js", "verre.js", "apprendre.js", "data/fixes-2.js", "stats.js"];
 $("btn-download").addEventListener("click", async () => {
   const btn = $("btn-download"), old = btn.textContent; btn.disabled = true; btn.textContent = "Préparation du fichier…";
   try {
@@ -378,13 +378,16 @@ $("form").addEventListener("submit", (e) => {
 });
 
 /* ---------- Helpers collection ---------- */
-const priceOf = (i) => i.prixPerso || (i.db && i.db.priceHistory ? lastPrice(i.db.priceHistory) || null : null);
+const priceOf = (i) => i.prixPerso || (i.db && i.db.priceHistory ? lastPrice(i.db.priceHistory) : 0) || i.prixEstime || fiche(i)?.prixCourant || null;
 const rName = (i) => findCar(i.marque, i.modele)?.rarete || i.rarete || (i.categorie === "Rarissime" ? "Très rare" : "Commune");
 const rRank = (i) => RANK[rName(i)] ?? 4;
 const noteOf = (i) => findCar(i.marque, i.modele)?.note || i.note || 0;
 const rLabel = (i) => rName(i) + (noteOf(i) ? " · " + noteOf(i) + "/10" : "");
-const yearOf = (i) => i.db && i.db.annee ? String(i.db.annee) : "";
-const powOf = (i) => i.db && Number(i.db.puissance) || 0;
+const fiche = (i) => findCar(i.marque, i.modele);
+const yearOf = (i) => String((i.db && i.db.annee) || fiche(i)?.annee || "");
+const powOf = (i) => Number((i.db && i.db.puissance) || fiche(i)?.puissance) || 0;
+/* Titre de carte sans code de génération, sauf si la parenthèse nomme une marque. */
+const titreCourt = (i) => (i.marque + " " + i.modele).replace(/\s*\(([^)]*)\)/g, (t, x) => (CAR_BRANDS.some((b) => x.includes(b)) ? t : ""));
 
 /* ---------- Collection ---------- */
 function renderGrid() {
@@ -399,8 +402,8 @@ function renderGrid() {
   const S = { "date-desc": (a, b) => when(b).localeCompare(when(a)), "date-asc": (a, b) => when(a).localeCompare(when(b)), "rarete-desc": (a, b) => noteOf(b) - noteOf(a), "prix-desc": (a, b) => (priceOf(b) || 0) - (priceOf(a) || 0), "prix-asc": (a, b) => (priceOf(a) ?? Infinity) - (priceOf(b) ?? Infinity), "puissance-desc": (a, b) => powOf(b) - powOf(a), "marque-asc": (a, b) => name(a).localeCompare(name(b)) };
   list.sort(S[$("f-sort").value] || S["date-desc"]);
   $("count").textContent = store.items.length; $("empty").style.display = list.length ? "none" : "block";
-  const ligne = (t) => { const x = t.filter(Boolean).join(" · "); return x ? `<small>${esc(x)}</small>` : ""; };
-  $("grid").innerHTML = list.map((i) => `<button type="button" class="spot-card${i.photo ? "" : i.db ? " with-photo" : ""}" data-id="${Number(i.id)}" aria-label="Voir le spot ${esc(i.marque)} ${esc(i.modele)}">${i.photo ? `<img src="${i.photo}" alt="${esc(i.marque)} ${esc(i.modele)}" loading="lazy">` : i.db && !enAttente.has(i.id) ? `<div class="ph photo-ph" data-pk="${esc(i.marque)}|${esc(i.modele)}">${esc(initials(i.marque))}</div>` : `<div class="ph">${esc(i.marque.slice(0, 1))}${esc(i.modele.slice(0, 1))}</div>`}<span class="info"><b>${esc(i.marque)} ${esc(i.modele)}</b><span class="badge b-${slug(rName(i))}">${esc(rLabel(i))}</span>${ligne([yearOf(i), powOf(i) ? powOf(i) + " ch" : "", priceOf(i) ? "≈ " + euro(priceOf(i)) + " €" : ""])}${ligne([i.date ? dateFr(i.date) : "", i.lieu])}</span></button>`).join("");
+  const chiffre = (l, v) => `<span><em>${l}</em><strong>${esc(v || "—")}</strong></span>`;
+  $("grid").innerHTML = list.map((i) => `<button type="button" class="spot-card${i.photo ? "" : i.db ? " with-photo" : ""}" data-id="${Number(i.id)}" aria-label="Voir le spot ${esc(i.marque)} ${esc(i.modele)}">${i.photo ? `<img src="${i.photo}" alt="${esc(i.marque)} ${esc(i.modele)}" loading="lazy">` : i.db && !enAttente.has(i.id) ? `<div class="ph photo-ph" data-pk="${esc(i.marque)}|${esc(i.modele)}">${esc(initials(i.marque))}</div>` : `<div class="ph">${esc(i.marque.slice(0, 1))}${esc(i.modele.slice(0, 1))}</div>`}<span class="info"><b>${esc(titreCourt(i))}</b><span class="badge b-${slug(rName(i))}">${esc(rLabel(i))}</span><span class="chiffres">${chiffre("Année", yearOf(i))}${chiffre("Puissance", powOf(i) ? powOf(i) + " ch" : "")}${chiffre("Valeur", priceOf(i) ? "≈ " + euro(priceOf(i)) + " €" : "")}</span><small>${esc([i.date ? dateFr(i.date) : "Date inconnue", i.lieu || "Lieu non précisé"].join(" · "))}</small></span></button>`).join("");
   hydratePhotos($("grid"));
 }
 $("grid").addEventListener("click", (e) => { const c = e.target.closest(".spot-card"); if (c) openDetail(Number(c.dataset.id)); });
