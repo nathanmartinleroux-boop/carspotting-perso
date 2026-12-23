@@ -124,3 +124,4 @@ main{padding:24px 16px calc(96px + env(safe-area-inset-bottom))}#grid,#enc-grid{
 #rail{order:-1;margin:0;right:auto;left:auto}
 /* Molette des marques */
 #rail{height:min(50dvh,380px);max-height:none;padding:0 6px;scroll-snap-type:y mandatory;border-radius:32px}#rail::before,#rail::after{content:"";flex:none;height:calc(50% - 27px)}#rail button{scroll-snap-align:center}#rail{position:sticky}
+.detour-note{position:fixed;left:16px;right:16px;bottom:96px;z-index:60;padding:12px 16px;border-radius:16px;background:#fff;color:#000;font-size:.9rem;text-align:center;pointer-events:none}
