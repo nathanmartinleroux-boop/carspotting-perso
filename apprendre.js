@@ -1,4 +1,4 @@
-/* SpotGarage - onglet Apprendre : fiches et quiz. */
+/* SpotGarage - dans l'Encyclopédie : jeu de reconnaissance en photos et guides. */
 (() => {
 const L = [
 ["Débuter le spotting", ["Photographie de 3/4 avant : la calandre, les phares et la ligne sont visibles.", "Cherche les indices : logo, badge arrière, forme des feux, jantes, échappements.", "Respecte les personnes et la propriété : masque les plaques avant de partager, ne touche jamais la voiture, reste sur la voie publique."]],
@@ -7,29 +7,47 @@ const L = [
 ["Entretenir", ["Chaque mois : niveau d'huile (moteur froid, sol plat), pression des pneus, liquide de refroidissement, feux.", "Suis le carnet du constructeur pour la vidange ; sur une ancienne, une fois par an même avec peu de kilomètres.", "Courroie de distribution : respecte l'intervalle en km et en années, sa casse peut détruire le moteur.", "Liquide de frein : environ tous les 2 ans.", "Pneus : remplace-les quand ils sont usés ou craquelés, même peu roulés.", "Hivernage : réservoir bien rempli, mainteneur de batterie, pneus surgonflés, endroit sec et aéré."]],
 ["Acheter et collectionner", ["Commence abordable : 2CV, 4L, MX-5, 205, Golf, MG B.", "Vérifie la corrosion (bas de caisse, passages de roues, planchers), les factures et l'identité du véhicule.", "Fais essayer à froid et regarde la fumée à l'échappement.", "Prévois le budget annuel : assurance collection, pièces, stockage, contrôle technique.", "Les clubs de marque aident à trouver pièces et conseils."]]
 ];
-const Q = [
-["Que signifie « youngtimer » ?", ["Une voiture neuve", "Une voiture d'environ 20 à 30 ans recherchée", "Une voiture de course"], 1],
-["Quand contrôler le niveau d'huile ?", ["Moteur froid sur sol plat", "Juste après l'autoroute", "Pendant que le moteur tourne"], 0],
-["Que risque-t-on si la courroie de distribution casse ?", ["Une panne de radio", "La destruction du moteur", "Des pneus usés"], 1],
-["La première Porsche 911 devait s'appeler…", ["901", "356", "944"], 0],
-["Quelle voiture a des portes papillon ?", ["Mercedes 300 SL Gullwing", "Citroën 2CV", "Renault 4L"], 0]
-];
-const box = $("learn-body");
-box.innerHTML = L.map(([t, l]) => `<details class="model-card"><summary><b>${t}</b></summary><ul>${l.map((x) => `<li>${x}</li>`).join("")}</ul></details>`).join("") + `<div class="model-card"><b>Quiz</b><p id="quiz-q"></p><div id="quiz-a" class="sugg-list"></div><small id="quiz-s"></small></div>`;
-let ok = 0, total = 0;
-const rnd = (a) => a[Math.floor(Math.random() * a.length)];
-function next() {
-  let q = rnd(Q);
-  if (Math.random() < 0.6) {
-    const c = rnd(CARS_DB.filter((x) => x.annee)), d = Math.floor(c.annee / 10) * 10, opts = [d, d >= 1980 ? d - 20 : d + 20, d >= 2000 ? d - 10 : d + 10].sort();
-    q = [`De quelle décennie date la ${c.marque} ${c.modele} ?`, opts.map((o) => "Années " + o), opts.indexOf(d)];
-  }
-  $("quiz-q").textContent = q[0]; $("quiz-a").innerHTML = ""; let answered = false;
-  q[1].forEach((t, i) => { const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = t; b.onclick = () => {
-    if (answered) return; answered = true; total++; if (i === q[2]) ok++;
-    $("quiz-s").textContent = (i === q[2] ? "Bravo ! " : "Raté : " + q[1][q[2]] + ". ") + "Score " + ok + "/" + total;
-    setTimeout(next, 1400);
-  }; $("quiz-a").appendChild(b); });
+const hasard = (a) => a[Math.floor(Math.random() * a.length)];
+const melange = (a) => a.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
+const nom = (c) => c.marque + " " + c.modele;
+const lire = () => { try { return +localStorage.getItem("spotgarage_record") || 0; } catch (e) { return 0; } };
+const jeu = $("vue-jeu"); let serie = 0, tour = 0, lance = false;
+async function manche() {
+  const t = ++tour;
+  jeu.innerHTML = '<div class="jeu-photo"><p>Recherche d\'une photo…</p></div>';
+  let c, photos = [];
+  /* Jusqu'à six essais : tous les modèles n'ont pas de photo libre. */
+  for (let k = 0; k < 6 && !photos.length; k++) { c = hasard(CARS_DB.filter((x) => x.annee)); photos = await wikiPhotos(c); }
+  if (t !== tour) return;
+  if (!photos.length) { jeu.innerHTML = '<p class="help">Aucune photo reçue : vérifie ta connexion.</p><button type="button" class="mini-btn">Réessayer</button>'; jeu.querySelector("button").onclick = manche; return; }
+  /* Pièges crédibles : même type de voiture, époque proche. */
+  const autres = CARS_DB.filter((x) => nom(x) !== nom(c) && x.annee);
+  const proches = autres.filter((x) => x.categorie === c.categorie && Math.abs(x.annee - c.annee) <= 8);
+  const choix = melange([c, ...melange(proches.length >= 3 ? proches : autres).slice(0, 3)]);
+  jeu.innerHTML = `<div class="jeu-photo"><img alt="Voiture à reconnaître"></div><div class="jeu-score"><span>Série <b>${serie}</b></span><span>Record <b>${lire()}</b></span></div><div class="jeu-choix"></div><div class="jeu-suite"></div>`;
+  const im = jeu.querySelector("img");
+  im.onerror = () => { if (!im.dataset.r) { im.dataset.r = "1"; im.src = relaisPhoto(photos[0]); } else manche(); };
+  im.src = photos[0];
+  const boite = jeu.querySelector(".jeu-choix");
+  choix.forEach((x) => {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = nom(x); if (x === c) b.dataset.bon = "1";
+    b.onclick = () => {
+      boite.querySelectorAll("button").forEach((y) => { y.disabled = true; });
+      boite.querySelector("[data-bon]").classList.add("bon");
+      if (x === c) { serie++; if (serie > lire()) { try { localStorage.setItem("spotgarage_record", serie); } catch (e) {} } } else { serie = 0; b.classList.add("faux"); }
+      const s = jeu.querySelectorAll(".jeu-score b"); s[0].textContent = serie; s[1].textContent = lire();
+      const suite = jeu.querySelector(".jeu-suite");
+      suite.innerHTML = '<button type="button" class="jeu-suivant">Voiture suivante</button><button type="button" class="mini-btn">Voir la fiche</button>';
+      suite.firstChild.onclick = manche; suite.lastChild.onclick = () => ouvrirModele(c);
+    };
+    boite.appendChild(b);
+  });
 }
-next();
+$("vue-guides").innerHTML = L.map(([t, l]) => `<details class="guide"><summary>${t}</summary><ul>${l.map((x) => `<li>${x}</li>`).join("")}</ul></details>`).join("");
+document.querySelector(".segment").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-vue]"); if (!b) return;
+  document.querySelectorAll(".segment button").forEach((x) => x.classList.toggle("on", x === b));
+  ["modeles", "jeu", "guides"].forEach((v) => $("vue-" + v).classList.toggle("hidden", v !== b.dataset.vue));
+  if (b.dataset.vue === "jeu" && !lance) { lance = true; manche(); }
+});
 })();

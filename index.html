@@ -9,9 +9,9 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>SpotGarage</title>
-<link rel="stylesheet" href="style.css?v=36">
-<link rel="stylesheet" href="enc.css?v=36">
-<link rel="stylesheet" href="premium.css?v=36">
+<link rel="stylesheet" href="style.css?v=37">
+<link rel="stylesheet" href="enc.css?v=37">
+<link rel="stylesheet" href="premium.css?v=37">
 </head>
 <body>
 <header>
@@ -25,7 +25,6 @@
     <button class="tab" data-tab="liste"><span class="ti">▦</span><span>Collection</span></button>
     <button class="tab" data-tab="stats"><span class="ti">▥</span><span>Stats</span></button>
     <button class="tab" data-tab="enc"><span class="ti">▤</span><span>Encyclopédie</span></button>
-    <button class="tab" data-tab="learn"><span class="ti">✎</span><span>Apprendre</span></button>
   </nav>
 </header>
 <main>
@@ -107,6 +106,8 @@
   </section>
   <section id="enc" class="panel">
     <div class="section-head"><h2>Encyclopédie</h2><p><span id="enc-count">0</span> modèles et variantes, à consulter sans spotter.</p></div>
+    <div class="segment" role="tablist"><button type="button" class="on" data-vue="modeles">Modèles</button><button type="button" data-vue="jeu">Reconnaître</button><button type="button" data-vue="guides">Guides</button></div>
+    <div id="vue-modeles">
     <input type="search" id="enc-search" placeholder="Marque, modèle, moteur, année…">
     <div class="filters glass">
       <div class="field"><label>Marque</label><select id="enc-marque"><option value="">Toutes</option></select></div>
@@ -115,8 +116,10 @@
     </div>
     <div id="enc-grid"></div>
     <p id="enc-empty" class="empty">Aucun modèle.</p>
+    </div>
+    <div id="vue-jeu" class="hidden"></div>
+    <div id="vue-guides" class="hidden"></div>
   </section>
-  <section id="learn" class="panel"><div class="section-head"><h2>Apprendre</h2><p>Reconnaître, entretenir, collectionner : fiches et quiz.</p></div><div id="learn-body"></div></section>
 </main>
 <div id="detail" class="modal hidden"><div class="modal-content"><button id="detail-close" class="close">✕</button><div id="detail-body"></div></div></div>
 <div id="lightbox" class="modal hidden"><img id="lightbox-img" alt=""><button id="lightbox-close" class="close">✕</button></div>
@@ -128,7 +131,7 @@
     <input type="password" id="gemini-key" placeholder="Clé API Gemini" autocomplete="off">
     <button id="gemini-save" class="mini-btn">Enregistrer</button> <button id="gemini-test" class="mini-btn">Tester</button> <button id="gemini-clear" class="mini-btn ghost">Supprimer</button>
     <p id="gemini-state" class="help"></p>
-    <p class="help">Version 36 · Textes : Wikipédia (CC BY-SA). Photos : Wikimedia Commons, licences libres.</p>
+    <p class="help">Version 37 · Textes : Wikipédia (CC BY-SA). Photos : Wikimedia Commons, licences libres.</p>
     <h3>Fiches complètes</h3>
     <p class="help">Spécifications, anecdotes, rareté et prix de tout le catalogue. Peut prendre plusieurs sessions selon ton quota Gemini.</p>
     <button id="fill-btn" class="mini-btn">Remplir toutes les fiches</button>
@@ -148,22 +151,22 @@
     <p class="help">Fichier autonome à ouvrir avec Chrome. La reconnaissance Google et les graphiques demandent une connexion au premier usage.</p>
   </div>
 </div>
-<script src="cars-data.js?v=36"></script>
-<script src="data/brands.js?v=36"></script>
-<script src="data/logos.js?v=36"></script>
-<script src="data/models-2.js?v=36"></script>
-<script src="data/models-3.js?v=36"></script>
-<script src="data/models-4.js?v=36"></script>
-<script src="data/models-5.js?v=36"></script>
-<script src="data/models-6.js?v=36"></script>
-<script src="data/models-7.js?v=36"></script>
-<script src="populaires.js?v=36"></script>
-<script src="rarity.js?v=36"></script>
-<script src="app.js?v=36"></script>
-<script src="recognition.js?v=36"></script>
-<script src="fiche.js?v=36"></script>
-<script src="apprendre.js?v=36"></script>
-<script src="ui.js?v=36"></script>
-<script src="data/fixes-2.js?v=36"></script>
+<script src="cars-data.js?v=37"></script>
+<script src="data/brands.js?v=37"></script>
+<script src="data/logos.js?v=37"></script>
+<script src="data/models-2.js?v=37"></script>
+<script src="data/models-3.js?v=37"></script>
+<script src="data/models-4.js?v=37"></script>
+<script src="data/models-5.js?v=37"></script>
+<script src="data/models-6.js?v=37"></script>
+<script src="data/models-7.js?v=37"></script>
+<script src="populaires.js?v=37"></script>
+<script src="rarity.js?v=37"></script>
+<script src="app.js?v=37"></script>
+<script src="recognition.js?v=37"></script>
+<script src="fiche.js?v=37"></script>
+<script src="apprendre.js?v=37"></script>
+<script src="ui.js?v=37"></script>
+<script src="data/fixes-2.js?v=37"></script>
 </body>
 </html>

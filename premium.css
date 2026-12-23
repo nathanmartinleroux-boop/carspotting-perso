@@ -53,7 +53,7 @@ input,select,textarea{background:var(--surface-2);border:1px solid transparent;b
 /* Chiffres */
 .stat-cards{gap:0 20px}.card{background:none;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;min-height:0;padding:16px 0 20px}.card b{font-size:44px;line-height:1.05;color:#fff;overflow-wrap:anywhere}#s-record,#s-top{font-size:22px}.chart-card{padding:20px}.bar{background:#2c2c2e;height:3px}.bar i,.bar.g i{background:#fff!important}
 .picker-options{background:#141416;border:0;border-radius:14px}.picker-option img{background:#fff;padding:3px;border-radius:7px}
-#learn-body .model-card{background:none;border-top:1px solid var(--line);border-radius:0;margin:0;padding:18px 0}#learn-body summary{font-size:21px;font-weight:300;cursor:pointer}
+
 .more{display:block;margin:20px auto}
 /* Apparition au défilement */
 .reveal{opacity:0;translate:0 26px}.reveal.in{opacity:1;translate:none}
@@ -83,3 +83,10 @@ main{padding:24px 16px calc(96px + env(safe-area-inset-bottom))}#grid,#enc-grid{
 .fete{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center;background:#000;text-align:center;animation:fondu .3s ease both;cursor:pointer}.fete.sort{opacity:0;transition:opacity .45s}@keyframes fondu{from{opacity:0}}
 .fete img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:recul 3.2s cubic-bezier(.16,1,.3,1) both}@keyframes recul{from{transform:scale(1.18)}}
 .fete>div{position:relative;width:100%;padding:120px 24px calc(56px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.92) 45%)}.fete>div>*{animation:monte .7s .25s cubic-bezier(.16,1,.3,1) both}.fete h2{margin:6px 0;font-size:40px;line-height:1.05;animation-delay:.4s}.fete p{margin:4px 0;color:#d1d1d6}.fete .gauge{max-width:320px;margin:22px auto 8px}.fete .n{margin-top:18px;font-size:13px;color:#8e8e93}
+/* Encyclopédie : modèles, jeu, guides */
+.segment{display:flex;gap:4px;padding:4px;margin:0 0 20px;background:#1c1c1e;border-radius:999px}.segment button{flex:1;border:0;background:none;color:#a1a1a6;padding:10px 4px;border-radius:999px;font-size:14px}.segment .on{background:#fff;color:#000}
+.jeu-photo{aspect-ratio:4/3;background:#141416;border-radius:var(--radius);overflow:hidden;display:flex;align-items:center;justify-content:center;color:#8e8e93}.jeu-photo img{width:100%;height:100%;object-fit:cover;animation:zoom .6s cubic-bezier(.16,1,.3,1)}
+.jeu-score{display:flex;justify-content:space-between;padding:14px 2px;color:#8e8e93;font-size:14px}.jeu-score b{color:#fff;font-weight:500;margin-left:6px}
+.jeu-choix{display:grid;gap:8px}.jeu-choix button{text-align:left;padding:15px 18px;background:#141416;border:1px solid #2c2c2e;border-radius:14px;color:#fff}.jeu-choix button:disabled{opacity:.45}.jeu-choix .bon{opacity:1!important;border-color:#30d158;background:#0f2416}.jeu-choix .faux{opacity:1!important;border-color:#ff453a;background:#2a1210}
+.jeu-suite{display:grid;gap:8px;margin-top:16px}.jeu-suite:empty{display:none}.jeu-suivant{background:#fff;color:#000;border:0;border-radius:999px;padding:15px}
+.guide{border-top:1px solid #2c2c2e;padding:20px 0}.guide summary{font-size:20px;font-weight:300;cursor:pointer;color:#fff}.guide li{margin:8px 0;color:#d1d1d6}

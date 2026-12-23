@@ -384,13 +384,15 @@ function renderEnc() {
 }
 $("enc-grid").addEventListener("click", (e) => {
   const el = e.target.closest(".enc-card"); if (!el) return;
-  const c = findCar(el.dataset.mq, el.dataset.mod); if (!c) return;
+  const c = findCar(el.dataset.mq, el.dataset.mod); if (c) ouvrirModele(c);
+});
+function ouvrirModele(c) {
   $("detail-body").innerHTML = modelCardHtml(c) + `<button class="mini-btn" id="btn-spot-this">Spotter ce modèle</button>`;
   hydratePhotos($("detail-body"));
   ficheEnrichie($("detail-body"), c);
   $("btn-spot-this").addEventListener("click", () => { $("detail").classList.add("hidden"); $("marque").value = c.marque; $("modele").value = c.modele; updateBrandLogo(); showModelCard(); switchTab("ajout"); window.scrollTo(0, 0); });
   $("detail").classList.remove("hidden"); $("detail").querySelector(".modal-content").scrollTop = 0;
-});
+}
 ["enc-search", "enc-marque", "enc-cat", "enc-sort"].forEach((id) => $(id).addEventListener("input", renderEnc));
 
 /* ---------- Navigation et démarrage ---------- */
