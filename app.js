@@ -24,7 +24,13 @@ function ecrireFiches() {
     catch (x) { alert("Stockage plein : supprime des spots."); return false; }
   }
 }
-const poser = async (id, photo) => { await photos("readwrite", (s) => s.put(photo, id)); confirmees.set(id, photo); };
+/* Seconde copie dans un autre stockage du navigateur, relue si la base de photos a été vidée. */
+const coffre = {
+  poser: async (id, photo) => { try { await (await caches.open("spotgarage-coffre")).put("./coffre/" + id, new Response(photo)); } catch (e) {} },
+  lire: async (id) => { try { const r = await (await caches.open("spotgarage-coffre")).match("./coffre/" + id); return r ? await r.text() : null; } catch (e) { return null; } },
+  oter: async (id) => { try { await (await caches.open("spotgarage-coffre")).delete("./coffre/" + id); } catch (e) {} }
+};
+const poser = async (id, photo) => { await coffre.poser(id, photo); await photos("readwrite", (s) => s.put(photo, id)); confirmees.set(id, photo); };
 function save() {
   const ids = new Set();
   store.items.forEach((i) => {
@@ -33,7 +39,7 @@ function save() {
     ecrites.set(i.id, i.photo);
     poser(i.id, i.photo).then(ecrireFiches).catch(() => { ecrites.delete(i.id); alert("La photo n'a pas pu être enregistrée : libère de l'espace sur le téléphone."); });
   });
-  ecrites.forEach((v, id) => { if (ids.has(id)) return; ecrites.delete(id); photos("readwrite", (s) => s.delete(id)).catch(() => {}); });
+  ecrites.forEach((v, id) => { if (ids.has(id)) return; ecrites.delete(id); coffre.oter(id); photos("readwrite", (s) => s.delete(id)).catch(() => {}); });
   return ecrireFiches();
 }
 /* Photo supplémentaire du même spot, à défaut de couverture. */
@@ -62,8 +68,8 @@ async function chargerPhotos() {
     for (let essai = 0; essai < 3; essai++) {
       try {
         const p = await photos("readonly", (s) => s.get(i.id));
-        if (p) { i.photo = p; ecrites.set(i.id, p); confirmees.set(i.id, p); enAttente.delete(i.id); return; }
-        const autre = await secours(i.id);
+        if (p) { i.photo = p; ecrites.set(i.id, p); confirmees.set(i.id, p); enAttente.delete(i.id); coffre.poser(i.id, p); return; }
+        const autre = (await coffre.lire(i.id)) || (await secours(i.id));
         if (autre) { i.photo = autre; enAttente.delete(i.id); save(); } else panne = "absente du stockage";
         return;
       } catch (e) { panne = (e && (e.name + " " + e.message)) || "erreur inconnue"; basePhotos = null; await new Promise((ok) => setTimeout(ok, 300 * (essai + 1))); }
