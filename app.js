@@ -52,15 +52,18 @@ async function signalerPhotos(panne) {
   document.querySelector(".photos-ko")?.remove();
   const sans = store.items.filter((i) => !i.photo).length; if (!sans) return;
   let enBase = "?"; try { enBase = await photos("readonly", (s) => s.count()); } catch (e) {}
+  let copies = "?", durable = false; try { copies = (await (await caches.open("spotgarage-coffre")).keys()).length; durable = await navigator.storage.persisted(); } catch (e) {}
   document.querySelector(".photos-ko")?.remove();
   const zone = document.createElement("div"); zone.className = "photos-ko";
   const puce = (t, agir) => { const b = document.createElement("button"); b.type = "button"; b.className = "puce"; b.textContent = t; b.onclick = agir; return b; };
   const texte = document.createElement("p"); texte.textContent = `${sans} spot(s) sans ta photo`;
-  const detail = document.createElement("small"); detail.textContent = `Diagnostic : ${enBase} photo(s) en base pour ${store.items.length} spot(s), ${panne || "aucune erreur"}.`;
+  const detail = document.createElement("small"); detail.textContent = `Diagnostic : ${enBase} photo(s) en base pour ${store.items.length} spot(s), ${panne || "aucune erreur"}. Copies : ${copies}. Stockage protégé : ${durable ? "oui" : "non"}.`;
   zone.append(texte, puce("Remettre mes photos", () => window.remettrePhotos()), puce("Réessayer", () => { basePhotos = null; chargerPhotos(); }), puce("Masquer", () => zone.remove()), detail);
   $("grid").before(zone);
 }
 async function chargerPhotos() {
+  /* Demande au navigateur de ne pas purger les données de lui-même. */
+  try { navigator.storage.persist(); } catch (e) {}
   const anciens = [];
   store.items.forEach((i) => { if (i.photo === "idb") { i.photo = null; enAttente.add(i.id); } else if (i.photo) anciens.push(i); });
   let panne = "";
