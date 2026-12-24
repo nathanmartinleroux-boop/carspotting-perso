@@ -10,9 +10,9 @@ const nom = (i) => i.marque + " " + i.modele;
   // Regroupement : une version (« XM Label ») rejoint son modèle du catalogue (« XM »).
   const cleModele = (i) => {
     const m = String(i.modele).replace(/\s*\([^)]*\)/g, "").trim(), connu = findCar(i.marque, m);
-    if (connu) return norm(i.marque + " " + connu.modele);
+    if (connu && !connu.minimal) return norm(i.marque + " " + connu.modele);
     const mots = norm(m).split(/\s+/);
-    for (let n = mots.length - 1; n > 0; n--) { const c = findCar(i.marque, mots.slice(0, n).join(" ")); if (c) return norm(i.marque + " " + c.modele); }
+    for (let n = mots.length - 1; n > 0; n--) { const c = findCar(i.marque, mots.slice(0, n).join(" ")); if (c && !c.minimal) return norm(i.marque + " " + c.modele); }
     return norm(i.marque + " " + m);
   };
 const vignette = (i) => { if (!i.photo) return el("span", "vig", initials(i.marque)); const im = el("img", "vig"); im.src = i.photo; im.alt = ""; return im; };
