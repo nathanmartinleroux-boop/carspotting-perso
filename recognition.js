@@ -24,7 +24,7 @@ async function askGemini(parts, key, models = GEM_PHOTO, liste = false) {
   let last;
   for (const m of models) {
     try {
-      const j = await fetchJson("https://generativelanguage.googleapis.com/v1beta/models/" + m.id + ":generateContent", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify({ contents: [{ parts }], generationConfig: { temperature: 0.1, responseMimeType: "application/json", ...(m.think ? { thinkingConfig: m.think } : {}) } }) }, models === GEM_TEXT ? (liste ? 90000 : 30000) : 12000);
+      const j = await fetchJson("https://generativelanguage.googleapis.com/v1beta/models/" + m.id + ":generateContent", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify({ contents: [{ parts }], generationConfig: { temperature: 0.1, responseMimeType: "application/json", ...(m.think ? { thinkingConfig: m.think } : {}) } }) }, m.ms || (models === GEM_TEXT ? (liste ? 90000 : 30000) : 12000));
       const text = ((((j.candidates || [])[0] || {}).content || {}).parts || []).map((p) => p.text || "").join("");
       const o = JSON.parse(text.replace(/```(json)?/g, "").trim());
       return Array.isArray(o) && !liste ? o[0] : o;
@@ -32,8 +32,22 @@ async function askGemini(parts, key, models = GEM_PHOTO, liste = false) {
   }
   throw last;
 }
-const PROMPT = 'Identifie précisément la voiture principale visible (badges, calandre, feux, silhouette). Distingue les variantes proches : Ferrari 296 GTB ou GTS, Lamborghini Urus ou Urus Performante. Ne confonds pas le modèle d’origine avec un kit de préparateur/tuner (Brabus, Mansory, Manhart, Manthey, Alpina, Singer ou similaire) sans indice visuel explicite. Réponds uniquement en JSON valide, sans Markdown, selon ce schéma exact : {"brand":"marque constructeur","model":"nom commercial sans la marque","generation":"génération si identifiable","variant":"version/finition si identifiable","confidence":0.0,"alternatives":[{"brand":"","model":"","variant":""}]}. Confidence entre 0 et 1. Si incertain, indique la meilleure hypothèse et une confiance basse.';
-
+const PROMPT = `Identifie précisément la voiture principale visible. Procède par indices : badges et inscriptions, plaque ou numéro de série, livrée, phares, feux arrière, boucliers, jantes, proportions.
+Détermine toujours la génération, sans te fier à la seule silhouette :
+- Porsche 911 : G (1974-1989, pare-chocs à soufflets) ; 964 (1989-1994, boucliers lisses, phares dressés) ; 993 (1994-1998, phares ovales très inclinés, ailes arrière larges) ; 996 (1998-2005, phares « œuf au plat ») ; 997 (2004-2012, phares ovales, clignotants séparés) ; 991 (2012-2019, plus longue, feux arrière fins et séparés) ; 992 (2019 et après, bandeau lumineux arrière, poignées affleurantes).
+- Bentley Continental GT : I (2003-2011, flancs ronds et lisses) ; II (2011-2018, arête de hanche arrière très marquée) ; III (2018-2024, phares taillés comme du cristal, feux arrière ovales) ; IV (2024 et après, un seul phare par côté).
+Cherche les séries très limitées, exemplaires uniques, collaborations et préparations : Singer (base 964, « Reimagined by Singer »), Porsche Sonderwunsch, McLaren MSO, Bugatti sur mesure (Solitaire, Sur Mesure), Ferrari Special Projects, Lamborghini Ad Personam, Rolls-Royce Coachbuild, Bentley Mulliner, Brabus, Mansory, Manthey, RUF, livrées de marques de luxe. N'annonce une série, un préparateur ou une collaboration que si un indice visible le prouve ; sinon laisse "edition" vide.
+Réponds uniquement en JSON valide, sans Markdown : {"brand":"marque","model":"nom commercial sans la marque","generation":"code ou chiffre de génération","variant":"version ou finition","edition":"série spéciale, exemplaire unique, collaboration ou préparation prouvée, sinon vide","year":0,"power":0,"production":0,"price_eur":0,"category":"","confidence":0.0,"alternatives":[{"brand":"","model":"","variant":""}]}. year, power (ch), production (exemplaires) et price_eur : 0 si tu n'es pas sûr. confidence entre 0 et 1, basse en cas de doute.`;
+/* Réponse rapide, puis second avis d'un modèle plus précis pour les cas douteux ou les familles faciles à confondre. */
+async function identifier(parts, key) {
+  const r = await askGemini(parts, key), difficile = (x) => !x || !x.brand || (Number(x.confidence) || 0) < 0.85 || x.edition || /porsche|bentley|bugatti|mclaren|ferrari|singer|lamborghini/i.test(x.brand);
+  if (!difficile(r)) return r;
+  try { const s = await askGemini(parts, key, [{ ...FLASH, ms: 30000 }]); if (s && s.brand && s.model) return s; } catch (e) {}
+  return r;
+}
+/* Une série spéciale absente de la fiche trouvée garde son nom complet. */
+const couvre = (car, r) => !r.edition || mots(r.edition).filter((w) => !mots(car.marque).includes(w)).every((w) => mots(car.modele).includes(w));
+const nomComplet = (r) => [...new Set([r.model, r.generation, r.variant, r.edition].filter(Boolean).join(" ").split(/\s+/))].join(" ");
 const flat = (s) => norm(s).replace(/[^a-z0-9]+/g, "");
 const BRAND_ALIAS = { vw: "volkswagen", chevy: "chevrolet", mercedes: "mercedesbenz", mercedesamg: "mercedesbenz", alfa: "alfaromeo", delorean: "dmc", bmwm: "bmw" };
 const brandKey = (b) => BRAND_ALIAS[flat(b)] || flat(b);
@@ -48,7 +62,9 @@ function rankCars(r) {
   return CARS_DB.filter((c) => brandKey(c.marque) === bk && (!TUNERS.some((t) => flat(c.marque).includes(t)) || TUNERS.some((t) => flat(r.brand).includes(t)))).map((c) => {
     const nom = String(c.modele).replace(/\([^)]*\)/g, " "), need = [...new Set(mots(nom))].filter((w) => !mots(c.marque).includes(w));
     const gen = (String(c.modele).match(/\(([^)]*)\)/) || [])[1];
-    const ok = need.length && (need.every((w) => vus.has(w)) || flat(nom) === colle);
+    const code = (v) => (String(v || "").toLowerCase().match(/\b(\d{3}|[a-z]\d{2,3})\b/g) || []), ici = code(gen), lu = code(r.generation);
+    const contraire = ici.length && lu.length && !ici.some((x) => lu.includes(x));
+    const ok = !contraire && need.length && (need.every((w) => vus.has(w)) || flat(nom) === colle);
     let score = need.length * 10;
     if (gen && vus.has(flat(gen))) score += 5;
     if (r.year && c.annee) score -= Math.min(6, Math.abs(r.year - c.annee) / 3);
@@ -56,7 +72,7 @@ function rankCars(r) {
   }).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, 6);
 }
 function applyUnknown(r) {
-  $("marque").value = String(r.brand).slice(0, 40); $("modele").value = [r.model, r.generation || "", r.variant || ""].filter(Boolean).join(" ").trim().slice(0, 60);
+  $("marque").value = String(r.brand).slice(0, 40); $("modele").value = nomComplet(r).slice(0, 60);
   updateBrandLogo(); showModelCard();
   aiSpec = { annee: +r.year || null, puissance: +r.power || null, prod: +r.production ? r.production + " ex." : "", prixCourant: +r.price_eur || null };
   if (aiSpec.prixCourant) $("prix-perso").value = aiSpec.prixCourant;
@@ -64,7 +80,7 @@ function applyUnknown(r) {
   showRarity(noteRarete(aiSpec));
 }
 function showResult(r, source) {
-  const ranked = rankCars(r), best = ranked[0]?.car || null;
+  const ranked = rankCars(r), best = ranked[0]?.car && couvre(ranked[0].car, r) ? ranked[0].car : null;
   const conf = Number(r.confidence) || 0, name = best ? best.marque + " " + best.modele : r.brand + " " + r.model;
   aiSuggestion = { car: best || { marque: r.brand, modele: r.model }, src: [source] };
   if (best) { applyCandidate(best); aiSpec = null; }
@@ -107,7 +123,7 @@ async function analyzePhoto() {
     if (gem) try {
       say("Identification avec Gemini…");
       const parts = [{ text: PROMPT }, { inline_data: { mime_type: "image/jpeg", data: await photoB64(src, 1024) } }];
-      let r = await askGemini(parts, gem);
+      let r = await identifier(parts, gem);
       if (id !== scanId) return;
       if (r && r.brand && r.model) { showResult(r, "Gemini"); done = true; } else errors.push("Gemini ne voit pas de voiture identifiable.");
     } catch (e) { errors.push("Gemini : " + e.message); }

@@ -376,7 +376,7 @@ function showModelCard() {
 }
 
 /* ---------- Formulaire ---------- */
-const LOGO_ALIAS = { "Mercedes-Benz": "mercedes-benz", "Mercedes-AMG": "mercedes-amg", "DMC": "dmc", "Austin-Healey": "austin" };
+const LOGO_ALIAS = { "Mercedes-Benz": "mercedes-benz", "Mercedes-AMG": "mercedes-amg", "DMC": "dmc" };
 const initials = (b) => String(b || "?").split(/[^A-Za-z0-9]/).filter(Boolean).map((x) => x[0]).join("").slice(0, 2).toUpperCase();
 const brandLogoUrl = (brand) => "https://cdn.jsdelivr.net/gh/filippofilip95/car-logos-dataset@master/logos/thumb/" + (LOGO_ALIAS[brand] || slug(brand).replace(/^-|-$/g, "")) + ".png";
 const monogram = (brand) => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" rx="10" fill="#1c1c1e"/><text x="20" y="26" font-family="sans-serif" font-size="16" font-weight="700" text-anchor="middle" fill="#f5f5f7">${initials(brand)}</text></svg>`);

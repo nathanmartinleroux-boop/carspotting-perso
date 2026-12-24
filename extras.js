@@ -97,3 +97,15 @@ const suivre = () => { if (pilote) return; touche = false; clearTimeout(delai); 
 new ResizeObserver(() => { if (!rail.clientHeight) return; if (courant) centrer(courant); else rail.scrollTop = 0; }).observe(rail);
 choix.addEventListener("input", suivre); suivre();
 })();
+
+/* Effacement complet, après deux confirmations. */
+$("tout-effacer").onclick = async () => {
+  const n = store.items.length; if (!n) return alert("Il n'y a aucun spot à supprimer.");
+  if (!confirm(`Supprimer les ${n} spots et leurs photos ?`) || !confirm("Dernière confirmation : c'est définitif sur ce téléphone.")) return;
+  store.items.forEach((i) => window.SGDrive?.supprime(i.id));
+  store.items = []; save();
+  const vider = (base, table) => new Promise((ok) => { const r = indexedDB.open(base, 1); r.onupgradeneeded = () => r.result.createObjectStore(table); r.onerror = () => ok(); r.onsuccess = () => { try { const t = r.result.transaction(table, "readwrite"); t.objectStore(table).clear(); t.oncomplete = t.onabort = () => { r.result.close(); ok(); }; } catch (e) { ok(); } }; });
+  await Promise.all([vider("spotgarage-couvertures", "p"), vider("spotgarage-photos", "p"), vider("spotgarage-decoupes", "d"), window.caches?.delete("spotgarage-coffre")]);
+  try { const v = JSON.parse(localStorage.getItem("spotgarage_vitrines") || "[]"); localStorage.setItem("spotgarage_vitrines", JSON.stringify(v.map((x) => ({ ...x, spots: [] })))); } catch (e) {}
+  location.reload();
+};

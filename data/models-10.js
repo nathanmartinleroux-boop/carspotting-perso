@@ -61,6 +61,26 @@ Gordon Murray|T.50|2022|663|100|3500|Ventilateur aérodynamique
 Gordon Murray|T.50s Niki Lauda|2023|725|25|4000|Réservée au circuit
 Gordon Murray|T.33|2024|607|100|1800|Série limitée
 Red Bull|RB17|2025|1200|50|6000|Hypercar de circuit signée Adrian Newey
+Lamborghini|Sián FKP 37|2019|819|63|2500|Hybride à supercondensateur
+Lamborghini|Sián Roadster|2020|819|19|3000|Version découverte de la Sián
+Lamborghini|SC20|2020|770|1|0|Exemplaire unique de Squadra Corse
+Lamborghini|Invencible|2023|780|1|0|Exemplaire unique
+Lamborghini|Auténtica|2023|780|1|0|Exemplaire unique
+Ferrari|SP3JC|2018|740|2|0|Programme Special Projects
+Ferrari|Omologata|2020|800|1|0|Programme Special Projects
+Ferrari|BR20|2021|720|1|0|Programme Special Projects
+McLaren|X-1|2012|625|1|0|Carrosserie unique réalisée par MSO
+McLaren|MSO HS|2016|688|25|0|Série de McLaren Special Operations
+Aston Martin|Valkyrie AMR Pro|2021|1000|40|0|Réservée au circuit
+Aston Martin|DBS GT Zagato|2019|760|19|0|Collaboration avec Zagato
+Bentley|Mulliner Batur Convertible|2024|750|16|0|Carrosserie Mulliner
+Koenigsegg|Agera RS|2015|1176|27|0|Série limitée
+Pagani|Huayra Tricolore|2020|840|3|0|Hommage à la patrouille acrobatique italienne
+Porsche|911 Carrera 4 GTS Sally Special|2022|480|1|0|Exemplaire unique du programme Sonderwunsch
+Porsche|935 (2019)|2019|700|77|0|Série réservée au circuit
+Rolls-Royce|Amethyst Droptail|2023|593|1|0|Carrosserie sur commande
+Rolls-Royce|Arcadia Droptail|2024|593|1|0|Carrosserie sur commande
+Bugatti|Chiron|2016|1500|500|3000|Moteur W16 quadriturbo
 Mini|Red Bull (véhicule promotionnel)|2000|0|0|0|Véhicule publicitaire à canette géante, non destiné à la vente`;
 const mots = (c) => c.marque.toLowerCase() + "|" + (c.modele.replace(/[()]/g, " ").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").match(/[a-z0-9]+/g) || []).sort().join(" ");
 const nom = (c) => c.marque.toLowerCase() + "|" + (c.modele.replace(/\([^)]*\)/g, " ").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").match(/[a-z0-9]+/g) || []).sort().join(" ");

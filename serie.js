@@ -37,12 +37,16 @@ async function reconnaitre(l) {
     l.info = await infos(l.fichier);
     l.sous.textContent = [dateFr(l.info.date), l.info.lieu].filter(Boolean).join(", ");
     const key = GEM_KEY(); if (!key) throw new Error("clé Gemini absente");
-    const r = await askGemini([{ text: PROMPT }, { inline_data: { mime_type: "image/jpeg", data: await photoB64(l.photo, 1024) } }], key);
+    const r = await identifier([{ text: PROMPT }, { inline_data: { mime_type: "image/jpeg", data: await photoB64(l.photo, 1024) } }], key);
     if (!r || !r.brand || !r.model) throw new Error("voiture non identifiée");
-    const car = rankCars(r)[0]?.car;
+    const rangs = rankCars(r), car = rangs[0]?.car && couvre(rangs[0].car, r) ? rangs[0].car : null;
     if (l.marque.value || l.modele.value) return;
     l.marque.value = String(car ? car.marque : r.brand).slice(0, 40);
-    l.modele.value = String(car ? car.modele : [r.model, r.generation, r.variant].filter(Boolean).join(" ")).slice(0, 60);
+    l.modele.value = String(car ? car.modele : nomComplet(r)).slice(0, 60);
+    const sur = Math.round(Math.min(1, Number(r.confidence) || 0) * 100);
+    if (sur) l.sous.textContent += (l.sous.textContent ? " · " : "") + (sur < 70 ? "À vérifier, " : "") + "confiance " + sur + " %";
+    const autresChoix = [...rangs.map((x) => x.car), ...(r.alternatives || []).map((x) => x && x.brand && rankCars(x)[0]?.car)].filter((c, k, t) => c && c !== car && t.indexOf(c) === k).slice(0, 2);
+    if (autresChoix.length) { const rang = el("div", "actions"); autresChoix.forEach((c) => rang.append(bouton("puce", c.marque + " " + c.modele, () => { l.marque.value = c.marque; l.modele.value = c.modele; l.spec = null; compter(); }))); l.sous.after(rang); }
     if (!car) l.spec = { annee: +r.year || null, puissance: +r.power || null, prod: +r.production ? r.production + " ex." : "", prixCourant: +r.price_eur || null, categorie: CATS.includes(r.category) ? r.category : "" };
   } catch (e) { l.sous.textContent += (l.sous.textContent ? " · " : "") + "À saisir : " + e.message; }
 }

@@ -231,3 +231,4 @@ main{padding:24px 16px calc(96px + env(safe-area-inset-bottom))}#grid,#enc-grid{
 .ordre button:disabled{opacity:.3}
 
 .profil-google{display:flex;align-items:center;gap:10px;margin:8px 0 12px}.profil-google[hidden]{display:none}.profil-google img{border-radius:50%}
+#tout-effacer{color:#ff6961;margin-top:8px}
