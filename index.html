@@ -2,16 +2,16 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://cdn.jsdelivr.net https://cdn.simpleicons.org https://upload.wikimedia.org https://thumb.wikimedia.org https://wsrv.nl; connect-src 'self' blob: data: https://huggingface.co https://*.huggingface.co https://*.hf.co https://upload.wikimedia.org https://thumb.wikimedia.org https://cdn.jsdelivr.net https://generativelanguage.googleapis.com https://vision.googleapis.com https://storage.googleapis.com https://nominatim.openstreetmap.org https://en.wikipedia.org https://commons.wikimedia.org https://fr.wikipedia.org; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' https://accounts.google.com/gsi/style 'unsafe-inline'; img-src 'self' https://lh3.googleusercontent.com data: blob: https://cdn.jsdelivr.net https://cdn.simpleicons.org https://upload.wikimedia.org https://thumb.wikimedia.org https://wsrv.nl; frame-src https://accounts.google.com/gsi/; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/ blob: data: https://huggingface.co https://*.huggingface.co https://*.hf.co https://upload.wikimedia.org https://thumb.wikimedia.org https://cdn.jsdelivr.net https://generativelanguage.googleapis.com https://vision.googleapis.com https://storage.googleapis.com https://nominatim.openstreetmap.org https://en.wikipedia.org https://commons.wikimedia.org https://fr.wikipedia.org; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self';">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>SpotGarage</title>
-<link rel="stylesheet" href="style.css?v=62">
-<link rel="stylesheet" href="enc.css?v=62">
-<link rel="stylesheet" href="premium.css?v=62">
+<link rel="stylesheet" href="style.css?v=63">
+<link rel="stylesheet" href="enc.css?v=63">
+<link rel="stylesheet" href="premium.css?v=63">
 </head>
 <body>
 <header>
@@ -158,42 +158,43 @@
     <button type="button" id="diag-btn" class="mini-btn">Tester les photos</button>
     <pre id="diag-out" class="help" style="white-space:pre-wrap;word-break:break-all"></pre>
     </details>
-    <p class="help">Version 62 · Textes : Wikipédia (CC BY-SA). Photos : Wikimedia Commons, licences libres.</p>
+    <p class="help">Version 63 · Textes : Wikipédia (CC BY-SA). Photos : Wikimedia Commons, licences libres.</p>
     <h3>Installer l'appli</h3>
     <p class="help">Sur la version en ligne : menu Chrome (⋮) → « Ajouter à l'écran d'accueil ». L'appli fonctionne ensuite hors ligne.</p>
     <button id="btn-download" class="primary">Télécharger l'appli (fichier .html)</button>
     <p class="help">Fichier autonome à ouvrir avec Chrome. La reconnaissance et les photos demandent une connexion.</p>
   </div>
 </div>
-<script src="cars-data.js?v=62"></script>
-<script src="data/brands.js?v=62"></script>
-<script src="data/logos.js?v=62"></script>
-<script src="data/models-2.js?v=62"></script>
-<script src="data/models-3.js?v=62"></script>
-<script src="data/models-4.js?v=62"></script>
-<script src="data/models-5.js?v=62"></script>
-<script src="data/models-6.js?v=62"></script>
-<script src="data/models-7.js?v=62"></script>
-<script src="populaires.js?v=62"></script>
-<script src="data/models-8.js?v=62"></script>
-<script src="data/models-9.js?v=62"></script>
-<script src="data/models-10.js?v=62"></script>
-<script src="rarity.js?v=62"></script>
-<script src="types.js?v=62"></script>
-<script src="app.js?v=62"></script>
-<script src="recognition.js?v=62"></script>
-<script src="fiche.js?v=62"></script>
-<script src="apprendre.js?v=62"></script>
-<script src="ui.js?v=62"></script>
-<script src="stats.js?v=62"></script>
-<script src="extras.js?v=62"></script>
-<script src="detourage.js?v=62"></script>
-<script src="vitrines.js?v=62"></script>
-<script src="serie.js?v=62"></script>
-<script src="edit.js?v=62"></script>
-<script src="recup.js?v=62"></script>
-<script src="verre.js?v=62"></script>
-<script src="stats2.js?v=62"></script>
-<script src="data/fixes-2.js?v=62"></script>
+<script src="cars-data.js?v=63"></script>
+<script src="data/brands.js?v=63"></script>
+<script src="data/logos.js?v=63"></script>
+<script src="data/models-2.js?v=63"></script>
+<script src="data/models-3.js?v=63"></script>
+<script src="data/models-4.js?v=63"></script>
+<script src="data/models-5.js?v=63"></script>
+<script src="data/models-6.js?v=63"></script>
+<script src="data/models-7.js?v=63"></script>
+<script src="populaires.js?v=63"></script>
+<script src="data/models-8.js?v=63"></script>
+<script src="data/models-9.js?v=63"></script>
+<script src="data/models-10.js?v=63"></script>
+<script src="rarity.js?v=63"></script>
+<script src="types.js?v=63"></script>
+<script src="app.js?v=63"></script>
+<script src="recognition.js?v=63"></script>
+<script src="fiche.js?v=63"></script>
+<script src="apprendre.js?v=63"></script>
+<script src="ui.js?v=63"></script>
+<script src="stats.js?v=63"></script>
+<script src="extras.js?v=63"></script>
+<script src="detourage.js?v=63"></script>
+<script src="vitrines.js?v=63"></script>
+<script src="serie.js?v=63"></script>
+<script src="edit.js?v=63"></script>
+<script src="recup.js?v=63"></script>
+<script src="verre.js?v=63"></script>
+<script src="stats2.js?v=63"></script>
+<script src="drive.js?v=63"></script>
+<script src="data/fixes-2.js?v=63"></script>
 </body>
 </html>

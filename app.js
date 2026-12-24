@@ -505,7 +505,7 @@ function openDetail(id) {
   $("detail-body").innerHTML = html;
   hydratePhotos($("detail-body"));
   $("detail-body").querySelector(".main")?.addEventListener("click", (ev) => { $("lightbox-img").src = ev.target.src; $("lightbox").classList.remove("hidden"); });
-  $("btn-del").addEventListener("click", () => { if (confirm("Supprimer ce spotting ?")) { store.items = store.items.filter((x) => x.id !== id); save(); $("detail").classList.add("hidden"); renderGrid(); } });
+  $("btn-del").addEventListener("click", () => { if (confirm("Supprimer ce spotting ?")) { window.SGDrive?.supprime(id); store.items = store.items.filter((x) => x.id !== id); save(); $("detail").classList.add("hidden"); renderGrid(); } });
   ficheEnrichie($("detail-body"), findCar(i.marque, i.modele) || { marque: i.marque, modele: i.modele, annee: i.db && i.db.annee });
   const main = $("detail-body").querySelector("img.main"); if (main) main.onclick = () => { $("lightbox-img").src = main.src; $("lightbox").classList.remove("hidden"); };
   $("detail").classList.remove("hidden"); $("detail").querySelector(".modal-content").scrollTop = 0;
@@ -567,4 +567,4 @@ document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () 
   $("date").value = new Date().toISOString().slice(0, 10);
   renderBrandOptions(); renderModelOptions(); gvState(); renderGrid();
 })();
-chargerPhotos();
+const photosPretes = chargerPhotos();

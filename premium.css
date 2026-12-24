@@ -229,3 +229,5 @@ main{padding:24px 16px calc(96px + env(safe-area-inset-bottom))}#grid,#enc-grid{
 .ordre .vue img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px;display:block}
 .ordre .actions{display:flex;gap:6px;justify-content:center;margin-top:6px}
 .ordre button:disabled{opacity:.3}
+
+.profil-google{display:flex;align-items:center;gap:10px;margin:8px 0 12px}.profil-google[hidden]{display:none}.profil-google img{border-radius:50%}
