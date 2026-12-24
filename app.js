@@ -538,6 +538,5 @@ document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () 
   $("f-annee").innerHTML += opts([...new Set(CARS_DB.map((c) => c.annee).filter(Boolean))].sort((a, b) => b - a).map(String));
   $("date").value = new Date().toISOString().slice(0, 10);
   renderBrandOptions(); renderModelOptions(); gvState(); renderGrid();
-  const s = document.createElement("script"); s.src = "stats.js"; document.body.appendChild(s);
 })();
 chargerPhotos();

@@ -200,7 +200,23 @@ main{padding:24px 16px calc(96px + env(safe-area-inset-bottom))}#grid,#enc-grid{
 .photos-ko small{opacity:.6}
 .recup-choix{width:100%}
 
-.profil path,.profil circle{vector-effect:non-scaling-stroke;stroke-width:1px}
-.profil .corps{stroke-width:1.4px}
-.profil .detail{stroke-opacity:.6}
 .tuile .profil{width:100%;height:auto;aspect-ratio:290/104}
+
+/* Tableau de bord : cartes de tailles différentes, chiffres affirmés */
+#stats .stat-cards{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+#stats .stat-cards .card{grid-column:span 3;display:flex;flex-direction:column;justify-content:space-between;gap:8px;margin:0;min-width:0}
+#stats .stat-cards .card b{font-weight:600;font-size:44px}
+#stats .stat-cards .card:nth-child(1){grid-column:span 4;grid-row:span 2}
+#stats .stat-cards .card:nth-child(1) b{font-size:96px;letter-spacing:-.05em}
+#stats .stat-cards .card:nth-child(2),#stats .stat-cards .card:nth-child(3){grid-column:span 2}
+#stats .stat-cards .card:nth-child(5){grid-column:span 4}
+#stats .stat-cards .card:nth-child(5) b{font-size:26px;line-height:1.15;word-break:normal;overflow-wrap:break-word}
+#stats .stat-cards .card:nth-child(6){grid-column:span 2}
+#stats .stat-cards .card:nth-child(7){grid-column:span 6}
+#stats .stat-cards .card:nth-child(7) b{font-size:52px}
+#stats .total strong{font-weight:600;font-size:44px}
+#stats h3,#stats .vedette strong{font-weight:600}
+#stats .tuiles .tuile b{font-weight:600;font-size:30px}
+#stats .tuiles .tuile:first-child:not(.marque){grid-column:1/-1}
+#stats .tuiles .tuile:first-child:not(.marque) .profil{max-width:280px}
+#stats .tuiles .tuile:first-child:not(.marque) b{font-size:48px}
