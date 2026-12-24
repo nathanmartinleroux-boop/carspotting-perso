@@ -14,26 +14,45 @@ const photos = async (mode, agir) => {
   const d = await (basePhotos || (basePhotos = new Promise((ok, ko) => { const r = indexedDB.open("spotgarage-couvertures", 1); r.onupgradeneeded = () => r.result.createObjectStore("p"); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); })));
   return new Promise((ok, ko) => { const t = d.transaction("p", mode), r = agir(t.objectStore("p")); t.oncomplete = () => ok(r.result); t.onerror = t.onabort = () => ko(t.error); });
 };
-const ecrites = new Map(), enAttente = new Set();
+const ecrites = new Map(), confirmees = new Map(), enAttente = new Set();
+/* La mention "idb" ne remplace la photo qu'une fois son écriture confirmée par le téléphone. */
+function ecrireFiches() {
+  const fiches = (tout) => JSON.stringify(store.items.map((i) => (i.photo ? (tout || confirmees.get(i.id) === i.photo ? { ...i, photo: "idb" } : i) : enAttente.has(i.id) ? { ...i, photo: "idb" } : i)));
+  try { localStorage.setItem("spotgarage_items", fiches(false)); return true; }
+  catch (e) {
+    try { localStorage.setItem("spotgarage_items", fiches(true)); return true; }
+    catch (x) { alert("Stockage plein : supprime des spots."); return false; }
+  }
+}
+const poser = async (id, photo) => { await photos("readwrite", (s) => s.put(photo, id)); confirmees.set(id, photo); };
 function save() {
   const ids = new Set();
   store.items.forEach((i) => {
     ids.add(i.id);
     if (!i.photo || ecrites.get(i.id) === i.photo) return;
     ecrites.set(i.id, i.photo);
-    photos("readwrite", (s) => s.put(i.photo, i.id)).catch(() => { ecrites.delete(i.id); alert("La photo n'a pas pu être enregistrée : libère de l'espace sur le téléphone."); });
+    poser(i.id, i.photo).then(ecrireFiches).catch(() => { ecrites.delete(i.id); alert("La photo n'a pas pu être enregistrée : libère de l'espace sur le téléphone."); });
   });
   ecrites.forEach((v, id) => { if (ids.has(id)) return; ecrites.delete(id); photos("readwrite", (s) => s.delete(id)).catch(() => {}); });
-  try { localStorage.setItem("spotgarage_items", JSON.stringify(store.items.map((i) => (i.photo || enAttente.has(i.id) ? { ...i, photo: "idb" } : i)))); return true; }
-  catch (e) { alert("Stockage plein : supprime des spots."); return false; }
+  return ecrireFiches();
 }
+/* Photo supplémentaire du même spot, à défaut de couverture. */
+const secours = (id) => new Promise((ok) => {
+  const r = indexedDB.open("spotgarage-photos", 1); r.onupgradeneeded = () => r.result.createObjectStore("p"); r.onerror = () => ok(null);
+  r.onsuccess = () => { try { const q = r.result.transaction("p").objectStore("p").get(id); q.onsuccess = () => { r.result.close(); ok(q.result?.[0] || null); }; q.onerror = () => ok(null); } catch (e) { ok(null); } };
+});
 /* À l'ouverture : relit les photos et déplace celles de l'ancien format, sans rien effacer avant leur copie. */
-function signalerPhotos(panne) {
-  document.querySelector(".photos-ko")?.remove(); if (!enAttente.size) return;
-  const b = document.createElement("button"); b.type = "button"; b.className = "puce photos-ko";
-  b.textContent = `${enAttente.size} photo(s) introuvable(s) : ${panne || "cause inconnue"}. Toucher pour réessayer.`;
-  b.onclick = () => { basePhotos = null; chargerPhotos(); };
-  $("grid").before(b);
+async function signalerPhotos(panne) {
+  document.querySelector(".photos-ko")?.remove();
+  const sans = store.items.filter((i) => !i.photo).length; if (!sans) return;
+  let enBase = "?"; try { enBase = await photos("readonly", (s) => s.count()); } catch (e) {}
+  document.querySelector(".photos-ko")?.remove();
+  const zone = document.createElement("div"); zone.className = "photos-ko";
+  const puce = (t, agir) => { const b = document.createElement("button"); b.type = "button"; b.className = "puce"; b.textContent = t; b.onclick = agir; return b; };
+  const texte = document.createElement("p"); texte.textContent = `${sans} spot(s) sans ta photo`;
+  const detail = document.createElement("small"); detail.textContent = `Diagnostic : ${enBase} photo(s) en base pour ${store.items.length} spot(s), ${panne || "aucune erreur"}.`;
+  zone.append(texte, puce("Remettre mes photos", () => window.remettrePhotos()), puce("Réessayer", () => { basePhotos = null; chargerPhotos(); }), puce("Masquer", () => zone.remove()), detail);
+  $("grid").before(zone);
 }
 async function chargerPhotos() {
   const anciens = [];
@@ -43,7 +62,9 @@ async function chargerPhotos() {
     for (let essai = 0; essai < 3; essai++) {
       try {
         const p = await photos("readonly", (s) => s.get(i.id));
-        if (p) { i.photo = p; ecrites.set(i.id, p); enAttente.delete(i.id); } else panne = "absente du stockage";
+        if (p) { i.photo = p; ecrites.set(i.id, p); confirmees.set(i.id, p); enAttente.delete(i.id); return; }
+        const autre = await secours(i.id);
+        if (autre) { i.photo = autre; enAttente.delete(i.id); save(); } else panne = "absente du stockage";
         return;
       } catch (e) { panne = (e && (e.name + " " + e.message)) || "erreur inconnue"; basePhotos = null; await new Promise((ok) => setTimeout(ok, 300 * (essai + 1))); }
     }
@@ -51,7 +72,7 @@ async function chargerPhotos() {
   const aLire = store.items.filter((x) => enAttente.has(x.id));
   for (let k = 0; k < aLire.length; k += 4) { await Promise.all(aLire.slice(k, k + 4).map(lire)); renderGrid(); }
   try {
-    for (const i of anciens) { await photos("readwrite", (s) => s.put(i.photo, i.id)); ecrites.set(i.id, i.photo); }
+    for (const i of anciens) { await poser(i.id, i.photo); ecrites.set(i.id, i.photo); }
     if (anciens.length) save();
     navigator.storage?.persist?.();
   } catch (e) { panne = e?.message || panne; }
@@ -82,7 +103,7 @@ $("gv-save").addEventListener("click", () => { const k = $("gv-key").value.trim(
 $("gv-clear").addEventListener("click", () => { localStorage.removeItem("spotgarage_gv_key"); gvState(); });
 
 /* ---------- Export en un seul fichier ---------- */
-const APP_FILES = ["style.css", "enc.css", "premium.css", "cars-data.js", "data/brands.js", "data/logos.js", "data/models-2.js", "data/models-3.js", "data/models-4.js", "data/models-5.js", "data/models-6.js", "data/models-7.js", "populaires.js", "data/models-8.js", "data/models-9.js", "data/models-10.js", "rarity.js", "app.js", "recognition.js", "fiche.js", "ui.js", "extras.js", "detourage.js", "vitrines.js", "serie.js", "verre.js", "types.js", "stats2.js", "vitrines.js", "serie.js", "verre.js", "types.js", "stats2.js", "apprendre.js", "data/fixes-2.js", "stats.js"];
+const APP_FILES = ["style.css", "enc.css", "premium.css", "cars-data.js", "data/brands.js", "data/logos.js", "data/models-2.js", "data/models-3.js", "data/models-4.js", "data/models-5.js", "data/models-6.js", "data/models-7.js", "populaires.js", "data/models-8.js", "data/models-9.js", "data/models-10.js", "rarity.js", "app.js", "recognition.js", "fiche.js", "ui.js", "extras.js", "detourage.js", "vitrines.js", "serie.js", "recup.js", "verre.js", "types.js", "stats2.js", "vitrines.js", "serie.js", "verre.js", "types.js", "stats2.js", "apprendre.js", "data/fixes-2.js", "stats.js"];
 $("btn-download").addEventListener("click", async () => {
   const btn = $("btn-download"), old = btn.textContent; btn.disabled = true; btn.textContent = "Préparation du fichier…";
   try {
