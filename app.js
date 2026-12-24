@@ -17,7 +17,7 @@ const photos = async (mode, agir) => {
 const ecrites = new Map(), confirmees = new Map(), enAttente = new Set();
 /* La mention "idb" ne remplace la photo qu'une fois son écriture confirmée par le téléphone. */
 function ecrireFiches() {
-  const fiches = (tout) => JSON.stringify(store.items.map((i) => (i.photo ? (tout || confirmees.get(i.id) === i.photo ? { ...i, photo: "idb" } : i) : enAttente.has(i.id) ? { ...i, photo: "idb" } : i)));
+  const fiches = (leger) => JSON.stringify(store.items.map((i) => (i.photo ? (confirmees.get(i.id) === i.photo ? { ...i, photo: "idb" } : leger ? { ...i, photo: null } : i) : enAttente.has(i.id) ? { ...i, photo: "idb" } : i)));
   try { localStorage.setItem("spotgarage_items", fiches(false)); return true; }
   catch (e) {
     try { localStorage.setItem("spotgarage_items", fiches(true)); return true; }
@@ -30,14 +30,38 @@ const coffre = {
   lire: async (id) => { try { const r = await (await caches.open("spotgarage-coffre")).match("./coffre/" + id); return r ? await r.text() : null; } catch (e) { return null; } },
   oter: async (id) => { try { await (await caches.open("spotgarage-coffre")).delete("./coffre/" + id); } catch (e) {} }
 };
-const poser = async (id, photo) => { await coffre.poser(id, photo); await photos("readwrite", (s) => s.put(photo, id)); confirmees.set(id, photo); };
+/* Trois essais : la base est rouverte si le téléphone l'a fermée, puis la photo est allégée. */
+let derniereErreur = "", alerteOuverte = false;
+const alleger = async (src) => {
+  const im = new Image(); im.src = src; await im.decode();
+  const k = Math.min(1, 960 / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+  c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); return c.toDataURL("image/jpeg", .72);
+};
+const poser = async (id, photo) => {
+  let version = photo;
+  for (let essai = 0; ; essai++) {
+    try { await photos("readwrite", (s) => s.put(version, id)); break; }
+    catch (e) {
+      derniereErreur = e?.name || "erreur inconnue"; basePhotos = null;
+      if (essai === 2) throw e;
+      if (essai === 1) version = await alleger(photo).catch(() => photo);
+    }
+  }
+  confirmees.set(id, photo); coffre.oter(id);
+};
+const place = async () => { try { const e = await navigator.storage.estimate(), mo = (v) => Math.round(v / 1048576); return `${mo(e.usage)} Mo utilisés sur ${mo(e.quota)} Mo autorisés`; } catch (x) { return "place inconnue"; } };
+async function signalerEchec() {
+  if (alerteOuverte) return; alerteOuverte = true;
+  alert(`La photo n'a pas pu être enregistrée (${derniereErreur}, ${await place()}). Libère de l'espace sur le téléphone et garde la photo dans ta galerie.`);
+  alerteOuverte = false;
+}
 function save() {
   const ids = new Set();
   store.items.forEach((i) => {
     ids.add(i.id);
     if (!i.photo || ecrites.get(i.id) === i.photo) return;
     ecrites.set(i.id, i.photo);
-    poser(i.id, i.photo).then(ecrireFiches).catch(() => { ecrites.delete(i.id); alert("La photo n'a pas pu être enregistrée : libère de l'espace sur le téléphone."); });
+    poser(i.id, i.photo).then(ecrireFiches).catch(() => { ecrites.delete(i.id); signalerEchec(); });
   });
   ecrites.forEach((v, id) => { if (ids.has(id)) return; ecrites.delete(id); coffre.oter(id); photos("readwrite", (s) => s.delete(id)).catch(() => {}); });
   return ecrireFiches();
@@ -52,12 +76,13 @@ async function signalerPhotos(panne) {
   document.querySelector(".photos-ko")?.remove();
   const sans = store.items.filter((i) => !i.photo).length; if (!sans) return;
   let enBase = "?"; try { enBase = await photos("readonly", (s) => s.count()); } catch (e) {}
-  let copies = "?", durable = false; try { copies = (await (await caches.open("spotgarage-coffre")).keys()).length; durable = await navigator.storage.persisted(); } catch (e) {}
+  let durable = false; try { durable = await navigator.storage.persisted(); } catch (e) {}
+  const espace = await place();
   document.querySelector(".photos-ko")?.remove();
   const zone = document.createElement("div"); zone.className = "photos-ko";
   const puce = (t, agir) => { const b = document.createElement("button"); b.type = "button"; b.className = "puce"; b.textContent = t; b.onclick = agir; return b; };
   const texte = document.createElement("p"); texte.textContent = `${sans} spot(s) sans ta photo`;
-  const detail = document.createElement("small"); detail.textContent = `Diagnostic : ${enBase} photo(s) en base pour ${store.items.length} spot(s), ${panne || "aucune erreur"}. Copies : ${copies}. Stockage protégé : ${durable ? "oui" : "non"}.`;
+  const detail = document.createElement("small"); detail.textContent = `Diagnostic : ${enBase} photo(s) en base pour ${store.items.length} spot(s), ${panne || "aucune erreur"}. ${espace}. Dernier échec d'écriture : ${derniereErreur || "aucun"}. Stockage protégé : ${durable ? "oui" : "non"}.`;
   zone.append(texte, puce("Remettre mes photos", () => window.remettrePhotos()), puce("Réessayer", () => { basePhotos = null; chargerPhotos(); }), puce("Masquer", () => zone.remove()), detail);
   $("grid").before(zone);
 }
@@ -65,13 +90,13 @@ async function chargerPhotos() {
   /* Demande au navigateur de ne pas purger les données de lui-même. */
   try { navigator.storage.persist(); } catch (e) {}
   const anciens = [];
-  store.items.forEach((i) => { if (i.photo === "idb") { i.photo = null; enAttente.add(i.id); } else if (i.photo) anciens.push(i); });
+  store.items.forEach((i) => { if (i.photo && i.photo !== "idb") anciens.push(i); else { i.photo = null; enAttente.add(i.id); } });
   let panne = "";
   const lire = async (i) => {
     for (let essai = 0; essai < 3; essai++) {
       try {
         const p = await photos("readonly", (s) => s.get(i.id));
-        if (p) { i.photo = p; ecrites.set(i.id, p); confirmees.set(i.id, p); enAttente.delete(i.id); coffre.poser(i.id, p); return; }
+        if (p) { i.photo = p; ecrites.set(i.id, p); confirmees.set(i.id, p); enAttente.delete(i.id); coffre.oter(i.id); return; }
         const autre = (await coffre.lire(i.id)) || (await secours(i.id));
         if (autre) { i.photo = autre; enAttente.delete(i.id); save(); } else panne = "absente du stockage";
         return;
@@ -189,8 +214,8 @@ $("ai-dismiss").addEventListener("click", () => $("ai-result").classList.add("hi
 async function reduirePhoto(file) {
   const im = new Image(), url = URL.createObjectURL(file); im.src = url;
   try { await im.decode(); } finally { URL.revokeObjectURL(url); }
-  const k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
-  c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); return c.toDataURL("image/jpeg", .85);
+  const k = Math.min(1, 1280 / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+  c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); return c.toDataURL("image/jpeg", .8);
 }
 function readPhoto(file) {
   if (!file.type.startsWith("image/")) { alert("Ce fichier n'est pas une image."); return; }
