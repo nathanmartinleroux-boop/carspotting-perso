@@ -7,7 +7,7 @@ function typeDe(mq, mod, c = {}) {
   if (est(/Cayenne|Macan|Urus|Purosangue|Bentayga|Cullinan|DBX|Levante|Grecale|Stelvio|Tonale|GL[ABCES]\b|GL[ABCES] |Range Rover|Evoque|Velar|Discovery|[EF]-Pace|Tucson|Santa Fe|Qashqai|Juke|^[2-5]008|Captur|Kadjar|Austral|Arkana|Duster|Tiguan|Touareg|T-Roc|T-Cross|RAV4|CR-V|HR-V|CX-\d|Sportage|Sorento|Kuga|Model [XY]|XC\d0|Ateca|Karoq|Kodiaq|Formentor|Aircross|Yaris Cross|Countryman|\bSUV\b/i) || (mq === "BMW" && est(/^X[1-7M]/)) || (mq === "Audi" && est(/^(RS ?|S)?Q\d/)) || (mq === "Lexus" && est(/^(UX|NX|RX|LX|GX)\b/))) return "SUV";
   if (est(/Scenic|Scénic|Espace|Zafira|Touran|Sharan|Picasso|Multipla|Classe V|Alphard|Transporter|Combi|Type 2|Berlingo|Kangoo/i)) return "Monospace";
   if (((prix >= 9e5 || ch >= 900) && an >= 1990) || est(/Chiron|Veyron|LaFerrari|^P1\b|^918/)) return "Hypercar";
-  if (mq === "Porsche" && est(/\bGT[234]\b/) && !est(/Spyder/)) return "Sportive";
+  if (mq === "Porsche" && est(/\bGT[234]\b/) && !est(/Spyder/)) return "Supercar";
   if (est(/Cabrio|Spider|Spyder|Roadster|Convertible|Volante|Targa|Barchetta|Speedster|MX-5|Boxster|Droptail|^Z[1348]\b|SLK|^SL\b|Elise|Aperta/i)) return "Cabriolet";
   if (est(/Avant\b|Touring|Break|\bSW\b|Shooting|Estate|Sport Turismo|Variant|Wagon/i)) return "Break";
   if (/^(Ferrari|Lamborghini|McLaren|Pagani|Koenigsegg|Bugatti|Gordon Murray)$/.test(mq) || est(/^R8\b|NSX|AMG GT\b|SLS|SLR|^GT ?\((2005|2017)\)|Carrera GT/i)) return "Supercar";
@@ -19,4 +19,4 @@ function typeDe(mq, mod, c = {}) {
   return c.catBase === "Sportive" ? "Sportive" : "Berline";
 }
 /* Profils découpés dans la planche validée (un modèle emblématique par type). */
-const SILHOUETTES = Object.fromEntries(TYPES.map((t) => [t, `<img class="profil" alt="" width="600" height="195" src="types/${t.toLowerCase().replace("é", "e").replace("-", "")}.png?v=56">`]));
+const SILHOUETTES = Object.fromEntries(TYPES.map((t) => [t, `<img class="profil" alt="" width="600" height="195" src="types/${t.toLowerCase().replace("é", "e").replace("-", "")}.png?v=57">`]));
