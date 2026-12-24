@@ -7,6 +7,14 @@ const el = (tag, cls, texte) => { const n = document.createElement(tag); if (cls
 const bouton = (cls, texte, agir) => { const b = el("button", cls, texte); b.type = "button"; b.onclick = agir; return b; };
 const spot = (id) => store.items.find((i) => i.id === id);
 const nom = (i) => i.marque + " " + i.modele;
+  // Regroupement : une version (« XM Label ») rejoint son modèle du catalogue (« XM »).
+  const cleModele = (i) => {
+    const m = String(i.modele).replace(/\s*\([^)]*\)/g, "").trim(), connu = findCar(i.marque, m);
+    if (connu) return norm(i.marque + " " + connu.modele);
+    const mots = norm(m).split(/\s+/);
+    for (let n = mots.length - 1; n > 0; n--) { const c = findCar(i.marque, mots.slice(0, n).join(" ")); if (c) return norm(i.marque + " " + c.modele); }
+    return norm(i.marque + " " + m);
+  };
 const vignette = (i) => { if (!i.photo) return el("span", "vig", initials(i.marque)); const im = el("img", "vig"); im.src = i.photo; im.alt = ""; return im; };
 const ouvrirFeuille = (titre, sous) => { const c = $("detail-body"); c.replaceChildren(el("h2", "d-title", titre), el("p", "d-sub", sous || "")); $("detail").classList.remove("hidden"); $("detail").querySelector(".modal-content").scrollTop = 0; return c; };
 const fermer = () => $("detail").classList.add("hidden");
@@ -102,7 +110,7 @@ function ranger() {
     c.classList.remove("cache", "groupe"); c.querySelector(".nb")?.remove(); delete c.dataset.groupe;
     if ((v && !v.spots.includes(i.id)) || (favs && !i.fav)) { c.classList.add("cache"); return; }
     visibles++;
-    const cle = norm(nom(i)), g = groupes.get(cle);
+    const cle = cleModele(i), g = groupes.get(cle);
     if (grouper && g) { g.ids.push(i.id); c.classList.add("cache"); } else groupes.set(grouper ? cle : i.id, { tete: c, ids: [i.id] });
   });
   groupes.forEach((g, cle) => {
@@ -117,10 +125,10 @@ const rouvrir = (id) => { const c = grid.querySelector(`.spot-card[data-id="${Nu
 grid.addEventListener("click", (e) => {
   const c = e.target.closest(".spot-card"); if (direct || !c || !c.dataset.groupe) return;
   e.stopPropagation();
-  const g = groupes.get(c.dataset.groupe), liste = g.ids.map(spot).filter(Boolean), f = ouvrirFeuille(nom(liste[0]), liste.length + " spots de ce modèle");
+  const g = groupes.get(c.dataset.groupe), liste = g.ids.map(spot).filter(Boolean), f = ouvrirFeuille(liste.map(nom).sort((a, b) => a.length - b.length)[0], liste.length + " spots de ce modèle");
   liste.forEach((i) => {
     const l = bouton("ligne", "", () => rouvrir(i.id)), t = el("span", "texte");
-    t.append(el("b", "", [dateFr(i.date), i.heure].filter(Boolean).join(" à ") || "Date non précisée"), el("small", "", i.lieu || "Lieu non précisé")); l.append(vignette(i), t); f.append(l);
+    t.append(el("b", "", [dateFr(i.date), i.heure].filter(Boolean).join(" à ") || "Date non précisée"), el("small", "", [i.modele, i.lieu || "Lieu non précisé"].join(", "))); l.append(vignette(i), t); f.append(l);
   });
 }, true);
 /* Sur la fiche d'un spot : ses photos et ses vitrines. */
