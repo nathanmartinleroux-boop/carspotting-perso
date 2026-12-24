@@ -19,4 +19,4 @@ function typeDe(mq, mod, c = {}) {
   return c.catBase === "Sportive" ? "Sportive" : "Berline";
 }
 /* Profils découpés dans la planche validée (un modèle emblématique par type). */
-const SILHOUETTES = Object.fromEntries(TYPES.map((t) => [t, `<img class="profil" alt="" width="600" height="195" src="types/${t.toLowerCase().replace("é", "e").replace("-", "")}.png?v=57">`]));
+const SILHOUETTES = Object.fromEntries(TYPES.map((t) => [t, `<img class="profil" alt="" width="600" height="195" src="types/${t.toLowerCase().replace("é", "e").replace("-", "")}.png?v=59">`]));
