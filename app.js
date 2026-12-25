@@ -250,7 +250,7 @@ const refusees = () => { try { return JSON.parse(localStorage.getItem(KO_KEY)) |
 function wikiPhotos(c) {
   const key = c.marque + "|" + c.modele, ko = refusees(), garde = wikiCache()[key]?.filter((u) => !ko.includes(u));
   if (garde?.length) return Promise.resolve(garde);
-  if (!enCours.has(key)) enCours.set(key, chercherPhotos(c, key).finally(() => enCours.delete(key)));
+  if (!enCours.has(key)) enCours.set(key, chercherPhotos(c, key).then((u) => u.length ? u : photosProches(c, key)).finally(() => enCours.delete(key)));
   return enCours.get(key);
 }
 /* Un mot qui désigne une variante, présent dans le titre mais pas dans le nom du modèle, écarte la photo. */
@@ -270,14 +270,16 @@ async function chercherPhotos(c, key) {
   const borne = c.fin > 0 ? c.fin + 1 : suite.length ? Math.min(...suite) : c.fin === 0 ? 9999 : c.annee + 8;
   const okYear = (t) => { const y = +((t.match(/\b(19[5-9]\d|20[0-3]\d)\b/) || [])[1] || 0); return !y || !c.annee || (y >= c.annee - 1 && (c.annee < 1995 || y <= borne)); };
   /* Tous les mots du modèle, la marque, aucune variante en trop. */
-  const convient = (t) => { const m = termes(t); return need.every((w) => m.has(w)) && alias.some((a) => m.has(a)) && !VARIANTES.some((v) => m.has(v) && !voulu.has(v)) && !HORS_SUJET.test(t) && okYear(t); };
+  const convient = (t) => { const m = termes(t); return need.every((w) => m.has(w)) && alias.some((a) => m.has(a)) && !VARIANTES.some((v) => m.has(v) && !voulu.has(v)) && !horsSujet(t) && okYear(t); };
+  const nomVoulu = norm(c.marque + " " + c.modele);
+  const horsSujet = (t) => (t.match(new RegExp(HORS_SUJET.source, "gi")) || []).some((w) => !nomVoulu.includes(norm(w)));
   const ko = refusees();
   let urls = [];
   try {
     const code = g && !/^(19|20)\d\d$/.test(g) ? " " + gen : "";
     for (const q of [...new Set([marque + " " + court + code, marque + " " + court])]) {
       const j = await poli("https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=40&gsrsearch=" + encodeURIComponent(q) + "&prop=imageinfo&iiprop=url|mime&iiurlwidth=500");
-      const bons = Object.values(j.query?.pages || {}).filter((p) => { const t = p.title.replace(/^File:/, ""); return p.imageinfo?.[0]?.mime === "image/jpeg" && !BAD_PHOTO.test(t) && convient(t); });
+      const bons = Object.values(j.query?.pages || {}).filter((p) => { const t = p.title.replace(/^File:/, ""); return p.imageinfo?.[0]?.mime === "image/jpeg" && !BAD_PHOTO.test(/^seat$/i.test(c.marque) ? t.replace(/seat/gi, "") : t) && convient(t); });
       /* La génération demandée passe en premier. */
       const note = (p) => (g && termes(p.title).has(g) ? 0 : 1000) + (/\b(19|20)\d\d\b/.test(p.title) ? 0 : 500) + p.index;
       urls = bons.sort((a, b) => note(a) - note(b)).map((p) => p.imageinfo[0].thumburl).filter((u) => !ko.includes(u)).slice(0, 4);
@@ -291,6 +293,26 @@ async function chercherPhotos(c, key) {
   } catch (e) { return []; }
   if (urls.length) { const cache = wikiCache(); cache[key] = urls; wikiSave(cache); }
   return urls;
+}
+/* Série spéciale sans photo : on montre le modèle dont elle dérive, en le signalant. */
+const PROCHE_KEY = "spotgarage_photos_proches";
+const proches = () => { try { return JSON.parse(localStorage.getItem(PROCHE_KEY)) || []; } catch (e) { return []; } };
+async function photosProches(c, key) {
+  let marque = c.marque, mots = String(c.modele).replace(/\([^)]*\)/g, " ").trim().split(/\s+/);
+  const autre = [...new Set(CARS_DB.map((x) => x.marque))].find((m) => m !== c.marque && norm(c.modele).startsWith(norm(m) + " "));
+  if (autre) { marque = autre; mots = mots.slice(autre.split(" ").length); } else mots.pop();
+  for (let essai = 0; mots.length && essai < 3; essai++, mots.pop()) {
+    const modele = mots.join(" ");
+    if (modele.length < 2) break;
+    const u = await chercherPhotos({ marque, modele, annee: 0, fin: 0 }, key);
+    if (u.length) { try { localStorage.setItem(PROCHE_KEY, JSON.stringify([...new Set([...proches(), key])])); } catch (e) {} return u; }
+  }
+  return [];
+}
+/* Aucune photo trouvée : silhouette du type de véhicule, pour ne jamais laisser de carte vide. */
+function sansPhoto(el, c) {
+  el.innerHTML = SILHOUETTES[typeDe(c.marque, c.modele, c)] + '<em class="note-photo">Pas encore de photo</em>';
+  el.classList.add("sans-photo");
 }
 /* « Ce n'est pas le bon modèle » : la photo visible est écartée pour de bon. */
 function boutonPhotoKo(el, c) {
@@ -327,16 +349,18 @@ function hydratePhotos(root) {
     const io = new IntersectionObserver((es) => es.forEach((en) => {
       if (!en.isIntersecting) return; io.disconnect();
       wikiPhotos(c).then((p) => {
-        if (!p.length) { if (el.classList.contains("gal")) el.innerHTML = '<p class="gal-msg">Pas de photo fiable pour ce modèle</p>'; return; }
+        if (!p.length) { if (el.classList.contains("gal") || el.classList.contains("enc-thumb")) sansPhoto(el, c); return; }
+        const proche = proches().includes(el.dataset.pk);
         el.classList.add("has-photo");
         const card = el.closest(".enc-card, .spot-card"); if (card) card.classList.add("with-photo");
         if (el.classList.contains("gal")) {
           el.innerHTML = p.map((u) => `<img src="${esc(u)}" data-source="${esc(u)}" alt="${esc(c.marque)} ${esc(c.modele)}" loading="lazy">`).join("");
           boutonPhotoKo(el, c);
+          if (proche) el.insertAdjacentHTML("afterbegin", '<em class="note-photo">Photo d’un modèle proche</em>');
           el.querySelectorAll("img").forEach((im) => im.addEventListener("error", () => repliPhoto(im, el), { once: true }));
           el.querySelectorAll("img").forEach((im) => im.addEventListener("click", () => { $("lightbox-img").src = im.src; $("lightbox").classList.remove("hidden"); }));
         } else {
-          const pose = (u) => { el.style.backgroundImage = `url("${u}")`; el.textContent = ""; };
+          const pose = (u) => { el.style.backgroundImage = `url("${u}")`; el.innerHTML = proche ? '<em class="note-photo">Modèle proche</em>' : ""; };
           const t = new Image(); t.onload = () => pose(t.src); t.onerror = () => { if (!t.dataset.r) { t.dataset.r = "1"; t.src = relaisPhoto(p[0]); } }; t.src = p[0];
         }
       });
@@ -376,14 +400,40 @@ function showModelCard() {
 }
 
 /* ---------- Formulaire ---------- */
-const LOGO_ALIAS = { "Mercedes-Benz": "mercedes-benz", "Mercedes-AMG": "mercedes-amg", "DMC": "dmc" };
+const LOGO_ALIAS = { "Mercedes-Maybach": "maybach", "Mercedes-Benz": "mercedes-benz", "Mercedes-AMG": "mercedes-amg", "DMC": "dmc" };
 const initials = (b) => String(b || "?").split(/[^A-Za-z0-9]/).filter(Boolean).map((x) => x[0]).join("").slice(0, 2).toUpperCase();
 const brandLogoUrl = (brand) => "https://cdn.jsdelivr.net/gh/filippofilip95/car-logos-dataset@master/logos/thumb/" + (LOGO_ALIAS[brand] || slug(brand).replace(/^-|-$/g, "")) + ".png";
 const monogram = (brand) => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" rx="10" fill="#1c1c1e"/><text x="20" y="26" font-family="sans-serif" font-size="16" font-weight="700" text-anchor="middle" fill="#f5f5f7">${initials(brand)}</text></svg>`);
-/* Logo principal, puis Simple Icons, puis monogramme : toute marque a un visuel. */
+/* Sites officiels des marques absentes des bibliothèques de logos. */
+const LOGO_SITE = { "ABT Sportsline": "abt-sportsline.com", "AC Schnitzer": "ac-schnitzer.de", "Callaway": "callawaycars.com", "DeLorean": "delorean.com", "G-Power": "g-power.com", "Gemballa": "gemballa.com", "Gordon Murray": "gordonmurrayautomotive.com", "Hamann": "hamann-motorsport.com", "Koenig Specials": "koenig-specials.com", "Manhart": "manhart-performance.de", "Manthey": "manthey-racing.de", "Red Bull": "redbull.com", "Shelby": "shelby.com" };
+/* Logo officiel référencé par Wikidata (propriété P154), mis en cache. */
+async function logoWikidata(brand) {
+  const cle = "spotgarage_logo_" + brand;
+  try { const garde = localStorage.getItem(cle); if (garde !== null) return garde; } catch (e) {}
+  const api = "https://www.wikidata.org/w/api.php?format=json&origin=*&";
+  try {
+    const s = await poli(api + "action=wbsearchentities&language=en&limit=6&search=" + encodeURIComponent(brand));
+    const e = (s.search || []).find((x) => /car|auto|vehicle|marque|brand|manufactur|tun|motor|energy drink/i.test(x.description || ""));
+    const j = e && await poli(api + "action=wbgetclaims&property=P154&entity=" + e.id);
+    const f = j?.claims?.P154?.[0]?.mainsnak?.datavalue?.value;
+    const url = f ? "https://commons.wikimedia.org/wiki/Special:FilePath/" + encodeURIComponent(f) + "?width=128" : "";
+    try { localStorage.setItem(cle, url); } catch (err) {}
+    return url;
+  } catch (e) { return ""; }
+}
+/* Logo principal, Simple Icons, Wikidata, icône du site officiel, puis monogramme : toute marque a un visuel. */
 function setLogo(img, brand) {
-  const next = [window.BRAND_LOGOS?.[brand] || (typeof BRAND_LOGOS !== "undefined" && BRAND_LOGOS[brand]) ? "https://cdn.simpleicons.org/" + BRAND_LOGOS[brand] : null, monogram(brand)].filter(Boolean);
-  img.onerror = () => { if (next.length) img.src = next.shift(); };
+  const si = typeof BRAND_LOGOS !== "undefined" && BRAND_LOGOS[brand];
+  const etapes = [
+    si ? () => "https://cdn.simpleicons.org/" + si : null,
+    () => logoWikidata(brand),
+    LOGO_SITE[brand] ? () => "https://www.google.com/s2/favicons?sz=128&domain=" + LOGO_SITE[brand] : null,
+    () => monogram(brand),
+  ].filter(Boolean);
+  const suivant = async () => { while (etapes.length) { const u = await etapes.shift()(); if (u) { img.src = u; return; } } };
+  img.onerror = suivant;
+  /* Une icône minuscule est l'image « inconnue » du service : on passe à la suite. */
+  img.onload = () => { if (img.src.includes("s2/favicons") && img.naturalWidth < 32) suivant(); };
   img.src = brandLogoUrl(brand);
 }
 function updateBrandLogo() {
