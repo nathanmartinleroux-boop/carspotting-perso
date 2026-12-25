@@ -137,7 +137,7 @@ $("gv-save").addEventListener("click", () => { const k = $("gv-key").value.trim(
 $("gv-clear").addEventListener("click", () => { localStorage.removeItem("spotgarage_gv_key"); gvState(); });
 
 /* ---------- Export en un seul fichier ---------- */
-const APP_FILES = ["style.css", "enc.css", "premium.css", "cars-data.js", "data/brands.js", "data/logos.js", "data/specs.js", "data/models-2.js", "data/models-3.js", "data/models-4.js", "data/models-5.js", "data/models-6.js", "data/models-7.js", "populaires.js", "data/models-8.js", "data/models-9.js", "data/models-10.js", "rarity.js", "app.js", "recognition.js", "fiche.js", "ui.js", "extras.js", "detourage.js", "vitrines.js", "serie.js", "recup.js", "edit.js", "verre.js", "types.js", "stats2.js", "vitrines.js", "serie.js", "verre.js", "types.js", "stats2.js", "apprendre.js", "data/fixes-2.js", "stats.js"];
+const APP_FILES = ["style.css", "enc.css", "premium.css", "cars-data.js", "data/brands.js", "data/logos.js", "data/specs.js", "data/complete.js", "data/models-2.js", "data/models-3.js", "data/models-4.js", "data/models-5.js", "data/models-6.js", "data/models-7.js", "populaires.js", "data/models-8.js", "data/models-9.js", "data/models-10.js", "rarity.js", "app.js", "recognition.js", "fiche.js", "ui.js", "extras.js", "detourage.js", "vitrines.js", "serie.js", "recup.js", "edit.js", "verre.js", "types.js", "stats2.js", "vitrines.js", "serie.js", "verre.js", "types.js", "stats2.js", "apprendre.js", "data/fixes-2.js", "stats.js"];
 $("btn-download").addEventListener("click", async () => {
   const btn = $("btn-download"), old = btn.textContent; btn.disabled = true; btn.textContent = "Préparation du fichier…";
   try {
@@ -378,11 +378,13 @@ const moteurSeul = (m) => String(m || "").replace(/,?\s*\d{2,4}\s*ch\b/i, "");
 const prodTexte = (p) => !p ? "Non communiqué" : p === "Série" ? "Grande série" : p;
 const dateFr = (d) => { const x = new Date(d + "T12:00"); return isNaN(x) ? d || "—" : x.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }); };
 const jauge = (n) => `<div class="gauge" role="img" aria-label="Rareté ${n} sur 10">${Array.from({ length: 10 }, (_, k) => `<b class="${k < n ? "on" : ""}${k > 7 ? " red" : ""}" style="--i:${k}"></b>`).join("")}</div>`;
-const specCell = (l, v) => v ? `<div class="spec"><span>${l}</span><b>${esc(v)}</b></div>` : "";
+const env = (c, k) => c.approx?.[k] ? "≈ " : "";
+const specCell = (l, v, ok = v) => v && ok ? `<div class="spec"><span>${l}</span><b>${esc(v)}</b></div>` : "";
 function modelCardHtml(c) {
   const b = window.BRANDS && BRANDS[c.marque];
   return `<div class="gal mc-gal photo-ph" data-pk="${esc(c.marque)}|${esc(c.modele)}"></div><div class="mc-head"><b>${esc(c.marque)} ${esc(c.modele)}</b><span class="badge b-${slug(c.rarete)}">${esc(c.rarete)} · ${c.note}/10</span></div>
-    <div class="specs">${specCell("Année", c.annee)}${specCell("Pays", c.pays)}${specCell("Moteur", moteurSeul(c.moteur))}${specCell("Puissance", c.puissance ? c.puissance + " ch" : "")}${specCell("Vitesse max", c.vmax ? c.vmax + " km/h" : "")}${specCell("0-100 km/h", c.zero100 ? c.zero100 + " s" : "")}${specCell("Type", typeDe(c.marque, c.modele, c))}${specCell("Exemplaires", prodTexte(c.prod))}${specCell("Valeur estimée", c.prixCourant ? euro(c.prixCourant) + " €" : "")}</div>
+    <div class="specs">${specCell("Année", c.annee)}${specCell("Pays", c.pays)}${specCell("Moteur", env(c, "moteur") + moteurSeul(c.moteur), c.moteur)}${specCell("Puissance", env(c, "puissance") + c.puissance + " ch", c.puissance)}${specCell("Vitesse max", env(c, "vmax") + c.vmax + " km/h", c.vmax)}${specCell("0-100 km/h", env(c, "zero100") + String(c.zero100).replace(".", ",") + " s", c.zero100)}${specCell("Type", typeDe(c.marque, c.modele, c))}${specCell("Exemplaires", prodTexte(c.prod))}${specCell("Valeur estimée", c.prixCourant ? euro(c.prixCourant) + " €" : "")}</div>
+    ${Object.keys(c.approx || {}).length ? '<p class="mc-sub">≈ : valeur estimée ou reprise du modèle de base, à titre indicatif.</p>' : ""}
     ${jauge(c.note)}<p class="mc-sub">Rareté : ${c.note}/10, ${esc(c.rarete)} (${esc(c.rareteWhy)})</p>
     <div class="desc"></div>
     ${c.history ? `<p class="mc-hist">${esc(c.history)}</p>` : ""}
@@ -571,7 +573,7 @@ function renderEnc() {
   list.sort(S);
   $("enc-count").textContent = list.length + " / " + CARS_DB.length; $("enc-empty").style.display = list.length ? "none" : "block";
   const cache = wikiCache();
-  const carte = (c) => { const k = c.marque + "|" + c.modele, p = cache[k], has = Array.isArray(p) && p.length; return `<div class="enc-card${has ? " with-photo" : ""}" data-mq="${esc(c.marque)}" data-mod="${esc(c.modele)}"><div class="enc-thumb photo-ph"${has ? ` style="background-image:url(&quot;${esc(p[0])}&quot;)"` : ` data-pk="${esc(k)}"`}>${has ? "" : `<img alt="" data-logo="${esc(c.marque)}">`}</div><b>${esc(c.marque)} ${esc(c.modele)}</b><small>${esc(c.annee || "")}${c.moteur ? " · " + esc(c.moteur) : ""}${c.puissance ? " · " + esc(c.puissance) + " ch" : ""}${/\d/.test(c.prod || "") ? " · " + esc(c.prod) : ""}</small><div><span class="badge b-${slug(c.rarete)}">${esc(c.rarete)} · ${c.note}/10</span>${c.prixCourant ? `<span class="price">≈ ${euro(c.prixCourant)} €</span>` : ""}</div></div>`; };
+  const carte = (c) => { const k = c.marque + "|" + c.modele, p = cache[k], has = Array.isArray(p) && p.length; return `<div class="enc-card${has ? " with-photo" : ""}" data-mq="${esc(c.marque)}" data-mod="${esc(c.modele)}"><div class="enc-thumb photo-ph"${has ? ` style="background-image:url(&quot;${esc(p[0])}&quot;)"` : ` data-pk="${esc(k)}"`}>${has ? "" : `<img alt="" data-logo="${esc(c.marque)}">`}</div><b>${esc(c.marque)} ${esc(c.modele)}</b><small>${esc(c.annee || "")}${c.moteur ? " · " + esc(c.moteur) : ""}${c.puissance ? " · " + env(c, "puissance") + esc(c.puissance) + " ch" : ""}${/\d/.test(c.prod || "") ? " · " + esc(c.prod) : ""}</small><div><span class="badge b-${slug(c.rarete)}">${esc(c.rarete)} · ${c.note}/10</span>${c.prixCourant ? `<span class="price">≈ ${euro(c.prixCourant)} €</span>` : ""}</div></div>`; };
   const grille = $("enc-grid"); let n = 0;
   const suite = () => {
     grille.querySelector(".more")?.remove();
