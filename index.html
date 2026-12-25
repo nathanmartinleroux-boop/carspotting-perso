@@ -2,16 +2,16 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' https://accounts.google.com/gsi/style 'unsafe-inline'; img-src 'self' https://commons.wikimedia.org https://www.google.com https://*.gstatic.com https://lh3.googleusercontent.com data: blob: https://cdn.jsdelivr.net https://cdn.simpleicons.org https://upload.wikimedia.org https://thumb.wikimedia.org https://wsrv.nl; frame-src https://accounts.google.com/gsi/; connect-src 'self' https://www.wikidata.org https://www.googleapis.com https://accounts.google.com/gsi/ blob: data: https://huggingface.co https://*.huggingface.co https://*.hf.co https://upload.wikimedia.org https://thumb.wikimedia.org https://cdn.jsdelivr.net https://generativelanguage.googleapis.com https://vision.googleapis.com https://storage.googleapis.com https://nominatim.openstreetmap.org https://en.wikipedia.org https://commons.wikimedia.org https://fr.wikipedia.org; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' https://accounts.google.com/gsi/style 'unsafe-inline'; img-src 'self' https://commons.wikimedia.org https://www.google.com https://*.gstatic.com https://lh3.googleusercontent.com data: blob: https://cdn.jsdelivr.net https://cdn.simpleicons.org https://upload.wikimedia.org https://thumb.wikimedia.org https://wsrv.nl; frame-src https://accounts.google.com/gsi/; connect-src 'self' https://www.wikidata.org https://www.googleapis.com https://accounts.google.com/gsi/ blob: data: https://huggingface.co https://*.huggingface.co https://*.hf.co https://upload.wikimedia.org https://thumb.wikimedia.org https://cdn.jsdelivr.net https://generativelanguage.googleapis.com https://vision.googleapis.com https://storage.googleapis.com https://nominatim.openstreetmap.org https://en.wikipedia.org https://commons.wikimedia.org https://fr.wikipedia.org https://de.wikipedia.org https://it.wikipedia.org; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self';">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>SpotGarage</title>
-<link rel="stylesheet" href="style.css?v=74">
-<link rel="stylesheet" href="enc.css?v=74">
-<link rel="stylesheet" href="premium.css?v=74">
+<link rel="stylesheet" href="style.css?v=75">
+<link rel="stylesheet" href="enc.css?v=75">
+<link rel="stylesheet" href="premium.css?v=75">
 </head>
 <body>
 <header>
@@ -113,8 +113,8 @@
     <input type="search" id="enc-search" placeholder="Marque, modèle, moteur, année…">
     <div class="filters glass">
       <div class="field"><label>Marque</label><select id="enc-marque"><option value="">Toutes</option></select></div>
-      <div class="field"><label>Type</label><select id="enc-cat"><option value="">Tous</option></select></div>
-      <div class="field wide"><label>Trier par</label><select id="enc-sort"><option value="marque-asc">Marque A→Z</option><option value="annee-asc">Année croissante</option><option value="annee-desc">Année décroissante</option><option value="prix-desc">Prix décroissant</option><option value="prix-asc">Prix croissant</option><option value="puissance-desc">Puissance</option></select></div>
+      <div class="field"><label>Type</label><select id="enc-cat" aria-label="Type"><option value="">Types</option></select></div>
+      <div class="field"><label>Trier par</label><select id="enc-sort" aria-label="Trier par"><option value="marque-asc">A → Z</option><option value="annee-asc">Anciennes</option><option value="annee-desc">Récentes</option><option value="prix-desc">Prix ↓</option><option value="prix-asc">Prix ↑</option><option value="puissance-desc">Puissance</option></select></div>
     </div>
     <div class="enc-zone"><nav id="rail" aria-label="Marques"></nav>
     <div class="enc-liste"><div id="enc-grid"></div>
@@ -159,44 +159,44 @@
     <button type="button" id="diag-btn" class="mini-btn">Tester les photos</button>
     <pre id="diag-out" class="help" style="white-space:pre-wrap;word-break:break-all"></pre>
     </details>
-    <p class="help">Version 74 · Textes : Wikipédia (CC BY-SA). Photos : Wikimedia Commons, licences libres.</p>
+    <p class="help">Version 75 · Textes : Wikipédia (CC BY-SA). Photos : Wikimedia Commons, licences libres.</p>
     <h3>Installer l'appli</h3>
     <p class="help">Sur la version en ligne : menu Chrome (⋮) → « Ajouter à l'écran d'accueil ». L'appli fonctionne ensuite hors ligne.</p>
     <button id="btn-download" class="primary">Télécharger l'appli (fichier .html)</button>
     <p class="help">Fichier autonome à ouvrir avec Chrome. La reconnaissance et les photos demandent une connexion.</p>
   </div>
 </div>
-<script src="cars-data.js?v=74"></script>
-<script src="data/brands.js?v=74"></script>
-<script src="data/logos.js?v=74"></script>
-<script src="data/models-2.js?v=74"></script>
-<script src="data/models-3.js?v=74"></script>
-<script src="data/models-4.js?v=74"></script>
-<script src="data/models-5.js?v=74"></script>
-<script src="data/models-6.js?v=74"></script>
-<script src="data/models-7.js?v=74"></script>
-<script src="populaires.js?v=74"></script>
-<script src="data/models-8.js?v=74"></script>
-<script src="data/models-9.js?v=74"></script>
-<script src="data/models-10.js?v=74"></script>
-<script src="data/models-11.js?v=74"></script>
-<script src="data/specs.js?v=74"></script><script src="rarity.js?v=74"></script>
-<script src="types.js?v=74"></script>
-<script src="data/complete.js?v=74"></script><script src="app.js?v=74"></script>
-<script src="recognition.js?v=74"></script>
-<script src="fiche.js?v=74"></script>
-<script src="apprendre.js?v=74"></script>
-<script src="ui.js?v=74"></script>
-<script src="stats.js?v=74"></script>
-<script src="extras.js?v=74"></script>
-<script src="detourage.js?v=74"></script>
-<script src="vitrines.js?v=74"></script>
-<script src="serie.js?v=74"></script>
-<script src="edit.js?v=74"></script>
-<script src="recup.js?v=74"></script>
-<script src="verre.js?v=74"></script>
-<script src="stats2.js?v=74"></script>
-<script src="drive.js?v=74"></script>
-<script src="data/fixes-2.js?v=74"></script>
+<script src="cars-data.js?v=75"></script>
+<script src="data/brands.js?v=75"></script>
+<script src="data/logos.js?v=75"></script>
+<script src="data/models-2.js?v=75"></script>
+<script src="data/models-3.js?v=75"></script>
+<script src="data/models-4.js?v=75"></script>
+<script src="data/models-5.js?v=75"></script>
+<script src="data/models-6.js?v=75"></script>
+<script src="data/models-7.js?v=75"></script>
+<script src="populaires.js?v=75"></script>
+<script src="data/models-8.js?v=75"></script>
+<script src="data/models-9.js?v=75"></script>
+<script src="data/models-10.js?v=75"></script>
+<script src="data/models-11.js?v=75"></script>
+<script src="data/specs.js?v=75"></script><script src="rarity.js?v=75"></script>
+<script src="types.js?v=75"></script>
+<script src="data/complete.js?v=75"></script><script src="app.js?v=75"></script>
+<script src="recognition.js?v=75"></script>
+<script src="fiche.js?v=75"></script>
+<script src="apprendre.js?v=75"></script>
+<script src="ui.js?v=75"></script>
+<script src="stats.js?v=75"></script>
+<script src="extras.js?v=75"></script>
+<script src="detourage.js?v=75"></script>
+<script src="vitrines.js?v=75"></script>
+<script src="serie.js?v=75"></script>
+<script src="edit.js?v=75"></script>
+<script src="recup.js?v=75"></script>
+<script src="verre.js?v=75"></script>
+<script src="stats2.js?v=75"></script>
+<script src="drive.js?v=75"></script>
+<script src="data/fixes-2.js?v=75"></script>
 </body>
 </html>

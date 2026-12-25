@@ -240,3 +240,21 @@ main{padding:24px 16px calc(96px + env(safe-area-inset-bottom))}#grid,#enc-grid{
 .enc-card .enc-thumb,.enc-card.with-photo .enc-thumb{background-size:contain;background-repeat:no-repeat;background-position:center}
 .enc-card.with-photo .enc-thumb:not(.sans-photo)>img{display:none}
 .gal img,.gal img:first-child,#detail-body .gal.modele-photos img{object-fit:contain;background:#0e0e0f}
+/* Cartes de l'encyclopédie : les mêmes quatre rubriques, au même endroit. */
+.enc-specs{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin:6px 0 0;padding:0 18px;width:100%;box-sizing:border-box}.enc-specs div{min-width:0}.enc-specs dt{font-size:11px;color:#8e8e93}.enc-specs dd{margin:2px 0 0;font-size:14px;color:#f5f5f7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand-logo{background:#fff;border-radius:8px}.enc-thumb img[src^="data:"]{filter:invert(1)}
+
+/* Audit v75 */
+.scene i{display:none}
+.serie-ouvrir{margin:8px 0 6px}
+#manual{min-height:44px;padding:0 20px}
+#vue-modeles .filters{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px}
+#vue-modeles .filters .field{grid-column:auto!important;min-width:0;margin:0}
+#vue-modeles .filters label{display:none}
+#vue-modeles .filters select,#vue-modeles .marque-btn{width:100%;height:46px;min-height:46px;padding:0 10px;font-size:13px}
+#vue-modeles .marque-btn{gap:6px}#vue-modeles .marque-btn span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#vue-modeles .marque-btn img{width:22px;height:22px}
+#enc:has(.segment [data-vue]:not([data-vue=modeles]).on) .section-head p{display:none}
+.spot-card .ph .profil{width:74%;height:auto;opacity:.75}
+.vig .profil{width:88%;height:auto;margin:auto;opacity:.8}span.vig{display:flex;align-items:center;justify-content:center}
+.vedette .fond{position:absolute;inset:0 0 40% 0;width:100%;margin:0;padding:0;background:none;display:flex;flex-direction:row;align-items:center;justify-content:center}.vedette .fond .profil{width:70%;height:auto;opacity:.55}.vedette>span:not(.fond){position:relative}
+.photos-ko details{flex:1 0 100%}.photos-ko summary{font-size:12px;color:#a1a1a6;cursor:pointer}

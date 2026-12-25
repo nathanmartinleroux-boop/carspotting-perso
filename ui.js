@@ -50,7 +50,7 @@
   /* Encyclopédie : la liste des marques devient une grille de logos. */
   const choix = $("enc-marque"), ouvrir = document.createElement("button"); ouvrir.type = "button"; ouvrir.className = "marque-btn";
   choix.classList.add("hidden"); choix.after(ouvrir);
-  const libelle = () => { ouvrir.innerHTML = "<img alt=''><span>" + esc(choix.value || "Toutes les marques") + "</span><span style='flex:0'>›</span>"; const im = ouvrir.querySelector("img"); if (choix.value) setLogo(im, choix.value); else im.remove(); };
+  const libelle = () => { ouvrir.innerHTML = "<img alt=''><span>" + esc(choix.value || "Marques") + "</span><span style='flex:0'>›</span>"; const im = ouvrir.querySelector("img"); if (choix.value) setLogo(im, choix.value); else im.remove(); };
   libelle();
   ouvrir.onclick = () => {
     const v = document.createElement("div"); v.className = "marques"; v.setAttribute("role", "dialog");

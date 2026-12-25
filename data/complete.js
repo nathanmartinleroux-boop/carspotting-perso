@@ -37,3 +37,49 @@
     });
   });
 })();
+
+/* Harmonisation : une seule graphie par marque, pas de doublons, même format de moteur et d'exemplaires. */
+(function () {
+  const ALIAS = { MINI: "Mini", Seat: "SEAT", Cupra: "CUPRA" };
+  const cle = (s) => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9()]/g, "");
+  const moteur = (m) => {
+    const t = String(m).replace(/,?\s*(?:environ\s*)?\d[\d\s]*\s*ch\b.*$/i, "").trim();
+    if (/^électrique|^electrique/i.test(t)) return "Électrique";
+    const cc = t.match(/(\d{1,2}[.,]\d)\s*L\b/i);
+    const plat = t.match(/flat[- ]?(\d+)|(\d+)\s*(?:cyl\.?|-?cylindres)?\s*à plat|\bF(\d+)\b|\bH(\d)\b|boxer\s*(\d+)/i);
+    const vw = t.match(/\b([VW])[- ]?(\d{1,2})\b/i), l = t.match(/\b[LI](\d{1,2})\b/), cyl = t.match(/(\d+)\s*(?:cyl|-cylindres|cylindres)/i);
+    const forme = plat ? "Flat " + plat.slice(1).find(Boolean) : vw ? vw[1].toUpperCase() + vw[2] : l ? "L" + l[1] : cyl ? (/en ligne/i.test(t) ? "L" + cyl[1] : cyl[1] + " cyl.") : "";
+    if (!forme || !cc) return t;
+    const extra = ["quadriturbo", "biturbo", "turbo", "compresseur", "hybride", "diesel"].filter((w, i, a) => new RegExp("\\b" + w, "i").test(t) && !(w === "turbo" && /(bi|quadri)turbo/i.test(t)));
+    const code = (t.match(/\b(?=[A-Z0-9]*\d)(?=[A-Z0-9]*[A-Z]{2})[A-Z0-9]{3,10}\b/) || [])[0] || "";
+    return [forme, cc[1].replace(".", ",") + " L", ...extra, code].filter(Boolean).join(" ");
+  };
+  const prod = (p) => {
+    const t = String(p || "").trim();
+    if (!t) return "";
+    if (/^(série|production( de)? série|grande série)$/i.test(t)) return "Grande série";
+    if (/^production limitée$/i.test(t)) return "Série limitée";
+    const m = t.match(/^(~|≈|environ\s*)?(\d[\d\s\u202f\u00a0.]*)\s*(?:ex\.?|exemplaires)\s*(environ|prévus)?\.?$/i);
+    if (!m) return t;
+    return (m[1] || /environ/i.test(m[3] || "") ? "≈ " : "") + Number(m[2].replace(/\D/g, "")).toLocaleString("fr-FR") + " ex." + (/prévus/i.test(m[3] || "") ? " prévus" : "");
+  };
+  const vus = new Map();
+  for (let i = 0; i < CARS_DB.length; i++) {
+    const c = CARS_DB[i];
+    c.marque = ALIAS[c.marque] || c.marque;
+    if (c.moteur) c.moteur = moteur(c.moteur);
+    c.prod = prod(c.prod);
+    const k = c.marque + "|" + cle(c.modele), deja = vus.get(k);
+    if (!deja) { vus.set(k, c); continue; }
+    Object.keys(c).forEach((x) => { if (!deja[x] && c[x]) deja[x] = c[x]; });
+    CARS_DB.splice(i--, 1);
+  }
+  if (typeof CAR_BRANDS !== "undefined") {
+    const uniques = [...new Set(CAR_BRANDS.map((b) => ALIAS[b] || b))];
+    CAR_BRANDS.splice(0, CAR_BRANDS.length, ...uniques);
+  }
+  try {
+    const items = JSON.parse(localStorage.getItem("spotgarage_items"));
+    if (Array.isArray(items) && items.some((x) => ALIAS[x.marque])) localStorage.setItem("spotgarage_items", JSON.stringify(items.map((x) => ({ ...x, marque: ALIAS[x.marque] || x.marque }))));
+  } catch (e) {}
+})();

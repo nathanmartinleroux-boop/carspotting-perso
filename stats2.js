@@ -10,7 +10,7 @@ bascule.onclick = () => bascule.setAttribute("aria-expanded", !filtres.classList
 const note = (i) => findCar(i.marque, i.modele)?.note || i.note || 0, prix = (i) => priceOf(i) || 0;
 const vedette = (titre, i, detail) => {
   const b = el("button", "vedette"); b.type = "button"; b.onclick = () => openDetail(i.id);
-  if (i.photo) { const im = el("img"); im.src = i.photo; im.alt = ""; b.append(im); }
+  if (i.photo) { const im = el("img"); im.src = i.photo; im.alt = ""; b.append(im); } else { const s = el("span", "fond"); s.innerHTML = silhouetteDe(i); b.append(s); }
   const t = el("span"); t.append(el("em", "", titre), el("strong", "", titreCourt(i)), el("small", "", detail)); b.append(t); return b;
 };
 const base = window.renderStats;
@@ -24,8 +24,9 @@ window.renderStats = function () {
   podium.append(v);
   if (l.length) {
     const rare = l.slice().sort((a, b) => note(b) - note(a) || prix(b) - prix(a))[0], cher = l.slice().sort((a, b) => prix(b) - prix(a))[0];
-    podium.append(vedette("La plus rare", rare, rLabel(rare)));
-    if (prix(cher)) podium.append(vedette("La plus chère", cher, "≈ " + euro(prix(cher)) + " €"));
+    const double = rare === cher && prix(cher);
+    podium.append(vedette(double ? "La plus rare et la plus chère" : "La plus rare", rare, double ? rLabel(rare) + ", ≈ " + euro(prix(cher)) + " €" : rLabel(rare)));
+    if (prix(cher) && !double) podium.append(vedette("La plus chère", cher, "≈ " + euro(prix(cher)) + " €"));
   }
   const n = {}; l.forEach((i) => { const t = typeDe(i.marque, i.modele, findCar(i.marque, i.modele) || i.db || {}); n[t] = (n[t] || 0) + 1; });
   grilleT.replaceChildren(...Object.entries(n).sort((a, b) => b[1] - a[1]).map(([t, k]) => { const d = el("div", "tuile"); d.innerHTML = SILHOUETTES[t]; d.append(el("b", "", k), el("span", "", t)); return d; }));

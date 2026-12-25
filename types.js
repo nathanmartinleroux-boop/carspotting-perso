@@ -18,5 +18,7 @@ function typeDe(mq, mod, c = {}) {
   if (est(/911|Cayman|Coup[ée]|Supra|Mustang|Camaro|Corvette|Vantage|DB\d|Continental|Wraith|^TT|M[24]\b|RC ?F|GT\b|F-Type|Alpine|A110/i) || ch >= 250) return "Coupé";
   return c.catBase === "Sportive" ? "Sportive" : "Berline";
 }
+/* Silhouette du type d'un spot ou d'un modèle, à la place des initiales quand la photo manque. */
+const silhouetteDe = (i) => SILHOUETTES[typeDe(i.marque, i.modele, findCar(i.marque, i.modele) || i.db || {})] || "";
 /* Profils découpés dans la planche validée (un modèle emblématique par type). */
 const SILHOUETTES = Object.fromEntries(TYPES.map((t) => [t, `<img class="profil" alt="" width="600" height="195" src="types/${t.toLowerCase().replace("é", "e").replace("-", "")}.png?v=59">`]));

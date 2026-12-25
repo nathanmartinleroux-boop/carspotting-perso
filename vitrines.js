@@ -15,7 +15,7 @@ const nom = (i) => i.marque + " " + i.modele;
     for (let n = mots.length - 1; n > 0; n--) { const c = findCar(i.marque, mots.slice(0, n).join(" ")); if (c && !c.minimal) return norm(i.marque + " " + c.modele); }
     return norm(i.marque + " " + m);
   };
-const vignette = (i) => { if (!i.photo) return el("span", "vig", initials(i.marque)); const im = el("img", "vig"); im.src = i.photo; im.alt = ""; return im; };
+const vignette = (i) => { if (!i.photo) { const s = el("span", "vig"); s.innerHTML = silhouetteDe(i); return s; } const im = el("img", "vig"); im.src = i.photo; im.alt = ""; return im; };
 const ouvrirFeuille = (titre, sous) => { const c = $("detail-body"); c.replaceChildren(el("h2", "d-title", titre), el("p", "d-sub", sous || "")); $("detail").classList.remove("hidden"); $("detail").querySelector(".modal-content").scrollTop = 0; return c; };
 const fermer = () => $("detail").classList.add("hidden");
 
