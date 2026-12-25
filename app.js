@@ -227,10 +227,10 @@ $("input-cam").addEventListener("change", (e) => { const f = e.target.files[0]; 
 $("input-gal").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) readPhoto(f); });
 
 /* ---------- Photos de référence (Wikimedia Commons), mises en cache sur l'appareil ---------- */
-const WIKI_KEY = "spotgarage_wiki_v8";
+const WIKI_KEY = "spotgarage_wiki_v9";
 const wikiCache = () => { try { return JSON.parse(localStorage.getItem(WIKI_KEY)) || {}; } catch (e) { return {}; } };
 const wikiSave = (o) => { try { localStorage.setItem(WIKI_KEY, JSON.stringify(o)); } catch (e) {} };
-const BAD_PHOTO = /interior|innen|int[ée]rieur|engine|motor\b|moteur|dashboard|cockpit|logo|badge|emblem|wheel|seat\b|toy|miniature|model car|brochure|advert|wreck|crash|detail/i;
+const BAD_PHOTO = /interior|innen|int[ée]rieur|engine|motor\b|moteur|dashboard|cockpit|logo|badge|emblem|wheel|seat\b|toy|miniature|model car|brochure|advert|wreck|crash|detail|headlight|head lamp|tail ?light|tail lamp|grill|close.?up|trunk|exhaust|\brims?\b|mirror|phare|calandre|coffre|jante/i;
 /* File d'attente : deux requêtes à la fois, nouvel essai si le serveur demande de ralentir. */
 let actives = 0; const attente = [];
 async function poli(url) {
@@ -281,7 +281,7 @@ async function chercherPhotos(c, key) {
       const j = await poli("https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=40&gsrsearch=" + encodeURIComponent(q) + "&prop=imageinfo&iiprop=url|mime&iiurlwidth=500");
       const bons = Object.values(j.query?.pages || {}).filter((p) => { const t = p.title.replace(/^File:/, ""); return p.imageinfo?.[0]?.mime === "image/jpeg" && !BAD_PHOTO.test(/^seat$/i.test(c.marque) ? t.replace(/seat/gi, "") : t) && convient(t); });
       /* La génération demandée passe en premier. */
-      const note = (p) => (g && termes(p.title).has(g) ? 0 : 1000) + (/\b(19|20)\d\d\b/.test(p.title) ? 0 : 500) + p.index;
+      const note = (p) => (g && termes(p.title).has(g) ? 0 : 1000) + (/\b(19|20)\d\d\b/.test(p.title) ? 0 : 500) + (/\b(rear|back|arri[eè]re|heck)\b/i.test(p.title) ? 800 : 0) - (/front|avant.gauche|avant.droit|three.quarter|3\/4/i.test(p.title) ? 200 : 0) + p.index;
       urls = bons.sort((a, b) => note(a) - note(b)).map((p) => p.imageinfo[0].thumburl).filter((u) => !ko.includes(u)).slice(0, 4);
       if (urls.length) break;
     }
@@ -571,7 +571,7 @@ function renderEnc() {
   list.sort(S);
   $("enc-count").textContent = list.length + " / " + CARS_DB.length; $("enc-empty").style.display = list.length ? "none" : "block";
   const cache = wikiCache();
-  const carte = (c) => { const k = c.marque + "|" + c.modele, p = cache[k], has = Array.isArray(p) && p.length; return `<div class="enc-card${has ? " with-photo" : ""}" data-mq="${esc(c.marque)}" data-mod="${esc(c.modele)}"><div class="enc-thumb photo-ph"${has ? ` style="background-image:url(&quot;${esc(p[0])}&quot;)"` : ` data-pk="${esc(k)}"`}><img alt="" data-logo="${esc(c.marque)}"></div><b>${esc(c.marque)} ${esc(c.modele)}</b><small>${esc(c.annee || "")}${c.moteur ? " · " + esc(c.moteur) : ""}${c.puissance ? " · " + esc(c.puissance) + " ch" : ""}${/\d/.test(c.prod || "") ? " · " + esc(c.prod) : ""}</small><div><span class="badge b-${slug(c.rarete)}">${esc(c.rarete)} · ${c.note}/10</span>${c.prixCourant ? `<span class="price">≈ ${euro(c.prixCourant)} €</span>` : ""}</div></div>`; };
+  const carte = (c) => { const k = c.marque + "|" + c.modele, p = cache[k], has = Array.isArray(p) && p.length; return `<div class="enc-card${has ? " with-photo" : ""}" data-mq="${esc(c.marque)}" data-mod="${esc(c.modele)}"><div class="enc-thumb photo-ph"${has ? ` style="background-image:url(&quot;${esc(p[0])}&quot;)"` : ` data-pk="${esc(k)}"`}>${has ? "" : `<img alt="" data-logo="${esc(c.marque)}">`}</div><b>${esc(c.marque)} ${esc(c.modele)}</b><small>${esc(c.annee || "")}${c.moteur ? " · " + esc(c.moteur) : ""}${c.puissance ? " · " + esc(c.puissance) + " ch" : ""}${/\d/.test(c.prod || "") ? " · " + esc(c.prod) : ""}</small><div><span class="badge b-${slug(c.rarete)}">${esc(c.rarete)} · ${c.note}/10</span>${c.prixCourant ? `<span class="price">≈ ${euro(c.prixCourant)} €</span>` : ""}</div></div>`; };
   const grille = $("enc-grid"); let n = 0;
   const suite = () => {
     grille.querySelector(".more")?.remove();
