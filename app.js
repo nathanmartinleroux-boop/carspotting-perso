@@ -228,7 +228,7 @@ $("input-cam").addEventListener("change", (e) => { const f = e.target.files[0]; 
 $("input-gal").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) readPhoto(f); });
 
 /* ---------- Photos de référence (Wikimedia Commons), mises en cache sur l'appareil ---------- */
-const WIKI_KEY = "spotgarage_wiki_v10";
+const WIKI_KEY = "spotgarage_wiki_v11";
 const wikiCache = () => { try { return JSON.parse(localStorage.getItem(WIKI_KEY)) || {}; } catch (e) { return {}; } };
 const wikiSave = (o) => { try { localStorage.setItem(WIKI_KEY, JSON.stringify(o)); } catch (e) {} };
 const BAD_PHOTO = /interior|innen|int[ée]rieur|engine|motor\b|moteur|dashboard|cockpit|logo|badge|emblem|wheel|seat\b|toy|miniature|model car|brochure|advert|wreck|crash|detail|headlight|head lamp|tail ?light|tail lamp|grill|close.?up|trunk|exhaust|\brims?\b|mirror|phare|calandre|coffre|jante/i;
@@ -250,11 +250,27 @@ const pannes = new Set();
 const KO_KEY = "spotgarage_photos_ko";
 const refusees = () => { try { return JSON.parse(localStorage.getItem(KO_KEY)) || []; } catch (e) { return []; } };
 function wikiPhotos(c) {
-  const key = c.marque + "|" + c.modele, ko = refusees(), garde = wikiCache()[key]?.filter((u) => !ko.includes(u));
+  const key = c.marque + "|" + c.modele, ko = refusees();
+  /* Ta propre photo de ce modèle passe avant tout : c'est forcément le bon. */
+  const miennes = store.items.filter((i) => i.marque === c.marque && i.modele === c.modele && i.photo).map((i) => i.photo);
+  if (miennes.length) return Promise.resolve(miennes.slice(0, 4));
+  const garde = wikiCache()[key]?.filter((u) => !ko.includes(u));
   if (garde?.length) return Promise.resolve(garde);
   if (!enCours.has(key)) enCours.set(key, chercherPhotos(c, key).then((u) => u.length ? u : photosProches(c, key)).finally(() => enCours.delete(key)));
   return enCours.get(key);
 }
+/* Préparateurs : sans photo de la préparation, on montre la voiture d'origine en la nommant. */
+const DONNEUSES = {
+  "ABT Sportsline|Audi RS6-R": "Audi|RS6", "ABT Sportsline|RS6 Legacy Edition": "Audi|RS6", "ABT Sportsline|RS7-R": "Audi|RS7", "ABT Sportsline|RSQ8-R": "Audi|RS Q8", "ABT Sportsline|RS3-R": "Audi|RS3", "ABT Sportsline|RS4-R": "Audi|RS4", "ABT Sportsline|RS5-R": "Audi|RS5", "ABT Sportsline|Golf GTI Clubsport": "Volkswagen|Golf GTI", "ABT Sportsline|Golf R": "Volkswagen|Golf R", "ABT Sportsline|XGT": "Audi|R8", "ABT Sportsline|Urus Scatenato": "Lamborghini|Urus",
+  "AC Schnitzer|ACL2": "BMW|M2", "AC Schnitzer|ACS5 Sport": "BMW|540i",
+  "Manhart|MH5 900 (BMW M5)": "BMW|M5", "Manhart|MH5 800": "BMW|M5", "Manhart|MH4 GTR (BMW M4)": "BMW|M4", "Manhart|MH2 GTR": "BMW|M2", "Manhart|MH3 600": "BMW|M3", "Manhart|MHX6 700": "BMW|X6",
+  "Mansory|Venatus (Lamborghini Urus)": "Lamborghini|Urus", "Mansory|Ven Evo (Lamborghini Huracán)": "Lamborghini|Huracan", "Mansory|Stallone": "Ferrari|812", "Mansory|Siracusa": "Ferrari|488", "Mansory|F8XX": "Ferrari|F8", "Mansory|F9XX": "Ferrari|F90", "Mansory|Carbonado": "Lamborghini|Aventador", "Mansory|Aventador Carbonado": "Lamborghini|Aventador", "Mansory|Carbonado Apertos": "Lamborghini|Aventador", "Mansory|Pugnator": "Ferrari|Purosangue",
+  "Hamann|M3 E46": "BMW|M3", "Hamann|Tycoon Evo M": "BMW|X6", "G-Power|M5 Hurricane RR": "BMW|M5", "G-Power|M3 Tornado RS": "BMW|M3", "Manthey|911 GT2 RS MR": "Porsche|911 GT2 RS",
+};
+const ORIGINE_KEY = "spotgarage_photos_origine";
+const origines = () => { try { return JSON.parse(localStorage.getItem(ORIGINE_KEY)) || {}; } catch (e) { return {}; } };
+const mentionPhoto = (k) => origines()[k] ? "Voiture d’origine : " + origines()[k] : proches().includes(k) ? "Version proche, pas ce modèle exact" : "";
+const marquerProche = (key) => { try { localStorage.setItem(PROCHE_KEY, JSON.stringify([...new Set([...proches(), key])])); } catch (e) {} };
 /* Un mot qui désigne une variante, présent dans le titre mais pas dans le nom du modèle, écarte la photo. */
 const VARIANTES = ["gti", "gtd", "rs", "st", "sti", "gt2", "gt3", "gt4", "amg", "abarth", "nismo", "typer", "cabrio", "cabriolet", "convertible", "spider", "spyder", "roadster", "targa", "break", "estate", "avant", "touring", "sw", "turbo", "competition", "performante", "trophy", "evo", "svj", "sv", "pista", "scuderia", "speciale", "clubsport", "weissach"];
 const HORS_SUJET = /replica|r[ée]plique|tuning|tuned|mansory|brabus|police|polizei|rally|rallye|race ?car|racing|concept|prototype|lego|scale model/i;
@@ -298,19 +314,25 @@ async function chercherPhotos(c, key) {
   return urls;
 }
 /* Série spéciale sans photo : on montre le modèle dont elle dérive, en le signalant. */
-const PROCHE_KEY = "spotgarage_photos_proches";
+const PROCHE_KEY = "spotgarage_photos_proches_v2";
 const proches = () => { try { return JSON.parse(localStorage.getItem(PROCHE_KEY)) || []; } catch (e) { return []; } };
 async function photosProches(c, key) {
   let marque = c.marque, mots = String(c.modele).replace(/\([^)]*\)/g, " ").trim().split(/\s+/);
+  const donneuse = DONNEUSES[key];
+  if (donneuse) {
+    const [mq, md] = donneuse.split("|"), u = await chercherPhotos({ marque: mq, modele: md, annee: 0, fin: 0 }, key);
+    if (u.length) { try { localStorage.setItem(ORIGINE_KEY, JSON.stringify({ ...origines(), [key]: mq + " " + md })); } catch (e) {} return u; }
+  }
+  /* La photo d'un article couvre souvent toute une gamme : elle est toujours annoncée comme proche. */
   const large = await articlePhoto(c);
-  if (large.length) { const cache = wikiCache(); cache[key] = large; wikiSave(cache); return large; }
+  if (large.length) { const cache = wikiCache(); cache[key] = large; wikiSave(cache); marquerProche(key); return large; }
   const autre = [...new Set(CARS_DB.map((x) => x.marque))].find((m) => m !== c.marque && norm(c.modele).startsWith(norm(m) + " "));
   if (autre) { marque = autre; mots = mots.slice(autre.split(" ").length); } else mots.pop();
   for (let essai = 0; mots.length && essai < 3; essai++, mots.pop()) {
     const modele = mots.join(" ");
     if (modele.length < 2) break;
     const u = await chercherPhotos({ marque, modele, annee: 0, fin: 0 }, key);
-    if (u.length) { try { localStorage.setItem(PROCHE_KEY, JSON.stringify([...new Set([...proches(), key])])); } catch (e) {} return u; }
+    if (u.length) { marquerProche(key); return u; }
   }
   return [];
 }
@@ -369,17 +391,17 @@ function hydratePhotos(root) {
       wikiPhotos(c).then((p) => {
         if (!p.length && pannes.has(el.dataset.pk) && (+el.dataset.essais || 0) < 3) { el.dataset.essais = (+el.dataset.essais || 0) + 1; setTimeout(() => { delete el.dataset.done; hydratePhotos(el.parentElement); }, 6000 * el.dataset.essais); return; }
         if (!p.length) { if (el.classList.contains("gal") || el.classList.contains("enc-thumb")) sansPhoto(el, c); return; }
-        const proche = proches().includes(el.dataset.pk);
+        const mention = p[0].startsWith("data:") || p[0].startsWith("blob:") ? "" : mentionPhoto(el.dataset.pk);
         el.classList.add("has-photo");
         const card = el.closest(".enc-card, .spot-card"); if (card) card.classList.add("with-photo");
         if (el.classList.contains("gal")) {
           el.innerHTML = p.map((u) => `<img src="${esc(u)}" data-source="${esc(u)}" alt="${esc(c.marque)} ${esc(c.modele)}" loading="lazy">`).join("");
           boutonPhotoKo(el, c);
-          if (proche) el.insertAdjacentHTML("afterbegin", '<em class="note-photo">Photo d’un modèle proche</em>');
+          if (mention) el.insertAdjacentHTML("afterbegin", `<em class="note-photo">${esc(mention)}</em>`);
           el.querySelectorAll("img").forEach((im) => im.addEventListener("error", () => repliPhoto(im, el), { once: true }));
           el.querySelectorAll("img").forEach((im) => im.addEventListener("click", () => { $("lightbox-img").src = im.src; $("lightbox").classList.remove("hidden"); }));
         } else {
-          const pose = (u) => { el.style.backgroundImage = `url("${u}")`; el.innerHTML = proche ? '<em class="note-photo">Modèle proche</em>' : ""; };
+          const pose = (u) => { el.style.backgroundImage = `url("${u}")`; el.innerHTML = mention ? `<em class="note-photo">${esc(mention)}</em>` : ""; };
           const t = new Image(); t.onload = () => pose(t.src); t.onerror = () => { if (!t.dataset.r) { t.dataset.r = "1"; t.src = relaisPhoto(p[0]); } }; t.src = p[0];
         }
       });
@@ -387,6 +409,8 @@ function hydratePhotos(root) {
     io.observe(el);
   });
 }
+
+try { ["spotgarage_wiki_v10", "spotgarage_photos_proches"].forEach((k) => localStorage.removeItem(k)); } catch (e) {}
 
 /* ---------- Fiche modèle ---------- */
 function priceChart(ph) {
@@ -654,7 +678,7 @@ function renderEnc() {
   list.sort(S);
   $("enc-count").textContent = list.length + " / " + CARS_DB.length; $("enc-empty").style.display = list.length ? "none" : "block";
   const cache = wikiCache();
-  const carte = (c) => { const k = c.marque + "|" + c.modele, p = cache[k], has = Array.isArray(p) && p.length; return `<div class="enc-card${has ? " with-photo" : ""}" data-mq="${esc(c.marque)}" data-mod="${esc(c.modele)}"><div class="enc-thumb photo-ph"${has ? ` style="background-image:url(&quot;${esc(p[0])}&quot;)"` : ` data-pk="${esc(k)}"`}>${has ? "" : `<img alt="" data-logo="${esc(c.marque)}">`}</div><b>${esc(c.marque)} ${esc(c.modele)}</b><dl class="enc-specs">${[["Année", c.annee], ["Puissance", c.puissance && env(c, "puissance") + c.puissance + " ch"], ["Moteur", c.moteur && env(c, "moteur") + moteurSeul(c.moteur)], ["Exemplaires", /\d/.test(c.prod || "") || c.prod === "Série limitée" || c.prod === "Grande série" ? c.prod : ""]].map(([l, v]) => `<div><dt>${l}</dt><dd>${v ? esc(v) : "—"}</dd></div>`).join("")}</dl><div><span class="badge b-${slug(c.rarete)}">${esc(c.rarete)} · ${c.note}/10</span><span class="price">${c.prixCourant ? "≈ " + euro(c.prixCourant) + " €" + (c.approx?.prixCourant ? " estim." : "") : "—"}</span></div></div>`; };
+  const carte = (c) => { const k = c.marque + "|" + c.modele, p = cache[k], mention = mentionPhoto(k), has = Array.isArray(p) && p.length && !store.items.some((i) => i.marque === c.marque && i.modele === c.modele && i.photo); return `<div class="enc-card${has ? " with-photo" : ""}" data-mq="${esc(c.marque)}" data-mod="${esc(c.modele)}"><div class="enc-thumb photo-ph"${has ? ` style="background-image:url(&quot;${esc(p[0])}&quot;)"` : ` data-pk="${esc(k)}"`}>${has ? (mention ? `<em class="note-photo">${esc(mention)}</em>` : "") : `<img alt="" data-logo="${esc(c.marque)}">`}</div><b>${esc(c.marque)} ${esc(c.modele)}</b><dl class="enc-specs">${[["Année", c.annee], ["Puissance", c.puissance && env(c, "puissance") + c.puissance + " ch"], ["Moteur", c.moteur && env(c, "moteur") + moteurSeul(c.moteur)], ["Exemplaires", /\d/.test(c.prod || "") || c.prod === "Série limitée" || c.prod === "Grande série" ? c.prod : ""]].map(([l, v]) => `<div><dt>${l}</dt><dd>${v ? esc(v) : "—"}</dd></div>`).join("")}</dl><div><span class="badge b-${slug(c.rarete)}">${esc(c.rarete)} · ${c.note}/10</span><span class="price">${c.prixCourant ? "≈ " + euro(c.prixCourant) + " €" + (c.approx?.prixCourant ? " estim." : "") : "—"}</span></div></div>`; };
   const grille = $("enc-grid"); let n = 0;
   const suite = () => {
     grille.querySelector(".more")?.remove();

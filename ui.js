@@ -29,7 +29,7 @@
   const composer = (on) => { ajout.classList.toggle("compose", on); titre.textContent = on ? "Nouveau spot" : "Chaque voiture a une histoire."; };
   texte.textContent = "Photographie-la, l'appli l'identifie.";
   const scene = document.createElement("div"); scene.className = "scene"; scene.setAttribute("aria-hidden", "true");
-  scene.innerHTML = '<div class="viseur"><u></u><u></u><u></u><u></u><img alt="" width="600" height="195"><s></s></div><p><strong></strong><span></span></p>';
+  scene.innerHTML = '<figure><img alt="" width="600" height="195"><img alt="" width="600" height="195" class="reflet"></figure><p><strong></strong><span></span></p>';
   ajout.querySelector(".section-head").prepend(scene);
   const manuel = document.createElement("button"); manuel.type = "button"; manuel.id = "manual"; manuel.textContent = "Saisir sans photo"; manuel.onclick = () => composer(true);
   $("form").before(manuel);
