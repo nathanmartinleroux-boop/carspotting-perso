@@ -11,12 +11,13 @@
   /* ---- Interface dans les réglages ---- */
   const zone = document.createElement("div"); zone.id = "compte-google";
   zone.innerHTML = `<h3>Compte Google</h3><p class="help">Tes spots et tes photos sont copiés dans un dossier « SpotGarage » de ton Drive.</p><div class="profil-google" hidden><img alt="" width="36" height="36" referrerpolicy="no-referrer"><b></b></div><button type="button" class="mini-btn" data-a="sync"></button> <button type="button" class="mini-btn" data-a="sortir">Se déconnecter</button><p class="help" role="status"></p>`;
-  $("sauve-export").closest(".modal-content").querySelector("h3").before(zone);
+  $("compte-slot").append(zone); zone.className = "groupe";
   const bSync = zone.querySelector("[data-a=sync]"), bSortir = zone.querySelector("[data-a=sortir]"), etat = zone.querySelector("[role=status]"), carte = zone.querySelector(".profil-google");
   const dire = (t) => { etat.textContent = t; };
   function peindre() {
     const p = lis("spotgarage_profil", null);
     carte.hidden = !p; if (p) { carte.querySelector("b").textContent = p.name || "Connecté"; const im = carte.querySelector("img"); im.hidden = !p.picture; if (p.picture) im.src = p.picture; }
+    const pastille = $("btn-compte").querySelector("img"); pastille.hidden = !p?.picture; if (p?.picture) pastille.src = p.picture; $("btn-compte").classList.toggle("relie", !!p);
     bSync.textContent = valide() ? "Synchroniser" : p ? "Se reconnecter" : "Se connecter avec Google"; bSortir.hidden = !p;
     const d = lis("spotgarage_drive_date", null); if (d && !enCours) dire("Dernière synchronisation : " + new Date(d).toLocaleString("fr-FR"));
   }

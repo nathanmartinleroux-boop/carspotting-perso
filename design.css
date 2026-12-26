@@ -1,0 +1,51 @@
+/* En-tête */
+header .brand{display:flex;align-items:center;gap:10px}
+.marque-app{width:22px;height:22px;fill:#fff;flex:none}
+header .brand>div{flex:1}header .brand h1{font-size:15px;font-weight:600;letter-spacing:.42em}
+#btn-compte{flex:none;width:34px;height:34px;min-height:0;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:#1c1c1e;color:#d1d1d6;overflow:hidden;display:flex;align-items:center;justify-content:center}
+#btn-compte img{width:100%;height:100%;object-fit:cover}#btn-compte img:not([hidden])+svg{display:none}
+#btn-compte svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.4}#btn-compte.relie{border-color:#fff}
+/* Accueil */
+#ajout .section-head{min-height:56vh}
+#ajout .section-head .scene{-webkit-mask-image:none;mask-image:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:18px;padding-top:8vh;bottom:auto;height:36vh;position:relative;inset:auto;z-index:0;width:100%;margin:0 0 auto;overflow:visible}
+#ajout.compose .section-head .scene{display:none}
+.viseur{position:relative;width:min(84%,400px);padding:26px 14px}
+.viseur img{display:block;width:100%;height:auto}
+.viseur u{position:absolute;width:20px;height:20px;border:2px solid #fff;text-decoration:none}
+.viseur u:nth-of-type(1){left:0;top:0;border-width:2px 0 0 2px;border-radius:8px 0 0 0}.viseur u:nth-of-type(2){right:0;top:0;border-width:2px 2px 0 0;border-radius:0 8px 0 0}
+.viseur u:nth-of-type(3){left:0;bottom:0;border-width:0 0 2px 2px;border-radius:0 0 0 8px}.viseur u:nth-of-type(4){right:0;bottom:0;border-width:0 2px 2px 0;border-radius:0 0 8px 0}
+.viseur s{position:absolute;top:8px;bottom:8px;left:0;width:2px;background:#64d2ff;box-shadow:0 0 18px 4px rgba(100,210,255,.45);opacity:0}
+.scene p{margin:0;display:flex;flex-direction:column;align-items:center;gap:2px;max-width:none}
+.scene p strong{font-size:17px;font-weight:500;color:#fff}.scene p span{font-size:13px;color:#8e8e93}
+.scene.joue img{animation:revele 4.2s ease both}.scene.joue s{animation:balaye 1.5s cubic-bezier(.45,0,.55,1) .25s both}
+.scene.joue u{animation:cadre .7s cubic-bezier(.16,1,.3,1) 1.6s both}.scene.joue p{animation:nomme 4.2s ease both}
+@keyframes revele{0%{clip-path:inset(0 100% 0 0);opacity:.35}6%{opacity:.35}42%{clip-path:inset(0 0 0 0);opacity:1}92%{opacity:1}100%{clip-path:inset(0 0 0 0);opacity:0}}
+@keyframes balaye{0%{left:0;opacity:0}10%,90%{opacity:1}100%{left:100%;opacity:0}}
+@keyframes cadre{0%{transform:scale(1)}40%{transform:scale(1.5);border-color:#64d2ff}100%{transform:scale(1)}}
+@keyframes nomme{0%,38%{opacity:0;transform:translateY(8px)}48%,92%{opacity:1;transform:none}100%{opacity:0}}
+.sans-anim .scene *{animation:none!important}
+@media(prefers-reduced-motion:reduce){.scene.joue *{animation:none!important}}
+/* Réglages : groupes à la manière d'un téléphone */
+#settings .modal-content{background:#000}
+#settings h2{font-size:32px;font-weight:600;margin:0 0 18px}
+#settings h4{margin:22px 0 8px 16px;font-size:13px;font-weight:500;color:#8e8e93}
+#settings .groupe{background:#1c1c1e;border-radius:18px;padding:4px 16px;margin:0}
+#settings .groupe>*+*{border-top:1px solid #2c2c2e}
+#settings .groupe>.rangee,#settings .groupe>.rangee+input+p,#settings .groupe>input+p{border-top:0}
+#settings .bascule{padding:12px 0;gap:14px}.bascule span small{display:block;font-size:12px;color:#8e8e93}
+#settings details.reglage{margin:0;padding:0;border-left:0;border-right:0;border-bottom:0;background:none}
+#settings summary{display:flex;justify-content:space-between;align-items:center;min-height:50px;list-style:none;cursor:pointer;font-size:16px}
+#settings summary::-webkit-details-marker{display:none}
+#settings summary::after{content:"›";color:#8e8e93;font-size:22px;transition:transform .2s}#settings details[open]>summary::after{transform:rotate(90deg)}
+#settings details .help{margin:0 0 10px}#settings input[type=password]{width:100%;margin:0 0 10px;background:#2c2c2e}
+#settings .rangee{display:flex;flex-wrap:wrap;gap:8px;padding:0 0 12px}
+#settings .rangee .mini-btn{flex:1;margin:0;min-height:44px;background:#2c2c2e;color:#fff;border:0;border-radius:12px}
+#settings .groupe>.help{margin:0;padding:12px 0}
+#settings #tout-effacer{display:block;width:100%;min-height:50px;margin:26px 0 8px;background:#1c1c1e;border:0;border-radius:18px;color:#ff453a}
+#compte-google h3{margin:0;padding:12px 0 0;font-size:16px}#compte-google .help{margin:6px 0;border-top:0}
+#compte-google>*+*{border-top:0}#compte-google .profil-google{display:flex;align-items:center;gap:12px;padding:6px 0}#compte-google .profil-google[hidden]{display:none}#compte-google .profil-google img{border-radius:50%}
+#compte-google .mini-btn{margin:0 6px 10px 0;min-height:44px}
+/* Logos de préparateurs détourés */
+img[data-inverse]{filter:grayscale(1) invert(1) contrast(1.6)}
+#rail img[data-inverse]{mix-blend-mode:multiply}
+.enc-thumb img[src^="data:"]{filter:none}.enc-thumb img[src^="data:image/svg"],.enc-thumb img[data-net]{filter:invert(1)}

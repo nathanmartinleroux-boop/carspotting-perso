@@ -146,9 +146,9 @@ $("btn-download").addEventListener("click", async () => {
     if (t.some((x) => !x)) throw 0;
     const sh = (c) => "<script>" + c.replace(/<\/script/gi, "<\\/script") + "<\/script>";
     const cdn = "";
-    const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080b10"><title>SpotGarage</title><style>${t[0]}\n${t[1]}\n${t[2]}</style></head><body>${document.querySelector("header").outerHTML}<main>${document.querySelector("main").innerHTML}</main>${["detail", "lightbox", "settings"].map((id) => $(id).outerHTML).join("")}${cdn}${t.slice(3).map(sh).join("")}</body></html>`;
+    const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080b10"><title>Paddock</title><style>${t[0]}\n${t[1]}\n${t[2]}</style></head><body>${document.querySelector("header").outerHTML}<main>${document.querySelector("main").innerHTML}</main>${["detail", "lightbox", "settings"].map((id) => $(id).outerHTML).join("")}${cdn}${t.slice(3).map(sh).join("")}</body></html>`;
     const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
-    const a = document.createElement("a"); a.href = url; a.download = "SpotGarage.html"; a.click();
+    const a = document.createElement("a"); a.href = url; a.download = "Paddock.html"; a.click();
   } catch (e) { alert("Export impossible : connecte-toi à Internet puis réessaie."); }
   btn.disabled = false; btn.textContent = old;
 });
@@ -402,7 +402,7 @@ const specCell = (l, v, ok = v) => `<div class="spec"><span>${l}</span><b>${v &&
 function modelCardHtml(c) {
   const b = window.BRANDS && BRANDS[c.marque];
   return `<div class="gal mc-gal photo-ph" data-pk="${esc(c.marque)}|${esc(c.modele)}"></div><div class="mc-head"><b>${esc(c.marque)} ${esc(c.modele)}</b><span class="badge b-${slug(c.rarete)}">${esc(c.rarete)} · ${c.note}/10</span></div>
-    <div class="specs">${specCell("Année", c.annee)}${specCell("Pays", c.pays)}${specCell("Moteur", env(c, "moteur") + moteurSeul(c.moteur), c.moteur)}${specCell("Puissance", env(c, "puissance") + c.puissance + " ch", c.puissance)}${specCell("Vitesse max", env(c, "vmax") + c.vmax + " km/h", c.vmax)}${specCell("0-100 km/h", env(c, "zero100") + String(c.zero100).replace(".", ",") + " s", c.zero100)}${specCell("Type", typeDe(c.marque, c.modele, c))}${specCell("Exemplaires", prodTexte(c.prod))}${specCell("Valeur estimée", c.prixCourant ? euro(c.prixCourant) + " €" : "")}</div>
+    <div class="specs">${specCell("Année", c.annee)}${specCell("Prix actuel", env(c, "prixCourant") + euro(c.prixCourant || 0) + " €", c.prixCourant)}${specCell("Pays", c.pays)}${specCell("Moteur", env(c, "moteur") + moteurSeul(c.moteur), c.moteur)}${specCell("Puissance", env(c, "puissance") + c.puissance + " ch", c.puissance)}${specCell("Vitesse max", env(c, "vmax") + c.vmax + " km/h", c.vmax)}${specCell("0-100 km/h", env(c, "zero100") + String(c.zero100).replace(".", ",") + " s", c.zero100)}${specCell("Type", typeDe(c.marque, c.modele, c))}${specCell("Exemplaires", prodTexte(c.prod))}${specCell("Valeur estimée", c.prixCourant ? euro(c.prixCourant) + " €" : "")}</div>
     ${Object.keys(c.approx || {}).length ? '<p class="mc-sub">≈ : valeur estimée ou reprise du modèle de base, à titre indicatif.</p>' : ""}
     ${jauge(c.note)}<p class="mc-sub">Rareté : ${c.note}/10, ${esc(c.rarete)} (${esc(c.rareteWhy)})</p>
     <div class="desc"></div>
@@ -427,7 +427,7 @@ const brandLogoUrl = (brand) => "https://cdn.jsdelivr.net/gh/filippofilip95/car-
 const MOT = { "ABT Sportsline": "ABT", "AC Schnitzer": "AC" };
 const monogram = (brand) => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><text x="20" y="${26}" font-family="sans-serif" font-size="${(MOT[brand] || initials(brand)).length > 2 ? 14 : 18}" font-weight="800" text-anchor="middle" fill="#000">${MOT[brand] || initials(brand)}</text></svg>`);
 /* Sites officiels des marques absentes des bibliothèques de logos. */
-const LOGO_SITE = { "Callaway": "callawaycars.com", "DeLorean": "delorean.com", "G-Power": "g-power.com", "Gemballa": "gemballa.com", "Gordon Murray": "gordonmurrayautomotive.com", "Hamann": "hamann-motorsport.com", "Koenig Specials": "koenig-specials.com", "Manhart": "manhart-performance.de", "Manthey": "manthey-racing.de", "Red Bull": "redbull.com", "Shelby": "shelby.com" };
+const LOGO_SITE = { "ABT Sportsline": "abt-sportsline.com", "AC Schnitzer": "ac-schnitzer.de", "Callaway": "callawaycars.com", "DeLorean": "delorean.com", "G-Power": "g-power.com", "Gemballa": "gemballa.com", "Gordon Murray": "gordonmurrayautomotive.com", "Hamann": "hamann-motorsport.com", "Koenig Specials": "koenig-specials.com", "Manhart": "manhart-performance.de", "Manthey": "manthey-racing.de", "Red Bull": "redbull.com", "Shelby": "shelby.com" };
 /* Logo officiel référencé par Wikidata (propriété P154), mis en cache. */
 async function logoWikidata(brand) {
   const cle = "spotgarage_logo_" + brand;
@@ -443,21 +443,81 @@ async function logoWikidata(brand) {
     return url;
   } catch (e) { return ""; }
 }
+/* Logo venu de Wikidata ou du site de la marque : même dessin, fond retiré, passé en noir s'il est blanc.
+   wsrv.nl relaie l'image avec l'autorisation de lire ses pixels. */
+function detourerLogo(url) {
+  return new Promise((ok) => {
+    const im = new Image(); im.crossOrigin = "anonymous"; im.onerror = () => ok(null);
+    im.onload = () => {
+      try {
+        const w = im.naturalWidth, h = im.naturalHeight; if (w < 32) return ok(null);
+        const k = Math.min(1, 256 / Math.max(w, h)), c = document.createElement("canvas");
+        c.width = Math.round(w * k); c.height = Math.round(h * k);
+        const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(im, 0, 0, c.width, c.height);
+        const r = detourerPixels(g.getImageData(0, 0, c.width, c.height)); if (!r) return ok(null);
+        g.putImageData(r.data, 0, 0);
+        const [x0, y0, x1, y1] = r.boite, l = x1 - x0 + 1, ht = y1 - y0 + 1, cote = Math.max(l, ht), s = document.createElement("canvas");
+        s.width = s.height = Math.round(cote * 1.08);
+        s.getContext("2d").drawImage(c, x0, y0, l, ht, (s.width - l) / 2, (s.width - ht) / 2, l, ht);
+        ok(s.toDataURL("image/png"));
+      } catch (e) { ok(null); }
+    };
+    im.src = "https://wsrv.nl/?output=png&url=" + encodeURIComponent(url.replace(/^https:\/\//, ""));
+  });
+}
+function detourerPixels(img) {
+  const d = img.data, w = img.width, h = img.height;
+  let n = 0, fr = 0, fg = 0, fb = 0;
+  const bord = (x, y) => { const p = (y * w + x) * 4; if (d[p + 3] > 200) { n++; fr += d[p]; fg += d[p + 1]; fb += d[p + 2]; } };
+  for (let x = 0; x < w; x++) { bord(x, 0); bord(x, h - 1); }
+  for (let y = 0; y < h; y++) { bord(0, y); bord(w - 1, y); }
+  const opaque = n > (w + h); /* plus de la moitié du contour */
+  if (opaque) { fr /= n; fg /= n; fb /= n; }
+  const fond = opaque ? (fr + fg + fb) / 3 : null;
+  let vus = 0, clairs = 0;
+  for (let p = 0; p < d.length; p += 4) {
+    const max = Math.max(d[p], d[p + 1], d[p + 2]), min = Math.min(d[p], d[p + 1], d[p + 2]), couleur = max - min > 60;
+    if (opaque) {
+      const ecart = Math.max(Math.abs(d[p] - fr), Math.abs(d[p + 1] - fg), Math.abs(d[p + 2] - fb));
+      d[p + 3] = Math.min(d[p + 3], Math.max(0, Math.min(255, (ecart - 18) * 2.2)));
+      if (fond < 70 && !couleur) d[p] = d[p + 1] = d[p + 2] = 0; /* lettres claires sur fond sombre -> noires */
+    }
+    if (d[p + 3] > 40) { vus++; if (min > 185) clairs++; }
+  }
+  if (vus < w * h * 0.01) return null;
+  if (clairs / vus > 0.7) for (let p = 0; p < d.length; p += 4) if (Math.max(d[p], d[p + 1], d[p + 2]) - Math.min(d[p], d[p + 1], d[p + 2]) <= 60) d[p] = d[p + 1] = d[p + 2] = 0;
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 40) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  return x1 < 0 ? null : { data: img, boite: [x0, y0, x1, y1] };
+}
+const logosNets = {};
+function logoPreparateur(brand) {
+  return logosNets[brand] || (logosNets[brand] = (async () => {
+    const cle = "spotgarage_logonet_" + brand;
+    try { const g = localStorage.getItem(cle); if (g) return g; } catch (e) {}
+    const sources = [await logoWikidata(brand), LOGO_SITE[brand] && "https://www.google.com/s2/favicons?sz=128&domain=" + LOGO_SITE[brand]].filter(Boolean);
+    for (const u of sources) { const net = await detourerLogo(u); if (net) { try { localStorage.setItem(cle, net); } catch (e) {} return net; } }
+    delete logosNets[brand]; return "";
+  })());
+}
 /* Logo principal, Simple Icons, Wikidata, icône du site officiel, puis monogramme : toute marque a un visuel. */
 function setLogo(img, brand) {
-  if (MOT[brand]) { img.onerror = img.onload = null; img.src = monogram(brand); return; }
+  delete img.dataset.net; delete img.dataset.inverse;
   const si = typeof BRAND_LOGOS !== "undefined" && BRAND_LOGOS[brand];
+  const direct = async (u) => { if (u && MOT[brand]) img.dataset.inverse = "1"; return u; };
   const etapes = [
     si ? () => "https://cdn.simpleicons.org/" + si : null,
-    () => logoWikidata(brand),
-    LOGO_SITE[brand] ? () => "https://www.google.com/s2/favicons?sz=128&domain=" + LOGO_SITE[brand] : null,
-    () => monogram(brand),
+    async () => { const u = await logoPreparateur(brand); if (u) img.dataset.net = "1"; return u; },
+    async () => direct(await logoWikidata(brand)),
+    LOGO_SITE[brand] ? () => direct("https://www.google.com/s2/favicons?sz=128&domain=" + LOGO_SITE[brand]) : null,
+    () => { delete img.dataset.inverse; return monogram(brand); },
   ].filter(Boolean);
-  const suivant = async () => { while (etapes.length) { const u = await etapes.shift()(); if (u) { img.src = u; return; } } };
+  const suivant = async () => { delete img.dataset.net; while (etapes.length) { const u = await etapes.shift()(); if (u) { img.src = u; return; } } };
   img.onerror = suivant;
   /* Une icône minuscule est l'image « inconnue » du service : on passe à la suite. */
   img.onload = () => { if (img.src.includes("s2/favicons") && img.naturalWidth < 32) suivant(); };
-  img.src = brandLogoUrl(brand);
+  /* ABT et AC Schnitzer ne sont pas dans la bibliothèque principale. */
+  if (MOT[brand]) suivant(); else img.src = brandLogoUrl(brand);
 }
 function updateBrandLogo() {
   const img = $("brand-logo"), brand = $("marque").value.trim();
@@ -594,7 +654,7 @@ function renderEnc() {
   list.sort(S);
   $("enc-count").textContent = list.length + " / " + CARS_DB.length; $("enc-empty").style.display = list.length ? "none" : "block";
   const cache = wikiCache();
-  const carte = (c) => { const k = c.marque + "|" + c.modele, p = cache[k], has = Array.isArray(p) && p.length; return `<div class="enc-card${has ? " with-photo" : ""}" data-mq="${esc(c.marque)}" data-mod="${esc(c.modele)}"><div class="enc-thumb photo-ph"${has ? ` style="background-image:url(&quot;${esc(p[0])}&quot;)"` : ` data-pk="${esc(k)}"`}>${has ? "" : `<img alt="" data-logo="${esc(c.marque)}">`}</div><b>${esc(c.marque)} ${esc(c.modele)}</b><small>${esc(c.annee || "")}${c.moteur ? " · " + esc(c.moteur) : ""}${c.puissance ? " · " + env(c, "puissance") + esc(c.puissance) + " ch" : ""}${/\d/.test(c.prod || "") ? " · " + esc(c.prod) : ""}</small><div><span class="badge b-${slug(c.rarete)}">${esc(c.rarete)} · ${c.note}/10</span><span class="price">${c.prixCourant ? "≈ " + euro(c.prixCourant) + " €" : "Prix non connu"}</span></div></div>`; };
+  const carte = (c) => { const k = c.marque + "|" + c.modele, p = cache[k], has = Array.isArray(p) && p.length; return `<div class="enc-card${has ? " with-photo" : ""}" data-mq="${esc(c.marque)}" data-mod="${esc(c.modele)}"><div class="enc-thumb photo-ph"${has ? ` style="background-image:url(&quot;${esc(p[0])}&quot;)"` : ` data-pk="${esc(k)}"`}>${has ? "" : `<img alt="" data-logo="${esc(c.marque)}">`}</div><b>${esc(c.marque)} ${esc(c.modele)}</b><dl class="enc-specs">${[["Année", c.annee], ["Puissance", c.puissance && env(c, "puissance") + c.puissance + " ch"], ["Moteur", c.moteur && env(c, "moteur") + moteurSeul(c.moteur)], ["Exemplaires", /\d/.test(c.prod || "") || c.prod === "Série limitée" || c.prod === "Grande série" ? c.prod : ""]].map(([l, v]) => `<div><dt>${l}</dt><dd>${v ? esc(v) : "—"}</dd></div>`).join("")}</dl><div><span class="badge b-${slug(c.rarete)}">${esc(c.rarete)} · ${c.note}/10</span><span class="price">${c.prixCourant ? "≈ " + euro(c.prixCourant) + " €" + (c.approx?.prixCourant ? " estim." : "") : "—"}</span></div></div>`; };
   const grille = $("enc-grid"); let n = 0;
   const suite = () => {
     grille.querySelector(".more")?.remove();

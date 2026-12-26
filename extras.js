@@ -33,7 +33,7 @@ async function partager(i) {
   if (i.photo) await new Promise((ok) => { const im = new Image(); im.onload = () => { const k = Math.max(1080 / im.width, 1350 / im.height); x.drawImage(im, (1080 - im.width * k) / 2, (1350 - im.height * k) / 2, im.width * k, im.height * k); ok(); }; im.onerror = ok; im.src = i.photo; });
   const g = x.createLinearGradient(0, 750, 0, 1350); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(.65, "rgba(0,0,0,.9)"); g.addColorStop(1, "#000"); x.fillStyle = g; x.fillRect(0, 750, 1080, 600);
   const texte = (t, y, taille, couleur) => { let s = taille; do { x.font = "300 " + s + "px Inter, sans-serif"; s -= 2; } while (x.measureText(t).width > 940 && s > 20); x.fillStyle = couleur; x.fillText(t, 70, y); };
-  texte(i.marque, 1090, 46, "#c7c7cc"); texte(i.modele, 1175, 84, "#fff"); texte([rLabel(i), dateFr(i.date), i.lieu].filter(Boolean).join(", "), 1245, 34, "#a1a1a6"); texte("SpotGarage", 1310, 28, "#8e8e93");
+  texte(i.marque, 1090, 46, "#c7c7cc"); texte(i.modele, 1175, 84, "#fff"); texte([rLabel(i), dateFr(i.date), i.lieu].filter(Boolean).join(", "), 1245, 34, "#a1a1a6"); texte("Paddock", 1310, 28, "#8e8e93");
   const blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", .9)), f = new File([blob], "spot.jpg", { type: "image/jpeg" });
   if (navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === "AbortError") return; } }
   telecharger(blob, "spot.jpg");
@@ -65,7 +65,7 @@ $("sauve-file").onchange = async (e) => {
     const avant = store.items; store.items = [...neufs, ...avant];
     if (!save()) { store.items = avant; etat.textContent = "Stockage plein : rien n'a été importé."; return; }
     await window.SGVitrines.importer(tout, neufs); renderGrid(); etat.textContent = neufs.length + " spot(s) ajouté(s).";
-  } catch (err) { etat.textContent = "Ce fichier n'est pas une sauvegarde SpotGarage."; }
+  } catch (err) { etat.textContent = "Ce fichier n'est pas une sauvegarde Paddock."; }
 };
 
 /* Encyclopédie : pastille verticale de logos. */

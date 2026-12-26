@@ -5,9 +5,15 @@ const SPECS = [["moteur", "Moteur"], ["puissance", "Puissance"], ["couple", "Cou
 const FORMAT = '{"nom":"recopié à l\'identique","specs":{"moteur":"","puissance":"ch","couple":"Nm","zero100":"s","vmax":"km/h","poids":"kg","transmission":"","boite":"","conso":"","carrosserie":"","annees":"début-fin"},"production":0,"presentation":"lieu et date de la première présentation","histoire":"3 phrases","rarete":"2 phrases : survivantes, versions recherchées","entretien":"points faibles connus et conseils, 2 phrases","anecdotes":["4 anecdotes précises et surprenantes : course, cinéma, célébrités, conception, records, échecs"],"prix":[{"annee":0,"eur":0}]}';
 const CONSIGNE = "En français. prix : 5 à 7 points, le premier = prix neuf en France l'année de sortie converti en euros, puis la cote moyenne d'occasion tous les 5 à 10 ans jusqu'à 2026. production = total d'exemplaires, 0 si inconnu. N'invente rien : laisse vide ce dont tu n'es pas sûr.";
 const nomFiche = (c) => c.marque + " " + c.modele + (c.annee ? " (" + c.annee + ")" : "");
+function majPrixCarte(c) {
+  document.querySelectorAll(".enc-card").forEach((e) => { if (e.dataset.mq === c.marque && e.dataset.mod === c.modele) { const p = e.querySelector(".price"); if (p) p.textContent = "≈ " + euro(c.prixCourant) + " €"; } });
+}
 /* La production connue affine la note de rareté. */
 function appliquerFiche(c, f) {
-  if (!c || !f || !CARS_DB.includes(c) || c.prod && c.prod !== "Série" || !(+f.production > 0)) return;
+  if (!c || !f || !CARS_DB.includes(c)) return;
+  const dernier = (f.prix || []).filter((p) => +p.annee && +p.eur).sort((a, b) => a.annee - b.annee).pop();
+  if (dernier) { c.prixCourant = +dernier.eur; if (c.approx) delete c.approx.prixCourant; majPrixCarte(c); }
+  if (c.prod && c.prod !== "Série" || !(+f.production > 0)) return;
   c.prod = +f.production + " ex.";
   const r = noteRarete(c); c.note = r.note; c.rarete = r.titre; c.rareteWhy = r.why;
 }
