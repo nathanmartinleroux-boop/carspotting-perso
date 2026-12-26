@@ -15,8 +15,8 @@ header .brand>div{flex:1}header .brand h1{font-size:15px;font-weight:600;letter-
 .scene::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#000 0,transparent 22%,transparent 72%,#000 98%)}
 .croquis{position:relative;z-index:1;width:108%;max-width:760px;height:auto;cursor:pointer}
 .reperes{position:absolute;z-index:2;bottom:14px;left:0;right:0;display:flex;justify-content:center;gap:8px}
-.scene .reperes i{display:block;width:26px;height:18px;cursor:pointer;background:linear-gradient(transparent 8px,rgba(255,255,255,.22) 8px 10px,transparent 10px)}
-.scene .reperes i.actif{background:linear-gradient(transparent 8px,var(--accent-croquis) 8px 10px,transparent 10px)}
+.scene .reperes span{display:block;width:26px;height:18px;cursor:pointer;background:linear-gradient(transparent 8px,rgba(255,255,255,.22) 8px 10px,transparent 10px)}
+.scene .reperes span.actif{background:linear-gradient(transparent 8px,var(--accent-croquis) 8px 10px,transparent 10px)}
 .scene.entre .croquis{animation:approche 7s linear both}
 .scene.entre .fond-croquis{animation:derive 7.9s linear both}
 .scene.sort .croquis{animation:efface .9s ease forwards}

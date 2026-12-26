@@ -1,7 +1,7 @@
 /* Accueil : des croquis de style qui se dessinent sous les yeux. Et la pastille de compte. */
 (() => {
   const scene = document.querySelector("#ajout .scene");
-  const toile = scene.querySelector("canvas"), g = toile.getContext("2d"), fond = scene.querySelector(".fond-croquis"), reperes = [...scene.querySelectorAll(".reperes i")];
+  const toile = scene.querySelector("canvas"), g = toile.getContext("2d"), fond = scene.querySelector(".fond-croquis"), reperes = [...scene.querySelectorAll(".reperes span")];
   /* Teinte d'accent de chaque croquis, et détail montré en grand derrière (position en %). */
   const croquis = [["#4cc3ff", "62% 75%"], ["#e8a23a", "18% 70%"], ["#e5383b", "20% 35%"], ["#1f9d63", "8% 55%"]];
   const TRACE = 3600, TENUE = 3400, SORTIE = 900, CASE = 7;
@@ -10,7 +10,7 @@
   /* Ordre du tracé : les traits fins de construction, puis les contours, puis la couleur, en suivant la main. */
   function preparer(k) {
     return prets[k] || (prets[k] = (async () => {
-      const im = new Image(); im.src = "home/" + (k + 1) + ".webp?v=79"; await im.decode();
+      const im = new Image(); im.src = "home/" + (k + 1) + ".webp?v=80"; await im.decode();
       const c = document.createElement("canvas"); c.width = im.width; c.height = im.height;
       const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(im, 0, 0);
       const image = x.getImageData(0, 0, c.width, c.height), d = image.data, couches = [[], [], []];
