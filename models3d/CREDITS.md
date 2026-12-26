@@ -12,3 +12,4 @@ Rendu : three.js (licence MIT, https://threejs.org), inclus dans voiture3d.js.
 - bentley.glb : auteur et licence à compléter (fichiers fournis sans mention) ; couleurs et optiques modifiées.
 - alfa.glb : « Alfa Romeo Stradale 1967 » par Ipatov Kirill, CC BY-NC 4.0, https://sketchfab.com/3d-models/alfa-romeo-stradale-1967-fbb6adc7a6e84c3db6969e1debcd364b (allégé, recoloré)
 - r8.glb : auteur et licence à compléter.
+- bmw.glb : « BMW M1 Turbo » par JUST GAME, CC BY 4.0, https://sketchfab.com/3d-models/bmw-m1-turbo-275b2afd66604918affef8529074fdde (allégé)

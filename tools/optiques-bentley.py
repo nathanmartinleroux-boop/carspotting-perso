@@ -8,21 +8,15 @@ def av():
     X=lambda x:(x-.45)*k; Y=lambda y:(.63-y)*k
     cx,cy=X(.558),Y(.528)
     E=lambda r,**a: d.ellipse([cx-r*.100*k,cy-r*.088*k,cx+r*.100*k,cy+r*.088*k],**a)
-    E(.97,outline=(150,160,175),width=5*S)
-    E(.90,outline=(245,248,255),width=9*S)          # anneau lumineux
-    for i in range(72):                              # cristal taillé
-        a=i*math.tau/72
-        for r0,r1,c in ((.56,.70,110),(.72,.84,70)):
-            b=a+(0 if r0<.7 else math.tau/144)
-            d.line([(cx+math.cos(b)*r0*.100*k,cy+math.sin(b)*r0*.088*k),(cx+math.cos(b+.05)*r1*.100*k,cy+math.sin(b+.05)*r1*.088*k)],fill=(c,c+8,c+20),width=3*S)
-    E(.54,outline=(175,185,200),width=4*S)
-    E(.46,fill=(8,10,14))
-    E(.34,outline=(200,212,235),width=7*S)
-    E(.22,fill=(255,255,255))
-    E(.10,fill=(215,228,255))
-    d.line([(X(.650),Y(.533)),(X(.772),Y(.541))],fill=(250,252,255),width=14*S)   # lame
-    for i in range(24):
-        x=X(.655+i*.0048); d.line([(x,Y(.548)),(x+6*S,Y(.524))],fill=(20,22,28),width=2*S)
+    for i in range(34):                              # verre taillé vertical, discret
+        x=X(.462+i*.0058); d.line([(x,Y(.615)),(x,Y(.478))],fill=(34,40,52) if i%2 else (58,66,82),width=3*S)
+    E(.97,outline=(120,130,146),width=5*S)           # jonc chromé
+    d.arc([cx-.088*k,cy-.078*k,cx+.088*k,cy+.078*k],15,165,fill=(230,238,255),width=6*S)
+    d.line([(X(.466),Y(.531)),(X(.650),Y(.532))],fill=(250,252,255),width=11*S)     # barre centrale
+    d.line([(X(.650),Y(.533)),(X(.772),Y(.541))],fill=(250,252,255),width=12*S)     # lame
+    for x in (.528,.590):
+        d.ellipse([X(x)-.017*k,Y(.568)-.017*k,X(x)+.017*k,Y(.568)+.017*k],fill=(16,19,26),outline=(160,172,192),width=4*S)
+        d.ellipse([X(x)-.008*k,Y(.568)-.008*k,X(x)+.008*k,Y(.568)+.008*k],fill=(236,243,255))
     return im.resize((1024,512),Image.LANCZOS)
 def ar():
     W,H=1024*S,160*S; k=2008*S
