@@ -72,3 +72,10 @@ img[data-inverse]{filter:grayscale(1) invert(1) contrast(1.6)}
 #credits summary{cursor:pointer}
 #credits ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:12px}
 #credits strong{display:block}#credits span{color:#a1a1a6;font-size:12px}#credits a{color:inherit}
+/* La scène 3D se fond dans le noir : aucun bord net. */
+#ajout .section-head .scene{height:52vh;min-height:340px;width:auto;margin:0 -16px}
+#ajout .section-head .scene canvas.croquis{flex:1 1 0;min-height:0;width:100%;height:0;max-width:760px;-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 58%,rgba(0,0,0,.6) 80%,transparent 99%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 58%,rgba(0,0,0,.6) 80%,transparent 99%)}
+#ajout .section-head p.credit3d{flex:none;padding:0 16px 2px;font-size:10px;letter-spacing:.1em;white-space:nowrap;text-align:center}
+#ajout .section-head .scene{width:calc(100% + 32px);max-width:none;align-self:center;flex:none}
+#ajout .section-head p.credit3d{width:100%;box-sizing:border-box}
+#ajout .section-head p.credit3d{max-width:none;margin:0;align-self:stretch}
