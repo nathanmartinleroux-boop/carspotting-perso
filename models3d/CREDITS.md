@@ -7,3 +7,6 @@ Versions allégées (géométrie et textures compressées), usage non commercial
 - diablo.glb : "2000 Lamborghini Diablo GT", Ddiaz Design, CC BY-NC-SA 4.0 (ce fichier est sous la même licence), https://sketchfab.com/3d-models/2000-lamborghini-diablo-gt-adf40447a32c49e9a382a56bc5c89797
 
 Rendu : three.js (licence MIT, https://threejs.org), inclus dans voiture3d.js.
+
+- porsche.glb : « Porsche Mission R » par Car2022, CC BY 4.0, https://sketchfab.com/3d-models/porsche-mission-r-166039bd681d490ea616f7921181a95d (modifié)
+- bentley.glb, p1.glb : auteur et licence à compléter (fichiers fournis sans mention) ; couleurs et feux modifiés.

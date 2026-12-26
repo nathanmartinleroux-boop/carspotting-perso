@@ -59,7 +59,7 @@ window.voiture3d = (toile, pret) => {
   const optique = (mat, blanc) => { mat.customProgramCacheKey = () => "optique" + !!blanc; mat.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vOpt;").replace("#include <project_vertex>", "#include <project_vertex>\nvOpt=(modelMatrix*vec4(transformed,1.)).xyz;");
     sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vOpt;")
-      .replace("#include <lights_physical_fragment>", "float face=abs(dot(normalize(vViewPosition),normal));float seg=smoothstep(.15,.6,abs(sin(vOpt.z*330.)))*smoothstep(.1,.5,abs(sin(vOpt.y*420.)));float net=1.-smoothstep(.6,2.,fwidth(vOpt.z*330.));totalEmissiveRadiance*=(.22+.95*pow(face,4.))*mix(.7,.35+.65*seg,net);\n" + (blanc ? "vec2 q=fract(vEmissiveMapUv);float chaud=max(step(.72,q.y),step(.56,q.y)*step(q.x,.44))*step(0.,vOpt.x);totalEmissiveRadiance=mix(totalEmissiveRadiance,vec3(.9,.96,1.08)*totalEmissiveRadiance.r*1.5,chaud);\n" : "") + "#include <lights_physical_fragment>");
+      .replace("#include <lights_physical_fragment>", "float face=abs(dot(normalize(vViewPosition),normal));totalEmissiveRadiance*=.3+.62*pow(face,3.);\n" + (blanc ? "vec2 q=fract(vEmissiveMapUv);float chaud=max(step(.72,q.y),step(.56,q.y)*step(q.x,.44))*step(0.,vOpt.x);totalEmissiveRadiance=mix(totalEmissiveRadiance,vec3(.9,.96,1.08)*totalEmissiveRadiance.r*1.5,chaud);\n" : "") + "#include <lights_physical_fragment>");
   }; };
   const NOIR = new T.MeshBasicMaterial({ color: 0x000000, side: T.DoubleSide });
   /* Paillettes métalliques : la couche de base est grenée, le vernis reste lisse. */
@@ -70,8 +70,8 @@ window.voiture3d = (toile, pret) => {
       .replace("#include <opaque_fragment>", "float eclatGrain=step(.965,hasard(cellule+17.).x)*net;outgoingLight+=eclatGrain*min(outgoingLight,vec3(1.))*.6;\n#include <opaque_fragment>");
   }; };
   /* Peinture vernie et feux, repérés par le nom des matières de chaque modèle. */
-  const PEINTURE = { countach: [/^Material\.012$/, 0x8a9099], f1: [/^McLaren_F1_1993/, 0xc4c9d1], diablo: [/Paint_Material/, 0x4a5e7c] };
-  const FEUX = { countach: [[/^Material\.005$/, 0xe4eeff, 3.4], [/^Material\.010$/, 0xff0c02, 2], [/^Material\.009$/, 0xff0500, 2.6]], f1: [[/^headlight_[12]$/, 0xeef4ff, 1.9], [/^front_turn_signal$/, 0xfff0d8, 1.6], [/^(brakelight|rear_lamp|rear_turn_signal)$/, 0xff0800, 2.3]], diablo: [[/LightA_Material/, 0xffffff, 2.2]] };
+  const PEINTURE = { countach: [/^Material\.012$/, 0x8a9099], f1: [/^McLaren_F1_1993/, 0xc4c9d1], diablo: [/Paint_Material/, 0x4a5e7c], porsche: [/^Doorlf(g|ok)/, null, .15], bentley: [/^carpaint_metalic/i, null], p1: [/^paint_/, null] };
+  const FEUX = { countach: [[/^Material\.005$/, 0xe4eeff, 3.4], [/^Material\.010$/, 0xff0c02, 2], [/^Material\.009$/, 0xff0500, 2.6]], f1: [[/^headlight_[12]$/, 0xeef4ff, 1.9], [/^front_turn_signal$/, 0xfff0d8, 1.6], [/^(brakelight|rear_lamp|rear_turn_signal)$/, 0xff0800, 2.3]], diablo: [[/LightA_Material/, 0xffffff, 2.2]], porsche: [[/^headlight$/, 0xeef4ff, 1.5], [/^taillight$/, 0xff0600, 2.2]], bentley: [[/^headlight$/, 0xeef4ff, 1.15], [/^taillight$/, 0xff0600, 1.5]] };
   /* Réglages par défaut d'un nouveau modèle (matières reconnues à leur nom). */
   const PEINTURE_DEFAUT = [/paint|carpaint|body_?color/i, null];
   const FEUX_DEFAUT = [[/head_?light(?!.*glass)|drl|led_?front/i, 0xeef4ff, 2], [/(tail|brake|rear)_?(light|lamp)(?!.*glass)/i, 0xff0600, 2.4]];
@@ -91,12 +91,15 @@ window.voiture3d = (toile, pret) => {
   const VOITURES = [
     { f: "countach", avant: -1, nom: "Lamborghini Countach LPI 800-4" },
     { f: "f1", avant: 1, nom: "McLaren F1" },
-    { f: "diablo", avant: 1, nom: "Lamborghini Diablo GT" }
+    { f: "diablo", avant: 1, nom: "Lamborghini Diablo GT" },
+    { f: "porsche", avant: 1, nom: "Porsche Mission R" },
+    { f: "bentley", avant: 1, nom: "Bentley Mulliner Bacalar" },
+    { f: "p1", avant: 1, nom: "McLaren P1 GTR" }
   ];
   const chargeur = new GLTFLoader(); chargeur.setMeshoptDecoder(MeshoptDecoder);
   const charges = {};
   const charger = (k) => charges[k] || (charges[k] = (async () => {
-    const v = VOITURES[k], gltf = await chargeur.loadAsync("models3d/" + v.f + ".glb?v=89");
+    const v = VOITURES[k], gltf = await chargeur.loadAsync("models3d/" + v.f + ".glb?v=90");
     const auto = gltf.scene, pose = new T.Group(); pose.add(auto);
     let boiteAuto = new T.Box3().setFromObject(auto), t = boiteAuto.getSize(new T.Vector3());
     if (t.z > t.x) pose.rotation.y = Math.PI / 2;
@@ -108,15 +111,16 @@ window.voiture3d = (toile, pret) => {
     const feux = [], refaites = new Map(), aniso = rendu.capabilities.getMaxAnisotropy();
     const matiere = (m0) => {
       if (refaites.has(m0)) return refaites.get(m0);
-      let mat = m0; const [motif, teinte] = (PEINTURE[v.f] || PEINTURE_DEFAUT);
-      if (motif.test(m0.name)) mat = new T.MeshPhysicalMaterial({ name: m0.name, color: teinte ?? m0.color, metalness: .82, roughness: .33, clearcoat: 1, clearcoatRoughness: .015, side: m0.side }); if (motif.test(m0.name)) pailleter(mat);
-      else { if (mat.transmission > 0) mat.transmission = 0; if (mat.transparent && mat.opacity < .6) { mat.color.set(0x020305); mat.opacity = .78; mat.roughness = 0; mat.metalness = 0; mat.depthWrite = false; } }
+      let mat = m0; const [motif, teinte, metal = .82] = (PEINTURE[v.f] || PEINTURE_DEFAUT);
+      if (motif.test(m0.name)) mat = new T.MeshPhysicalMaterial({ name: m0.name, color: teinte ?? m0.color, map: m0.map, metalness: metal, roughness: .33, clearcoat: 1, clearcoatRoughness: .015, side: m0.side }); if (motif.test(m0.name) && metal > .5) pailleter(mat);
+      else { if (mat.transmission > 0) mat.transmission = 0; if (mat.transparent && mat.opacity < .6 && mat.opacity > .05) { mat.color.set(0x020305); mat.opacity = .78; mat.roughness = 0; mat.metalness = 0; mat.depthWrite = false; } }
       if (VERRES.test(m0.name)) { mat.transparent = true; mat.opacity = .12; mat.metalness = 0; mat.roughness = 0; mat.depthWrite = false; }
+      if (v.f === "porsche" && /^(Glass|Doorlfg1)/.test(m0.name)) { mat.transparent = true; mat.color.set(0x020305); mat.map = null; mat.opacity = .8; mat.roughness = 0; mat.metalness = 0; mat.depthWrite = false; }
       mat.envMapIntensity = motif.test(m0.name) ? 1.3 : 1;
       if (/^(tire|tyre)/i.test(m0.name)) { mat.roughness = .92; mat.metalness = 0; mat.envMapIntensity = .35; }
       for (const k of ["map", "normalMap", "roughnessMap", "metalnessMap", "emissiveMap"]) if (mat[k]) mat[k].anisotropy = aniso;
       const f = (FEUX[v.f] || FEUX_DEFAUT).find(([r]) => r.test(m0.name));
-      if (f) { mat.emissive = new T.Color(f[1]); if (v.f === "countach" || v.f === "f1") mat.emissiveMap = null; else if (!mat.emissiveMap) mat.emissiveMap = mat.map; mat.emissiveIntensity = f[2]; optique(mat, v.f === "diablo"); mat.needsUpdate = true; feux.push([mat, f[2]]); }
+      if (f) { mat.emissive = new T.Color(f[1]); if (v.f !== "diablo") mat.emissiveMap = v.f === "porsche" ? null : mat.map; mat.emissiveIntensity = f[2]; optique(mat, v.f === "diablo"); mat.needsUpdate = true; feux.push([mat, f[2]]); }
       else if (mat.emissive) mat.emissiveIntensity = Math.min(mat.emissiveIntensity, .15);
       refaites.set(m0, mat); return mat;
     };
@@ -153,6 +157,13 @@ window.voiture3d = (toile, pret) => {
       { d: 4.2, f: 45, cible: [[0, .45, 0], [0, .45, 0]], az: [-28, -58], el: [6, 8], W: [2.05, 2.4], axe: [1, 0, 0], lum: [-1.2, 1.2], larg: .45, plein: 1, feu: 1, extinction: true }
     ]
   };
+  const serie = (h) => [
+    { d: 2.6, f: 85, cible: [[.82, h, .28], [.8, h, .34]], az: [66, 50], el: [9, 7], W: [.85, .72], axe: [0, 0, 1], lum: [-.4, .5], larg: .1 },
+    { d: 2.6, f: 75, cible: [[.3, .5, .4], [-.3, .5, .4]], az: [14, -14], el: [9, 9], W: [1.15, 1.15], axe: [1, 0, 0], lum: [.75, -.6], larg: .15 },
+    { d: 2.6, f: 85, cible: [[-.82, h + .08, .2], [-.8, h + .06, .28]], az: [-70, -55], el: [10, 8], W: [.95, .8], axe: [0, 1, 0], lum: [.5, .1], larg: .08, feu: 1 },
+    { d: 4, f: 50, cible: [[0, .45, 0], [0, .45, 0]], az: [28, 54], el: [9, 7], W: [2.15, 2.35], axe: [1, 0, 0], lum: [-1.2, 1.2], larg: .42, plein: 1 }
+  ];
+  PLANS.porsche = serie(.46); PLANS.bentley = serie(.52); PLANS.p1 = serie(.44);
   /* Plans plus lents ; les gros plans sont resserrés (le dernier garde la voiture entière). */
   Object.values(PLANS).forEach((l) => l.forEach((q, i) => { q.d *= 1.8; if (i < l.length - 1) q.W = q.W.map((w) => w * .84); }));
   const credit = document.createElement("p"); credit.className = "credit3d"; toile.after(credit);
