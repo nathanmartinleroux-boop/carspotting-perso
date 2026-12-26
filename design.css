@@ -8,23 +8,16 @@ header .brand>div{flex:1}header .brand h1{font-size:15px;font-weight:600;letter-
 /* Accueil : planche de studio */
 #ajout .section-head{min-height:0}
 #ajout .section-head h2:empty,#ajout .section-head p:empty{display:none}
-#ajout .section-head .scene{-webkit-mask-image:none;mask-image:none;position:relative;inset:auto;z-index:0;width:auto;height:56vh;min-height:340px;margin:-6px -16px 0;padding:0;display:flex;flex-direction:column;justify-content:center;align-items:center;overflow:hidden;--accent-croquis:#4cc3ff}
+#ajout .section-head .scene{-webkit-mask-image:none;mask-image:none;position:relative;inset:auto;z-index:0;width:100%;height:46vh;min-height:300px;background:none;margin:0;padding:0;display:flex;justify-content:center;align-items:center}
 #ajout.compose .section-head .scene{display:none}
-.fond-croquis{position:absolute;inset:-8%;background-repeat:no-repeat;background-size:380% auto;opacity:0;mix-blend-mode:screen}
-.scene::before{content:"";position:absolute;inset:0;background:radial-gradient(70% 34% at 50% 58%,color-mix(in srgb,var(--accent-croquis) 24%,transparent),transparent 70%);transition:background .9s}
-.scene::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#000 0,transparent 22%,transparent 72%,#000 98%)}
-.croquis{position:relative;z-index:1;width:108%;max-width:760px;height:auto;cursor:pointer}
-.reperes{position:absolute;z-index:2;bottom:14px;left:0;right:0;display:flex;justify-content:center;gap:8px}
-.scene .reperes span{display:block;width:26px;height:18px;cursor:pointer;background:linear-gradient(transparent 8px,rgba(255,255,255,.22) 8px 10px,transparent 10px)}
-.scene .reperes span.actif{background:linear-gradient(transparent 8px,var(--accent-croquis) 8px 10px,transparent 10px)}
-.scene.entre .croquis{animation:approche 7s linear both}
-.scene.entre .fond-croquis{animation:derive 7.9s linear both}
-.scene.sort .croquis{animation:efface .9s ease forwards}
-@keyframes approche{from{transform:scale(.97)}to{transform:scale(1.035)}}
-@keyframes derive{0%{opacity:0;transform:translateX(3%) scale(1)}25%,80%{opacity:.11}100%{opacity:0;transform:translateX(-4%) scale(1.08)}}
-@keyframes efface{to{opacity:0;transform:scale(1.07);filter:blur(5px)}}
-.sans-anim .scene *{animation:none!important}.sans-anim .fond-croquis{opacity:.11}
-@media(prefers-reduced-motion:reduce){.scene *{animation:none!important}.fond-croquis{opacity:.11}}
+.scene::before,.scene::after{content:none}
+.croquis{display:block;width:100%;max-width:760px;max-height:100%;object-fit:contain;cursor:pointer}
+#ajout.compose #derniers,#derniers[hidden]{display:none}
+#derniers{display:flex;gap:10px;overflow-x:auto;margin:18px 0 0;padding-bottom:4px;scrollbar-width:none}
+#derniers button{flex:0 0 96px;padding:0;background:none;border:0;color:#a1a1a6;font:inherit;font-size:11px;text-align:left}
+#derniers img,#derniers .profil{display:block;width:96px;height:66px;object-fit:cover;border-radius:12px;background:#141416}
+#derniers .profil{object-fit:contain;padding:6px}
+#derniers span{display:block;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* Commandes : verre dépoli */
 #ajout:not(.compose) .photo-boxes{margin-top:4px}
 #ajout:not(.compose) .photo-box{min-height:58px;border:1px solid rgba(255,255,255,.16);background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,.04));color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
@@ -63,15 +56,10 @@ img[data-inverse]{filter:grayscale(1) invert(1) contrast(1.6)}
 .enc-thumb{position:relative}.enc-thumb .note-photo{position:absolute;left:10px;bottom:10px;right:auto;top:auto;max-width:calc(100% - 20px);padding:4px 10px;border-radius:20px;background:rgba(0,0,0,.72);color:#fff;font-style:normal;font-size:11px}
 
 .vedette img{max-height:250px}
-/* Stats : teintes profondes, une par famille d'information */
-#stats .total{background:linear-gradient(135deg,#0b3d2e,#0a1f1a 70%)!important;border-color:rgba(52,211,153,.35)!important}
-#stats .total strong{color:#8ff0c8}
-#stats .stat-cards .card{--c:#3b82f6;background:linear-gradient(155deg,color-mix(in srgb,var(--c) 34%,#0d0d0f),#0d0d0f 78%)!important;border-color:color-mix(in srgb,var(--c) 45%,transparent)!important}
-#stats .stat-cards .card b{color:color-mix(in srgb,var(--c) 45%,#fff)}
-#stats .stat-cards .card:nth-child(2){--c:#e8a23a}#stats .stat-cards .card:nth-child(3){--c:#14b8a6}#stats .stat-cards .card:nth-child(5){--c:#8e6cef}#stats .stat-cards .card:nth-child(6){--c:#e5484d}#stats .stat-cards .card:nth-child(7){--c:#d9464b}
-#stats .tuiles .tuile:not(.marque){--c:#3b82f6;background:linear-gradient(165deg,color-mix(in srgb,var(--c) 30%,#101012),#101012)}
-#stats .tuiles .tuile:not(.marque) b{color:color-mix(in srgb,var(--c) 45%,#fff)}
-#stats .tuiles .tuile:not(.marque):nth-child(5n+2){--c:#e5484d}#stats .tuiles .tuile:not(.marque):nth-child(5n+3){--c:#14b8a6}#stats .tuiles .tuile:not(.marque):nth-child(5n+4){--c:#e8a23a}#stats .tuiles .tuile:not(.marque):nth-child(5n){--c:#8e6cef}
-#stats .rang i{background:linear-gradient(90deg,#3b82f6,#8e6cef var(--w),#2c2c2e var(--w))}
-#stats .colonnes i{background:#3b6ea8!important}#stats .colonnes .actuel i{background:#2dd4bf!important}
-#stats .gros{color:#2dd4bf}
+/* Stats : fonds neutres, la couleur est dans les chiffres */
+#stats .total strong{color:#3ee6a8}
+#stats .stat-cards .card b{color:#6fb4ff}
+#stats .stat-cards .card:nth-child(2) b{color:#ffc04d}#stats .stat-cards .card:nth-child(6) b,#stats .stat-cards .card:nth-child(7) b{color:#ff6b6f}
+#stats .tuiles .tuile:not(.marque) b{color:#6fb4ff}
+#stats .gros{color:#3ee6a8}
+#ajout .section-head::before{content:none}

@@ -29,7 +29,7 @@
   const composer = (on) => { ajout.classList.toggle("compose", on); titre.textContent = on ? "Nouveau spot" : ""; };
   texte.textContent = "";
   const scene = document.createElement("div"); scene.className = "scene"; scene.setAttribute("aria-hidden", "true");
-  scene.innerHTML = '<div class="fond-croquis"></div><canvas class="croquis"></canvas><div class="reperes"><span></span><span></span><span></span><span></span></div>';
+  scene.innerHTML = '<canvas class="croquis"></canvas>';
   ajout.querySelector(".section-head").prepend(scene);
   const manuel = document.createElement("button"); manuel.type = "button"; manuel.id = "manual"; manuel.textContent = "Saisir sans photo"; manuel.onclick = () => composer(true);
   $("form").before(manuel);
