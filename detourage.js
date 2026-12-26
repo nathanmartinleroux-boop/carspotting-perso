@@ -53,6 +53,7 @@ async function reperer(src) {
   }
   throw new Error("véhicule non repéré (Gemini)");
 }
+window.repererVoiture = reperer;
 /* Ne garde que la plus grande zone d'un seul tenant. */
 function plusGrande(m, w, h) {
   const vu = new Int32Array(w * h), pile = new Int32Array(w * h); let meilleur = 0, taille = 0, n = 0;

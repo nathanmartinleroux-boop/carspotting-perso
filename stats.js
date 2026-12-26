@@ -4,7 +4,7 @@ function SG_STATS() {
   const vide = '<p class="help">Aucune donnée.</p>';
   const rang = (arr) => arr.length ? '<ol class="rang">' + arr.map(([k, v]) => `<li><span>${esc(k)}</span><b>${v}</b><i style="--w:${100 * v / arr[0][1]}%"></i></li>`).join("") + "</ol>" : vide;
   /* Du plus rare (blanc) au plus courant (gris). */
-  const ECHELLE = ["Légendaire", "Très rare", "Rare", "Peu courante", "Commune"], TON = ["#ffffff", "#c7c7cc", "#98989d", "#6c6c70", "#48484a"];
+  const ECHELLE = ["Légendaire", "Très rare", "Rare", "Peu courante", "Commune"], TON = ["#e5484d", "#e8a23a", "#8e6cef", "#3b82f6", "#64748b"];
   const rarete = (items) => {
     if (!items.length) return vide;
     const n = ECHELLE.map((nom) => items.filter((i) => rName(i) === nom).length);
@@ -19,7 +19,7 @@ function SG_STATS() {
     const fin = months[11].v; if (!fin) return vide;
     const mx = Math.max(...months.map((m) => m.v)), pt = months.map((m, k) => [k * 300 / 11, 92 - 84 * m.v / mx]);
     const d = "M" + pt.map((p) => p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" L");
-    return `<p class="gros">${euro(fin)} €</p><svg viewBox="0 0 300 96" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="voile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><path d="${d} L300 96 L0 96 Z" fill="url(#voile)"/><path class="trait" d="${d}" pathLength="1" fill="none" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><div class="axe"><span>${months[0].label}</span><span>${months[11].label}</span></div>`;
+    return `<p class="gros">${euro(fin)} €</p><svg viewBox="0 0 300 96" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="voile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2dd4bf" stop-opacity=".35"/><stop offset="1" stop-color="#2dd4bf" stop-opacity="0"/></linearGradient></defs><path d="${d} L300 96 L0 96 Z" fill="url(#voile)"/><path class="trait" d="${d}" pathLength="1" fill="none" stroke="#2dd4bf" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><div class="axe"><span>${months[0].label}</span><span>${months[11].label}</span></div>`;
   };
   window.renderStats = function () {
     const per = $("st-periode").value, fm = $("st-marque").value, fc = $("st-cat").value, now = new Date();

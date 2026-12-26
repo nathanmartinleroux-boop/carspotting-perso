@@ -228,7 +228,7 @@ $("input-cam").addEventListener("change", (e) => { const f = e.target.files[0]; 
 $("input-gal").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) readPhoto(f); });
 
 /* ---------- Photos de référence (Wikimedia Commons), mises en cache sur l'appareil ---------- */
-const WIKI_KEY = "spotgarage_wiki_v11";
+const WIKI_KEY = "spotgarage_wiki_v12";
 const wikiCache = () => { try { return JSON.parse(localStorage.getItem(WIKI_KEY)) || {}; } catch (e) { return {}; } };
 const wikiSave = (o) => { try { localStorage.setItem(WIKI_KEY, JSON.stringify(o)); } catch (e) {} };
 const BAD_PHOTO = /interior|innen|int[ée]rieur|engine|motor\b|moteur|dashboard|cockpit|logo|badge|emblem|wheel|seat\b|toy|miniature|model car|brochure|advert|wreck|crash|detail|headlight|head lamp|tail ?light|tail lamp|grill|close.?up|trunk|exhaust|\brims?\b|mirror|phare|calandre|coffre|jante/i;
@@ -266,11 +266,15 @@ const DONNEUSES = {
   "Manhart|MH5 900 (BMW M5)": "BMW|M5", "Manhart|MH5 800": "BMW|M5", "Manhart|MH4 GTR (BMW M4)": "BMW|M4", "Manhart|MH2 GTR": "BMW|M2", "Manhart|MH3 600": "BMW|M3", "Manhart|MHX6 700": "BMW|X6",
   "Mansory|Venatus (Lamborghini Urus)": "Lamborghini|Urus", "Mansory|Ven Evo (Lamborghini Huracán)": "Lamborghini|Huracan", "Mansory|Stallone": "Ferrari|812", "Mansory|Siracusa": "Ferrari|488", "Mansory|F8XX": "Ferrari|F8", "Mansory|F9XX": "Ferrari|F90", "Mansory|Carbonado": "Lamborghini|Aventador", "Mansory|Aventador Carbonado": "Lamborghini|Aventador", "Mansory|Carbonado Apertos": "Lamborghini|Aventador", "Mansory|Pugnator": "Ferrari|Purosangue",
   "Hamann|M3 E46": "BMW|M3", "Hamann|Tycoon Evo M": "BMW|X6", "G-Power|M5 Hurricane RR": "BMW|M5", "G-Power|M3 Tornado RS": "BMW|M3", "Manthey|911 GT2 RS MR": "Porsche|911 GT2 RS",
+  "Mansory|Cyrus": "Aston Martin|DB11", "Mansory|Gronos": "Mercedes-Benz|G 63", "Mansory|Vivere": "Bugatti|Veyron",
+  "Brabus|900 Rocket Edition": "Mercedes-Benz|G 63", "Brabus|800 (Mercedes-AMG GT 63 S)": "Mercedes-AMG|GT 63", "Brabus|190E 3.6S": "Mercedes-Benz|190E", "Brabus|G V12 900": "Mercedes-Benz|G 63", "Brabus|G 800 Widestar": "Mercedes-Benz|G 63", "Brabus|800 Adventure XLP": "Mercedes-Benz|G 63", "Brabus|Rocket": "Mercedes-Benz|CLS", "Brabus|Rocket 900": "Mercedes-Benz|S 65",
 };
-const ORIGINE_KEY = "spotgarage_photos_origine";
+const ORIGINE_KEY = "spotgarage_photos_origine_v2";
 const origines = () => { try { return JSON.parse(localStorage.getItem(ORIGINE_KEY)) || {}; } catch (e) { return {}; } };
 const mentionPhoto = (k) => origines()[k] ? "Voiture d’origine : " + origines()[k] : proches().includes(k) ? "Version proche, pas ce modèle exact" : "";
 const marquerProche = (key) => { try { localStorage.setItem(PROCHE_KEY, JSON.stringify([...new Set([...proches(), key])])); } catch (e) {} };
+/* Chez eux, seule une photo dont le titre porte le nom du préparateur est acceptée. */
+const PREPARATEURS = ["ABT Sportsline", "AC Schnitzer", "Brabus", "Mansory", "Manhart", "Hamann", "G-Power", "Gemballa", "Manthey", "Koenig Specials"];
 /* Un mot qui désigne une variante, présent dans le titre mais pas dans le nom du modèle, écarte la photo. */
 const VARIANTES = ["gti", "gtd", "rs", "st", "sti", "gt2", "gt3", "gt4", "amg", "abarth", "nismo", "typer", "cabrio", "cabriolet", "convertible", "spider", "spyder", "roadster", "targa", "break", "estate", "avant", "touring", "sw", "turbo", "competition", "performante", "trophy", "evo", "svj", "sv", "pista", "scuderia", "speciale", "clubsport", "weissach"];
 const HORS_SUJET = /replica|r[ée]plique|tuning|tuned|mansory|brabus|police|polizei|rally|rallye|race ?car|racing|concept|prototype|lego|scale model/i;
@@ -280,7 +284,7 @@ async function chercherPhotos(c, key) {
   const court = core.replace(/\b\d\.\d\b/g, " ").replace(/\s+/g, " ").trim(), marque = c.marque.replace("-AMG", "");
   const need = (norm(court).match(/[a-z0-9]+/g) || []).filter((w) => !["coupe", "berline", "classique", "serie", "classe"].includes(w) && !norm(c.marque).split(/[ -]/).includes(w));
   if (!need.length) return [];
-  const bk = norm(c.marque).match(/[a-z0-9]+/)[0], alias = [bk, ...(bk === "volkswagen" ? ["vw"] : []), ...(bk === "chevrolet" ? ["chevy"] : [])];
+  const bk = c.marque === "AC Schnitzer" ? "schnitzer" : norm(c.marque).match(/[a-z0-9]+/)[0], alias = [bk, ...(bk === "volkswagen" ? ["vw"] : []), ...(bk === "chevrolet" ? ["chevy"] : [])];
   const voulu = termes(c.marque + " " + c.modele), g = norm(gen).replace(/[^a-z0-9]/g, "");
   /* Fin de la génération : année d'arrêt, sinon génération suivante, sinon huit ans après la sortie. */
   const base = (m) => norm(m).replace(/\([^)]*\)/g, "").trim();
@@ -303,7 +307,7 @@ async function chercherPhotos(c, key) {
       urls = bons.sort((a, b) => note(a) - note(b)).map((p) => p.imageinfo[0].thumburl).filter((u) => !ko.includes(u)).slice(0, 4);
       if (urls.length) break;
     }
-    for (const langue of urls.length ? [] : ["fr", "en"]) {
+    for (const langue of urls.length || PREPARATEURS.includes(c.marque) ? [] : ["fr", "en"]) {
       const j = await poli("https://" + langue + ".wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=5&gsrsearch=" + encodeURIComponent(marque + " " + court) + "&prop=pageimages&piprop=thumbnail&pithumbsize=500");
       const p = Object.values(j.query?.pages || {}).sort((a, b) => a.index - b.index).find((x) => x.thumbnail && !ko.includes(x.thumbnail.source) && convient(x.title));
       if (p) { urls = [p.thumbnail.source]; break; }
@@ -314,7 +318,7 @@ async function chercherPhotos(c, key) {
   return urls;
 }
 /* Série spéciale sans photo : on montre le modèle dont elle dérive, en le signalant. */
-const PROCHE_KEY = "spotgarage_photos_proches_v2";
+const PROCHE_KEY = "spotgarage_photos_proches_v3";
 const proches = () => { try { return JSON.parse(localStorage.getItem(PROCHE_KEY)) || []; } catch (e) { return []; } };
 async function photosProches(c, key) {
   let marque = c.marque, mots = String(c.modele).replace(/\([^)]*\)/g, " ").trim().split(/\s+/);
@@ -323,6 +327,8 @@ async function photosProches(c, key) {
     const [mq, md] = donneuse.split("|"), u = await chercherPhotos({ marque: mq, modele: md, annee: 0, fin: 0 }, key);
     if (u.length) { try { localStorage.setItem(ORIGINE_KEY, JSON.stringify({ ...origines(), [key]: mq + " " + md })); } catch (e) {} return u; }
   }
+  /* Préparation sans voiture d'origine connue : la silhouette vaut mieux qu'une photo au hasard. */
+  if (PREPARATEURS.includes(c.marque) && c.marque !== "Koenig Specials") return [];
   /* La photo d'un article couvre souvent toute une gamme : elle est toujours annoncée comme proche. */
   const large = await articlePhoto(c);
   if (large.length) { const cache = wikiCache(); cache[key] = large; wikiSave(cache); marquerProche(key); return large; }

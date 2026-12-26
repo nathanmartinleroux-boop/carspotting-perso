@@ -26,8 +26,8 @@
 
   /* Accueil : le formulaire n'apparaît qu'après une photo ou à la demande. La dernière photo habille l'écran. */
   const ajout = $("ajout"), titre = ajout.querySelector(".section-head h2"), texte = ajout.querySelector(".section-head p");
-  const composer = (on) => { ajout.classList.toggle("compose", on); titre.textContent = on ? "Nouveau spot" : "Chaque voiture a une histoire."; };
-  texte.textContent = "Photographie-la, l'appli l'identifie.";
+  const composer = (on) => { ajout.classList.toggle("compose", on); titre.textContent = on ? "Nouveau spot" : ""; };
+  texte.textContent = "";
   const scene = document.createElement("div"); scene.className = "scene"; scene.setAttribute("aria-hidden", "true");
   scene.innerHTML = '<figure><img alt="" width="600" height="195"><img alt="" width="600" height="195" class="reflet"></figure><p><strong></strong><span></span></p>';
   ajout.querySelector(".section-head").prepend(scene);
