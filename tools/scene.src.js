@@ -70,8 +70,8 @@ window.voiture3d = (toile, pret) => {
       .replace("#include <opaque_fragment>", "float eclatGrain=step(.965,hasard(cellule+17.).x)*net;outgoingLight+=eclatGrain*min(outgoingLight,vec3(1.))*.6;\n#include <opaque_fragment>");
   }; };
   /* Peinture vernie et feux, repérés par le nom des matières de chaque modèle. */
-  const PEINTURE = { countach: [/^Material\.012$/, 0x8a9099], f1: [/^McLaren_F1_1993/, 0xc4c9d1], diablo: [/Paint_Material/, 0x4a5e7c], porsche: [/^Doorlf(g|ok)/, null, .15], bentley: [/^carpaint_metalic/i, null], p1: [/^paint_/, null] };
-  const FEUX = { countach: [[/^Material\.005$/, 0xe4eeff, 3.4], [/^Material\.010$/, 0xff0c02, 2], [/^Material\.009$/, 0xff0500, 2.6]], f1: [[/^headlight_[12]$/, 0xeef4ff, 1.9], [/^front_turn_signal$/, 0xfff0d8, 1.6], [/^(brakelight|rear_lamp|rear_turn_signal)$/, 0xff0800, 2.3]], diablo: [[/LightA_Material/, 0xffffff, 2.2]], porsche: [[/^headlight$/, 0xeef4ff, 1.5], [/^taillight$/, 0xff0600, 2.2]], bentley: [[/^headlight$/, 0xeef4ff, 1.15], [/^taillight$/, 0xff0600, 1.5]] };
+  const PEINTURE = { countach: [/^Material\.012$/, 0x8a9099], f1: [/^McLaren_F1_1993/, 0xc4c9d1], diablo: [/Paint_Material/, 0x4a5e7c], porsche: [/^Doorlf(g|ok)/, null, .15], bentley: [/^carpaint_metalic/i, null], p1: [/^paint_/, null], r8: [/^body_color$/, 0x2b3038], alfa: [/^paint_/, null, .3] };
+  const FEUX = { countach: [[/^Material\.005$/, 0xe4eeff, 3.4], [/^Material\.010$/, 0xff0c02, 2], [/^Material\.009$/, 0xff0500, 2.6]], f1: [[/^headlight_[12]$/, 0xeef4ff, 1.9], [/^front_turn_signal$/, 0xfff0d8, 1.6], [/^(brakelight|rear_lamp|rear_turn_signal)$/, 0xff0800, 2.3]], diablo: [[/LightA_Material/, 0xffffff, 2.2]], porsche: [[/^headlight$/, 0xeef4ff, 1.5], [/^taillight$/, 0xff0600, 2.2]], bentley: [[/^headlight$/, 0xeef4ff, 1.15], [/^taillight$/, 0xff0600, 1.5]], r8: [[/^headlight_/, 0xeef4ff, 1.7], [/^taillight_/, 0xff0600, 2]], alfa: [[/^phare$/, 0xffe6bd, 1.2], [/^headlight$/, 0xffe6bd, 1.3], [/^taillight$/, 0xff1a04, 1.3], [/^clignotant$/, 0xffa030, .5]] };
   /* Réglages par défaut d'un nouveau modèle (matières reconnues à leur nom). */
   const PEINTURE_DEFAUT = [/paint|carpaint|body_?color/i, null];
   const FEUX_DEFAUT = [[/head_?light(?!.*glass)|drl|led_?front/i, 0xeef4ff, 2], [/(tail|brake|rear)_?(light|lamp)(?!.*glass)/i, 0xff0600, 2.4]];
@@ -94,12 +94,14 @@ window.voiture3d = (toile, pret) => {
     { f: "diablo", avant: 1, nom: "Lamborghini Diablo GT" },
     { f: "porsche", avant: 1, nom: "Porsche Mission R" },
     { f: "bentley", avant: 1, nom: "Bentley Mulliner Bacalar" },
-    { f: "p1", avant: 1, nom: "McLaren P1 GTR" }
+    { f: "p1", avant: 1, nom: "McLaren P1 GTR" },
+    { f: "r8", avant: 1, nom: "Audi R8 V10" },
+    { f: "alfa", avant: 1, nom: "Alfa Romeo 33 Stradale" }
   ];
   const chargeur = new GLTFLoader(); chargeur.setMeshoptDecoder(MeshoptDecoder);
   const charges = {};
   const charger = (k) => charges[k] || (charges[k] = (async () => {
-    const v = VOITURES[k], gltf = await chargeur.loadAsync("models3d/" + v.f + ".glb?v=90");
+    const v = VOITURES[k], gltf = await chargeur.loadAsync("models3d/" + v.f + ".glb?v=91");
     const auto = gltf.scene, pose = new T.Group(); pose.add(auto);
     let boiteAuto = new T.Box3().setFromObject(auto), t = boiteAuto.getSize(new T.Vector3());
     if (t.z > t.x) pose.rotation.y = Math.PI / 2;
@@ -164,6 +166,9 @@ window.voiture3d = (toile, pret) => {
     { d: 4, f: 50, cible: [[0, .45, 0], [0, .45, 0]], az: [28, 54], el: [9, 7], W: [2.15, 2.35], axe: [1, 0, 0], lum: [-1.2, 1.2], larg: .42, plein: 1 }
   ];
   PLANS.porsche = serie(.46); PLANS.bentley = serie(.52); PLANS.p1 = serie(.44);
+  PLANS.r8 = serie(.46); PLANS.alfa = serie(.46);
+  /* Ordre tiré au sort à chaque ouverture. */
+  for (let i = VOITURES.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [VOITURES[i], VOITURES[j]] = [VOITURES[j], VOITURES[i]]; }
   /* Plans plus lents ; les gros plans sont resserrés (le dernier garde la voiture entière). */
   Object.values(PLANS).forEach((l) => l.forEach((q, i) => { q.d *= 1.8; if (i < l.length - 1) q.W = q.W.map((w) => w * .84); }));
   const credit = document.createElement("p"); credit.className = "credit3d"; toile.after(credit);
@@ -232,7 +237,7 @@ window.voiture3d = (toile, pret) => {
     if (t >= plans[p].d) { if (p < plans.length - 1) { p++; t = 0; decal = 0; } else { n++; montrer(); return; } }
     dessiner();
   }
-  toile.aller = async (voiture, plan, u) => { n = voiture; await montrer(); p = plan; t = u * plans[p].d; doigt = { x: 0, d: 9, fige: true }; dessiner(); };
+  toile.aller = async (voiture, plan, u) => { n = typeof voiture === "string" ? VOITURES.findIndex((v) => v.f === voiture) : voiture; await montrer(); p = plan; t = u * plans[p].d; doigt = { x: 0, d: 9, fige: true }; dessiner(); };
   /* Glisser pour tourner autour, toucher pour passer à la voiture suivante. */
   toile.addEventListener("pointerdown", (e) => { doigt = { x: e.clientX, d: 0 }; toile.setPointerCapture(e.pointerId); });
   toile.addEventListener("pointermove", (e) => { if (!doigt) return; const d = e.clientX - doigt.x; doigt.x = e.clientX; doigt.d += Math.abs(d); elan = -d * .35; decal += elan; });
