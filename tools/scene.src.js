@@ -4,13 +4,19 @@
 import * as T from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
+import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
+import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
+import { toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { RectAreaLightUniformsLib } from "three/examples/jsm/lights/RectAreaLightUniformsLib.js";
 
 window.voiture3d = (toile, pret) => {
   let rendu;
   try { rendu = new T.WebGLRenderer({ canvas: toile, antialias: true, powerPreference: "high-performance" }); } catch (e) { return false; }
   rendu.setClearColor(0x000000, 1); rendu.toneMapping = T.NeutralToneMapping; rendu.toneMappingExposure = 1.05;
-  rendu.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+  rendu.setPixelRatio(Math.min(1.7, devicePixelRatio || 1));
   rendu.shadowMap.enabled = true; rendu.shadowMap.type = T.PCFSoftShadowMap;
   RectAreaLightUniformsLib.init();
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(30, 1, .03, 40);
@@ -23,7 +29,9 @@ window.voiture3d = (toile, pret) => {
     x.putImageData(px, 0, 0); }
   const plaque = new T.CanvasTexture(douce);
   const boite = (w, h, force, x, y, z) => { const b = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: plaque, color: new T.Color(force, force, force * 1.05), side: T.DoubleSide, transparent: true, blending: T.AdditiveBlending })); b.position.set(x, y, z); b.lookAt(0, 0, 0); studio.add(b); };
-  boite(8, 3, 2.6, 0, 4.5, 0); boite(9, .7, 4, 0, 1.2, 4.5); boite(9, .6, 2.4, 0, 1.1, -4.5); boite(1, 4, 2.4, 5, 1.5, 1.5); boite(1, 4, 1.6, -5, 1.5, -1.5);
+  boite(7, 2.4, .55, 0, 4.5, 0);
+  boite(9, .3, 9, 0, 1.25, 4.5); boite(9, .16, 6, 0, 2.3, 4.2); boite(9, .26, 7, 0, 1.3, -4.5);
+  boite(.3, 4, 7, 5, 1.6, 1.8); boite(.22, 4, 5, -5, 1.6, -1.6); boite(.16, 3, 4, 3.2, 2, -3.6); boite(7, .18, 7, 0, 4.2, 1.7); boite(7, .14, 5, 0, 4.2, -1.9);
   const pm = new T.PMREMGenerator(rendu); scene.environment = pm.fromScene(studio, 0, .1, 100, { size: 512 }).texture; pm.dispose();
   const bande = new T.RectAreaLight(0xffffff, 6, .3, 1.6); scene.add(bande);
   const contre = new T.DirectionalLight(0xaebcdd, .8); contre.position.set(-1.5, 1.4, -2); scene.add(contre);
@@ -31,12 +39,31 @@ window.voiture3d = (toile, pret) => {
   const principale = new T.DirectionalLight(0xffffff, 1.6); principale.castShadow = true;
   principale.shadow.mapSize.set(1024, 1024); principale.shadow.bias = -.0004; principale.shadow.normalBias = .006;
   Object.assign(principale.shadow.camera, { left: -1.4, right: 1.4, top: 1.4, bottom: -1.4, near: .1, far: 8 }); scene.add(principale, principale.target);
-  /* Halo des phares (blanc) et des feux (rouge), posé sur chaque optique. */
-  const texHalo = (rvb) => { const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d"), d = x.createRadialGradient(64, 64, 0, 64, 64, 64); d.addColorStop(0, `rgba(${rvb},.9)`); d.addColorStop(.18, `rgba(${rvb},.38)`); d.addColorStop(.5, `rgba(${rvb},.07)`); d.addColorStop(1, `rgba(${rvb},0)`); x.fillStyle = d; x.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c); };
-  const HALOS = [texHalo("255,30,14"), texHalo("214,228,255")];
+  /* Ruban au-dessus de la voiture : la traînée blanche glisse sur le capot et le toit. */
+  const ruban = new T.RectAreaLight(0xf2f6ff, 8, 2.8, .07); scene.add(ruban);
+  /* Halo sélectif : seules les optiques diffusent, en suivant leur forme exacte. */
+  const flou = new EffectComposer(rendu); flou.renderToScreen = false;
+  const eclat = new UnrealBloomPass(new T.Vector2(256, 256), .5, .35, 0);
+  flou.addPass(new RenderPass(scene, camera)); flou.addPass(eclat);
+  const compo = new EffectComposer(rendu, new T.WebGLRenderTarget(2, 2, { type: T.HalfFloatType, samples: 4 }));
+  const ajout = new ShaderPass(new T.ShaderMaterial({ uniforms: { tDiffuse: { value: null }, tEclat: { value: null } },
+    vertexShader: "varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+    fragmentShader: "uniform sampler2D tDiffuse,tEclat;varying vec2 vUv;void main(){gl_FragColor=texture2D(tDiffuse,vUv)+texture2D(tEclat,vUv);}" }));
+  ajout.uniforms.tEclat.value = flou.renderTarget2.texture;
+  compo.addPass(new RenderPass(scene, camera)); compo.addPass(ajout); compo.addPass(new OutputPass());
+  const NOIR = new T.MeshBasicMaterial({ color: 0x000000, side: T.DoubleSide });
+  /* Paillettes métalliques : la couche de base est grenée, le vernis reste lisse. */
+  const pailleter = (mat) => { mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vGrain;").replace("#include <project_vertex>", "#include <project_vertex>\nvGrain=(modelMatrix*vec4(transformed,1.)).xyz;");
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vGrain;vec3 hasard(vec3 p){p=fract(p*vec3(.1031,.103,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}")
+      .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nvec3 cellule=floor(vGrain*420.);vec3 alea=hasard(cellule)-.5;float net=1.-smoothstep(.35,1.3,length(fwidth(vGrain*420.)));normal=normalize(normal+alea*.55*net);")
+      .replace("#include <opaque_fragment>", "float eclatGrain=step(.9,hasard(cellule+17.).x)*net;outgoingLight+=eclatGrain*min(outgoingLight,vec3(1.))*1.8;\n#include <opaque_fragment>");
+  }; };
   /* Peinture vernie et feux, repérés par le nom des matières de chaque modèle. */
   const PEINTURE = { countach: [/^Material\.012$/, 0x8a9099], f1: [/^McLaren_F1_1993/, 0xc4c9d1], diablo: [/Paint_Material/, 0x4a5e7c] };
-  const FEUX = { countach: [[/^Material\.005$/, 0xdfe9ff, 2.4], [/^Material\.009$/, 0xff0500, 2.2]], f1: [[/^headlight_[12]$/, 0xeaf1ff, 2], [/^front_turn_signal$/, 0xffffff, 2], [/^(brakelight|rear_lamp|rear_turn_signal)$/, 0xff0800, 2.2]], diablo: [[/LightA_Material/, 0xffffff, 1.6], [/^Red_glass$/, 0xff0a02, 2.5]] };
+  const FEUX = { countach: [[/^Material\.005$/, 0xe4eeff, 2.6], [/^Material\.010$/, 0xff0c02, 2], [/^Material\.009$/, 0xff0500, 2.4]], f1: [[/^headlight_[12]$/, 0xeef4ff, 2.2], [/^front_turn_signal$/, 0xfff0d8, 1.6], [/^(brakelight|rear_lamp|rear_turn_signal)$/, 0xff0800, 2.3]], diablo: [[/LightA_Material/, 0xffffff, 2.2]] };
+  /* Vitres posées devant les optiques : presque invisibles pour laisser passer la lumière. */
+  const VERRES = /^(headlightglass|Light_glass|Red_glass|Orange_Glass|Material\.008)$/;
   /* Sol : reflet de la voiture sous un voile noir qui se referme sur les bords. */
   const voile = document.createElement("canvas"); voile.width = voile.height = 256;
   const g = voile.getContext("2d"), d = g.createRadialGradient(128, 128, 0, 128, 128, 128);
@@ -53,7 +80,7 @@ window.voiture3d = (toile, pret) => {
   const chargeur = new GLTFLoader(); chargeur.setMeshoptDecoder(MeshoptDecoder);
   const charges = {};
   const charger = (k) => charges[k] || (charges[k] = (async () => {
-    const v = VOITURES[k], gltf = await chargeur.loadAsync("models3d/" + v.f + ".glb?v=86");
+    const v = VOITURES[k], gltf = await chargeur.loadAsync("models3d/" + v.f + ".glb?v=87");
     const auto = gltf.scene, pose = new T.Group(); pose.add(auto);
     let boiteAuto = new T.Box3().setFromObject(auto), t = boiteAuto.getSize(new T.Vector3());
     if (t.z > t.x) pose.rotation.y = Math.PI / 2;
@@ -63,29 +90,28 @@ window.voiture3d = (toile, pret) => {
     const e = 2 / Math.max(t.x, t.z), c = boiteAuto.getCenter(new T.Vector3());
     groupe.scale.setScalar(e); groupe.position.set(-c.x * e, -boiteAuto.min.y * e, -c.z * e);
     const feux = [], refaites = new Map(), aniso = rendu.capabilities.getMaxAnisotropy();
-    const matiere = (m0, o) => {
+    const matiere = (m0) => {
       if (refaites.has(m0)) return refaites.get(m0);
       let mat = m0; const [motif, teinte] = PEINTURE[v.f];
-      if (motif.test(m0.name)) mat = new T.MeshPhysicalMaterial({ name: m0.name, color: teinte, metalness: .7, roughness: .36, clearcoat: 1, clearcoatRoughness: .1, normalMap: m0.normalMap, side: m0.side });
+      if (motif.test(m0.name)) mat = new T.MeshPhysicalMaterial({ name: m0.name, color: teinte, metalness: .85, roughness: .3, clearcoat: 1, clearcoatRoughness: .02, side: m0.side }); if (motif.test(m0.name)) pailleter(mat);
       else { if (mat.transmission > 0) mat.transmission = 0; if (mat.transparent && mat.opacity < .6) { mat.opacity = .3; mat.roughness = 0; mat.depthWrite = false; } }
-      mat.envMapIntensity = 1.15;
+      if (VERRES.test(m0.name)) { mat.transparent = true; mat.opacity = .12; mat.metalness = 0; mat.roughness = 0; mat.depthWrite = false; }
+      mat.envMapIntensity = motif.test(m0.name) ? 1.35 : 1;
       for (const k of ["map", "normalMap", "roughnessMap", "metalnessMap", "emissiveMap"]) if (mat[k]) mat[k].anisotropy = aniso;
       const f = FEUX[v.f].find(([r]) => r.test(m0.name));
-      if (f) { mat.emissive = new T.Color(f[1]); if (!mat.emissiveMap && mat.map) mat.emissiveMap = mat.map; mat.emissiveIntensity = f[2]; mat.needsUpdate = true; feux.push([mat, f[2]]); }
+      if (f) { mat.emissive = new T.Color(f[1]); if (v.f !== "diablo") mat.emissiveMap = null; else if (!mat.emissiveMap) mat.emissiveMap = mat.map; mat.emissiveIntensity = f[2]; mat.needsUpdate = true; feux.push([mat, f[2]]); }
       else if (mat.emissive) mat.emissiveIntensity = Math.min(mat.emissiveIntensity, .15);
       refaites.set(m0, mat); return mat;
     };
-    auto.traverse((o) => { if (!o.isMesh) return; const fm = FEUX[v.f].some(([r]) => r.test(o.material.name) && !/glass|turn/i.test(o.material.name)); o.material = matiere(o.material, o); o.userData.feu = fm; o.castShadow = !o.material.transparent; o.receiveShadow = true; });
-    /* Une optique par quart de voiture : avant/arrière, gauche/droite. */
-    groupe.updateMatrixWorld(true);
-    const quarts = {}, pt = new T.Vector3();
-    auto.traverse((o) => { if (!o.isMesh || !o.userData.feu) return; const a = o.geometry.attributes.position;
-      for (let i = 0; i < a.count; i++) { pt.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld); if (Math.abs(pt.x) < .6 || Math.abs(pt.z) < .08) continue; const c = (pt.x > 0) + "," + (pt.z > 0); const q = quarts[c] || (quarts[c] = { s: new T.Vector3(), n: 0, bout: 0, avant: pt.x > 0 }); q.s.add(pt); q.n++; q.bout = Math.max(q.bout, Math.abs(pt.x)); } });
-    const halos = new T.Group();
-    Object.values(quarts).forEach((q) => { const h = new T.Sprite(new T.SpriteMaterial({ map: HALOS[q.avant ? 1 : 0], blending: T.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false })); h.position.copy(q.s.divideScalar(q.n)); h.position.x = (q.avant ? 1 : -1) * (q.bout + .025); h.scale.setScalar(q.avant ? .3 : .24); h.userData.sens = q.avant ? 1 : -1; halos.add(h); });
+    auto.traverse((o) => { if (!o.isMesh) return; const nom = o.material.name, [motif] = PEINTURE[v.f];
+      /* Normales recalculées sur la peinture : les reflets coulent sans cassures. */
+      if (motif.test(nom)) o.geometry = toCreasedNormals(o.geometry, 38 * Math.PI / 180);
+      o.userData.feu = FEUX[v.f].some(([r]) => r.test(nom));
+      o.material = matiere(o.material); o.castShadow = !o.material.transparent; o.receiveShadow = true; });
     const miroir = groupe.clone(); miroir.scale.y = -e; miroir.position.y = -groupe.position.y;
     miroir.traverse((o) => { if (o.isMesh && o.material.transparent) o.visible = false; });
-    return { groupe, miroir, halos, feux, h: t.y * e };
+    const pieces = []; auto.traverse((o) => { if (o.isMesh) pieces.push(o); });
+    return { groupe, miroir, pieces, feux, h: t.y * e };
   })().catch((e) => { delete charges[k]; throw e; }));
 
   const calme = () => document.body.classList.contains("sans-anim") || matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -96,7 +122,7 @@ window.voiture3d = (toile, pret) => {
     countach: [
       { d: 2.6, f: 100, cible: [[-.9, .62, .16], [-.86, .6, .3]], az: [-72, -62], el: [6, 5], W: [.6, .54], axe: [0, 1, 0], lum: [.42, .05], larg: .07, feu: 1 },
       { d: 2.8, f: 85, cible: [[-.45, .6, .4], [-.15, .6, .4]], az: [-38, -18], el: [9, 11], W: [1, .95], axe: [1, 0, 0], lum: [-.9, .35], larg: .16 },
-      { d: 2.4, f: 70, cible: [[.55, .34, .42], [.6, .36, .42]], az: [22, 42], el: [3, 6], W: [.78, .7], axe: [1, 0, 0], lum: [.25, .95], larg: .13 },
+      { d: 2.4, f: 70, cible: [[.78, .4, .3], [.62, .36, .42]], az: [68, 40], el: [8, 6], W: [.7, .76], axe: [1, 0, 0], lum: [.3, 1], larg: .13 },
       { d: 4, f: 50, cible: [[0, .45, 0], [0, .45, 0]], az: [0, -24], el: [5, 9], W: [2.05, 2.3], axe: [1, 0, 0], lum: [1.2, -1.2], larg: .4, plein: 1 }
     ],
     f1: [
@@ -117,19 +143,19 @@ window.voiture3d = (toile, pret) => {
   const credit = document.createElement("p"); credit.className = "credit3d"; toile.after(credit);
   let n = 0, p = 0, m = null, plans = null, t = 0, avant = null, decal = 0, elan = 0, doigt = null, numero = 0;
   async function montrer() {
-    if (m) scene.remove(m.groupe, m.miroir, m.halos);
+    if (m) scene.remove(m.groupe, m.miroir);
     m = null;
     const k = ((n % VOITURES.length) + VOITURES.length) % VOITURES.length, v = VOITURES[k], moi = ++numero;
     let mm; try { mm = await charger(k); } catch (e) { console.error(e); pret(); return; }
     if (moi !== numero) return;
-    m = mm; scene.add(m.groupe, m.miroir, m.halos); plans = PLANS[v.f]; p = 0; t = 0; decal = 0; credit.textContent = v.nom;
+    m = mm; scene.add(m.groupe, m.miroir); plans = PLANS[v.f]; p = 0; t = 0; decal = 0; credit.textContent = v.nom;
     pret(); charger((k + 1) % VOITURES.length).catch(() => {});
   }
   function dessiner() {
     const L = toile.clientWidth, H = toile.clientHeight;
     if (!L || !H) return;
     const ech = rendu.getPixelRatio();
-    if (toile.width !== Math.floor(L * ech) || toile.height !== Math.floor(H * ech)) { rendu.setSize(L, H, false); }
+    if (toile.width !== Math.floor(L * ech) || toile.height !== Math.floor(H * ech)) { rendu.setSize(L, H, false); compo.setPixelRatio(ech); compo.setSize(L, H); flou.setPixelRatio(.6); flou.setSize(L, H); }
     const P = plans[p], u = Math.min(1, t / P.d), e = doux(u) * .65 + u * .35, asp = L / H, dernier = p === plans.length - 1;
     const cible = new T.Vector3(...[0, 1, 2].map((i) => mix(P.cible[0][i], P.cible[1][i], e))); cible.y *= m.h;
     const az = (mix(P.az[0], P.az[1], e) + decal) * Math.PI / 180, el = mix(P.el[0], P.el[1], e) * Math.PI / 180;
@@ -149,30 +175,34 @@ window.voiture3d = (toile, pret) => {
     if (P.axe[0]) { bande.position.set(pos, 1.05, cote * .85); bande.lookAt(pos, .25, 0); }
     else if (P.axe[1]) { bande.position.copy(cible).addScaledVector(vers, .9); bande.position.y = pos + .15; bande.width = 1.4; bande.height = .1; bande.lookAt(cible.x, pos, cible.z); }
     else { bande.position.set(cible.x + vers.x * .9, .85, pos); bande.lookAt(cible); }
-    bande.intensity = 6 * (1 - noir);
+    bande.intensity = (3 + 3 * plein) * (1 - noir);
+    ruban.position.set(mix(-.5, .5, u) * (P.axe[2] ? .4 : 1), 1.15, mix(-.55, .55, doux(u))); ruban.lookAt(ruban.position.x, 0, ruban.position.z * .3); ruban.intensity = (7 + 3 * plein) * (1 - noir);
     principale.position.set(cible.x + pos * .6, 2.2, cote * 1.4); principale.target.position.set(cible.x, .2, 0);
-    principale.intensity = (.9 + .9 * plein) * (1 - noir);
-    scene.environmentIntensity = (.7 + .55 * plein) * (1 - .93 * noir);
-    scene.environmentRotation.y = (P.axe[0] ? pos : u - .5) * .9;
-    contre.intensity = .8 * (1 - noir) + .2;
+    principale.intensity = (.12 + 1.7 * plein) * (1 - noir);
+    scene.environmentIntensity = (.55 + .65 * plein) * (1 - .9 * noir);
+    scene.environmentRotation.y = (P.axe[0] ? pos * .9 : 0) + (u - .5) * .7;
+    contre.intensity = 1.8 * (1 - noir) + .3;
     const feu = (.8 + .2 * doux(u / .4)) * (P.extinction ? 1 - .8 * doux((t - (P.d - 1)) / 1) : 1);
     m.feux.forEach(([mat, base]) => { mat.emissiveIntensity = base * feu; });
-    /* Un phare ne rayonne que vers l'avant, un feu vers l'arrière. */
-    m.halos.children.forEach((h) => { h.material.opacity = feu * doux((vers.x * h.userData.sens + .15) / .7); });
     toile.style.opacity = Math.min(doux(t / .9), P.extinction ? 1 - doux((t - (P.d - .7)) / .7) : doux((P.d - t) / .7));
-    rendu.render(scene, camera);
+    /* 1) les optiques seules sur fond noir, floutées ; 2) l'image complète, plus ce halo. */
+    const avantMat = m.pieces.map((o) => [o.material, o.visible]);
+    m.pieces.forEach((o) => { if (!o.userData.feu) { if (o.material.transparent) o.visible = false; else o.material = NOIR; } });
+    sol.visible = m.miroir.visible = false; flou.render(); sol.visible = m.miroir.visible = true;
+    m.pieces.forEach((o, i) => { [o.material, o.visible] = avantMat[i]; });
+    compo.render();
   }
   function pas(maintenant) {
     requestAnimationFrame(pas);
     const dt = Math.min(.05, (maintenant - (avant ?? maintenant)) / 1000); avant = maintenant;
     if (!m || !visible()) return;
     if (calme()) { p = plans.length - 1; t = plans[p].d * .6; dessiner(); return; }
-    if (doigt) { dessiner(); return; }
+    if (doigt) { if (!doigt.fige) dessiner(); return; }
     t += dt; decal += elan; elan *= .93;
     if (t >= plans[p].d) { if (p < plans.length - 1) { p++; t = 0; decal = 0; } else { n++; montrer(); return; } }
     dessiner();
   }
-  toile.aller = async (voiture, plan, u) => { n = voiture; await montrer(); p = plan; t = u * plans[p].d; doigt = { x: 0, d: 9 }; dessiner(); };
+  toile.aller = async (voiture, plan, u) => { n = voiture; await montrer(); p = plan; t = u * plans[p].d; doigt = { x: 0, d: 9, fige: true }; dessiner(); };
   /* Glisser pour tourner autour, toucher pour passer à la voiture suivante. */
   toile.addEventListener("pointerdown", (e) => { doigt = { x: e.clientX, d: 0 }; toile.setPointerCapture(e.pointerId); });
   toile.addEventListener("pointermove", (e) => { if (!doigt) return; const d = e.clientX - doigt.x; doigt.x = e.clientX; doigt.d += Math.abs(d); elan = -d * .35; decal += elan; });
