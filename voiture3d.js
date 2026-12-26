@@ -3,9 +3,9 @@ window.voiture3d = (toile, pret) => {
   const gl = toile.getContext("webgl2", { antialias: true, alpha: true });
   if (!gl) return false;
   const VOITURES = [
-    { f: "countach", nom: "Lamborghini Countach LPI 800-4", par: "Lexyc16", lic: "CC BY-NC 4.0" },
-    { f: "f1", nom: "McLaren F1", par: "Alex.Ka.", lic: "CC BY-NC 4.0" },
-    { f: "diablo", nom: "Lamborghini Diablo GT", par: "Ddiaz Design", lic: "CC BY-NC-SA 4.0" }
+    { f: "countach", nom: "Lamborghini Countach LPI 800-4" },
+    { f: "f1", nom: "McLaren F1" },
+    { f: "diablo", nom: "Lamborghini Diablo GT" }
   ];
   const programme = (vs, fs) => {
     const p = gl.createProgram();
@@ -27,7 +27,7 @@ window.voiture3d = (toile, pret) => {
 
   const charges = {};
   const charger = (k) => charges[k] || (charges[k] = (async () => {
-    const r = await fetch("models3d/" + VOITURES[k].f + ".bin?v=83"); if (!r.ok) throw new Error("modèle");
+    const r = await fetch("models3d/" + VOITURES[k].f + ".bin?v=84"); if (!r.ok) throw new Error("modèle");
     const b = await r.arrayBuffer(), [ns, ni, nl, h] = new Uint32Array(b, 0, 4);
     const pos = new Int16Array(b, 16, ns * 3), lig = new Int16Array(b, 16 + ns * 6, nl * 4);
     const idx = new Uint32Array(b, Math.ceil((16 + ns * 6 + nl * 8) / 4) * 4, ni);
@@ -59,7 +59,7 @@ window.voiture3d = (toile, pret) => {
     m = null;
     const k = ((n % VOITURES.length) + VOITURES.length) % VOITURES.length, v = VOITURES[k];
     try { m = await charger(k); } catch (e) { pret(); return; }
-    t = 0; angle = -.75; credit.textContent = v.nom + " · modèle 3D " + v.par + " (" + v.lic + ")";
+    t = 0; angle = -.75; credit.textContent = v.nom;
     pret(); charger((k + 1) % VOITURES.length).catch(() => {});
   }
   /* matrices en colonnes */

@@ -67,4 +67,8 @@ img[data-inverse]{filter:grayscale(1) invert(1) contrast(1.6)}
 @keyframes splash-barre{from{background-position:-100% 0}to{background-position:200% 0}}
 @keyframes splash-secours{to{opacity:0;visibility:hidden}}
 #ajout .section-head .scene,#ajout .section-head .scene canvas{pointer-events:auto}
-#ajout .section-head p.credit3d{display:block;margin:0;font-size:10px;line-height:1.4;color:#5c5c61}
+#ajout .section-head p.credit3d{display:block;margin:0;font-size:11px;letter-spacing:.14em;color:#6e6e73}
+#credits{margin-top:18px;padding:14px 16px;border:1px solid #232326;border-radius:14px;font-size:13px}
+#credits summary{cursor:pointer}
+#credits ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:12px}
+#credits strong{display:block}#credits span{color:#a1a1a6;font-size:12px}#credits a{color:inherit}
