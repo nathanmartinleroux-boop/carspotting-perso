@@ -56,10 +56,10 @@ window.voiture3d = (toile, pret) => {
       #include <colorspace_fragment>
       gl_FragColor.rgb+=(fract(sin(dot(gl_FragCoord.xy+graine,vec2(12.9898,78.233)))*43758.5453)-.5)*.028;}` }));
   /* Une optique n'est pas un aplat : cœur plus vif, bords plus denses, segments de LED. */
-  const optique = (mat) => { mat.onBeforeCompile = (sh) => {
+  const optique = (mat, blanc) => { mat.customProgramCacheKey = () => "optique" + !!blanc; mat.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vOpt;").replace("#include <project_vertex>", "#include <project_vertex>\nvOpt=(modelMatrix*vec4(transformed,1.)).xyz;");
     sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vOpt;")
-      .replace("#include <lights_physical_fragment>", "float face=abs(dot(normalize(vViewPosition),normal));float seg=smoothstep(.15,.6,abs(sin(vOpt.z*330.)))*smoothstep(.1,.5,abs(sin(vOpt.y*420.)));float net=1.-smoothstep(.6,2.,fwidth(vOpt.z*330.));totalEmissiveRadiance*=(.22+.95*pow(face,4.))*mix(.7,.35+.65*seg,net);\n#include <lights_physical_fragment>");
+      .replace("#include <lights_physical_fragment>", "float face=abs(dot(normalize(vViewPosition),normal));float seg=smoothstep(.15,.6,abs(sin(vOpt.z*330.)))*smoothstep(.1,.5,abs(sin(vOpt.y*420.)));float net=1.-smoothstep(.6,2.,fwidth(vOpt.z*330.));totalEmissiveRadiance*=(.22+.95*pow(face,4.))*mix(.7,.35+.65*seg,net);\n" + (blanc ? "vec2 q=fract(vEmissiveMapUv);float chaud=max(step(.72,q.y),step(.56,q.y)*step(q.x,.44))*step(0.,vOpt.x);totalEmissiveRadiance=mix(totalEmissiveRadiance,vec3(.9,.96,1.08)*totalEmissiveRadiance.r*1.5,chaud);\n" : "") + "#include <lights_physical_fragment>");
   }; };
   const NOIR = new T.MeshBasicMaterial({ color: 0x000000, side: T.DoubleSide });
   /* Paillettes métalliques : la couche de base est grenée, le vernis reste lisse. */
@@ -71,7 +71,7 @@ window.voiture3d = (toile, pret) => {
   }; };
   /* Peinture vernie et feux, repérés par le nom des matières de chaque modèle. */
   const PEINTURE = { countach: [/^Material\.012$/, 0x8a9099], f1: [/^McLaren_F1_1993/, 0xc4c9d1], diablo: [/Paint_Material/, 0x4a5e7c] };
-  const FEUX = { countach: [[/^Material\.005$/, 0xe4eeff, 2.1], [/^Material\.010$/, 0xff0c02, 2], [/^Material\.009$/, 0xff0500, 2.6]], f1: [[/^headlight_[12]$/, 0xeef4ff, 1.9], [/^front_turn_signal$/, 0xfff0d8, 1.6], [/^(brakelight|rear_lamp|rear_turn_signal)$/, 0xff0800, 2.3]], diablo: [[/LightA_Material/, 0xffffff, 2.2]] };
+  const FEUX = { countach: [[/^Material\.005$/, 0xe4eeff, 3.4], [/^Material\.010$/, 0xff0c02, 2], [/^Material\.009$/, 0xff0500, 2.6]], f1: [[/^headlight_[12]$/, 0xeef4ff, 1.9], [/^front_turn_signal$/, 0xfff0d8, 1.6], [/^(brakelight|rear_lamp|rear_turn_signal)$/, 0xff0800, 2.3]], diablo: [[/LightA_Material/, 0xffffff, 2.2]] };
   /* Réglages par défaut d'un nouveau modèle (matières reconnues à leur nom). */
   const PEINTURE_DEFAUT = [/paint|carpaint|body_?color/i, null];
   const FEUX_DEFAUT = [[/head_?light(?!.*glass)|drl|led_?front/i, 0xeef4ff, 2], [/(tail|brake|rear)_?(light|lamp)(?!.*glass)/i, 0xff0600, 2.4]];
@@ -96,7 +96,7 @@ window.voiture3d = (toile, pret) => {
   const chargeur = new GLTFLoader(); chargeur.setMeshoptDecoder(MeshoptDecoder);
   const charges = {};
   const charger = (k) => charges[k] || (charges[k] = (async () => {
-    const v = VOITURES[k], gltf = await chargeur.loadAsync("models3d/" + v.f + ".glb?v=88");
+    const v = VOITURES[k], gltf = await chargeur.loadAsync("models3d/" + v.f + ".glb?v=89");
     const auto = gltf.scene, pose = new T.Group(); pose.add(auto);
     let boiteAuto = new T.Box3().setFromObject(auto), t = boiteAuto.getSize(new T.Vector3());
     if (t.z > t.x) pose.rotation.y = Math.PI / 2;
@@ -116,7 +116,7 @@ window.voiture3d = (toile, pret) => {
       if (/^(tire|tyre)/i.test(m0.name)) { mat.roughness = .92; mat.metalness = 0; mat.envMapIntensity = .35; }
       for (const k of ["map", "normalMap", "roughnessMap", "metalnessMap", "emissiveMap"]) if (mat[k]) mat[k].anisotropy = aniso;
       const f = (FEUX[v.f] || FEUX_DEFAUT).find(([r]) => r.test(m0.name));
-      if (f) { mat.emissive = new T.Color(f[1]); if (v.f === "countach" || v.f === "f1") mat.emissiveMap = null; else if (!mat.emissiveMap) mat.emissiveMap = mat.map; mat.emissiveIntensity = f[2]; optique(mat); mat.needsUpdate = true; feux.push([mat, f[2]]); }
+      if (f) { mat.emissive = new T.Color(f[1]); if (v.f === "countach" || v.f === "f1") mat.emissiveMap = null; else if (!mat.emissiveMap) mat.emissiveMap = mat.map; mat.emissiveIntensity = f[2]; optique(mat, v.f === "diablo"); mat.needsUpdate = true; feux.push([mat, f[2]]); }
       else if (mat.emissive) mat.emissiveIntensity = Math.min(mat.emissiveIntensity, .15);
       refaites.set(m0, mat); return mat;
     };
