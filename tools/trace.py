@@ -28,8 +28,8 @@ for f in sorted(glob.glob("home/*.webp")):
     while reste: traits.append(suivre(next(iter(reste))))
     sortie = []
     for t in traits:
-        if len(t) < 7: continue
-        s = approximate_polygon(np.array(t), 1.1)
+        if len(t) < 45: continue
+        s = approximate_polygon(np.array(t), 3.5)
         sortie.append([int(v) for y, x in s for v in (x, y)])
     sortie.sort(key=lambda s: -len(s))
     json.dump({"w": g.shape[1], "h": g.shape[0], "t": sortie}, open(f.replace(".webp", ".json"), "w"), separators=(",", ":"))
