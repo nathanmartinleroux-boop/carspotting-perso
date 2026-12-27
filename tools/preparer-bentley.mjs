@@ -13,4 +13,7 @@ for(const m of r.listMaterials()){const n=m.getName();
   else if(/^metal_satin/.test(n))m.setMetallicFactor(.95).setRoughnessFactor(.3);
   else if(/brushed/.test(n))m.setBaseColorFactor([.035,.036,.04,1]).setMetallicFactor(.9).setRoughnessFactor(.34);
   else if(/^leather|^ID0|^cloth/.test(n))m.setMetallicFactor(0).setRoughnessFactor(.6);}
+/* Habitacle sombre (cuir noir-vert) : les surfaces peu détaillées du modèle se fondent au lieu de paraître floues. */
+for(const m of r.listMaterials()){const n=m.getName(),c={leatherb:[.035,.04,.036],leatherd:[.022,.05,.035],leathere:[.02,.022,.021],interior_b:[.018,.02,.019],interior_2b:[.025,.05,.036],black:[.006,.006,.006],black_matt:[.012,.012,.012],cloth:[.22,.22,.22],black_shiny:[.008,.008,.008]}[n];
+  if(c)m.setBaseColorFactor([...c,1]).setRoughnessFactor(.52+Math.random()*1e-4).setMetallicFactor(0);}
 await io.write('conv/bentley_t.glb',d);

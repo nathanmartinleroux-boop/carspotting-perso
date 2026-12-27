@@ -70,9 +70,49 @@ window.voiture3d = (toile, pret) => {
       .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nvec3 cellule=floor(vGrain*2400.);vec3 alea=hasard(cellule)-.5;float net=1.-smoothstep(.35,1.3,length(fwidth(vGrain*2400.)));normal=normalize(normal+alea*.22*net);")
       .replace("#include <opaque_fragment>", "float eclatGrain=step(.965,hasard(cellule+17.).x)*net;outgoingLight+=eclatGrain*min(outgoingLight,vec3(1.))*.6;\n#include <opaque_fragment>");
   }; };
+  /* Signatures lumineuses d'après photos : dessinées sur les lentilles du modèle, repérées dans la boîte de chaque optique
+     (u vers l'extérieur de la voiture, v vers le haut). */
+  const retouche = (mat, cle, boite, code) => { const avantC = mat.onBeforeCompile, avantK = mat.customProgramCacheKey;
+    mat.customProgramCacheKey = () => avantK.call(mat) + cle;
+    mat.onBeforeCompile = (sh, rd) => { avantC.call(mat, sh, rd); sh.uniforms.uB = boite;
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vW2;").replace("#include <project_vertex>", "#include <project_vertex>\nvW2=(modelMatrix*vec4(transformed,1.)).xyz;");
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vW2;uniform vec4 uB;float bande(float d,float l){float f=fwidth(d)+1e-5;return 1.-smoothstep(l-f,l+f,abs(d));}")
+        .replace("#include <lights_physical_fragment>", "{float za=abs(vW2.z);float u=(za-uB.x)/(uB.z-uB.x),v=(vW2.y-uB.y)/(uB.w-uB.y);\n" + code + "}\n#include <lights_physical_fragment>"); };
+    mat.needsUpdate = true; };
+  const DESSINS = {
+    /* Audi R8 : boîtier rouge sombre, trait bas qui remonte au bord extérieur, second jambage oblique, trois segments discrets. */
+    r8AR: `if(v<1.25){float o=v-.5;float bas=bande(v-.17-.12*smoothstep(.8,1.,u),.065)*step(.04,u);
+      float jambe=max(bande(u-.93-.06*o,.022),bande(u-.68-.09*o,.022))*step(.17,v)*step(v,.86);
+      float seg=bande(v-.7,.055)*step(.08,u)*step(u,.58)*step(.12,fract(u*6.));
+      float l=max(bas,jambe);totalEmissiveRadiance*=.06+1.5*l+.28*seg;totalEmissiveRadiance+=vec3(.9,.16,.04)*l;diffuseColor.rgb*=.35;}`,
+    /* Bentley : lame en nid d'abeilles, filet supérieur vif. */
+    bacalarAR: `vec2 q=vec2(za,vW2.y)/((uB.w-uB.y)*.23)*vec2(.62,1.);vec2 pas=vec2(1.,1.732);
+      vec2 a1=mod(q,pas)-pas*.5,a2=mod(q-pas*.5,pas)-pas*.5;vec2 h=dot(a1,a1)<dot(a2,a2)?a1:a2;h=abs(h);
+      float bord=max(h.x,dot(h,vec2(.5,.866)));float paroi=smoothstep(.34,.42,bord);
+      float filet=bande(v-.86,.07);float k=mix(1.35-.6*v,.22,paroi)+1.6*filet;
+      totalEmissiveRadiance*=k;totalEmissiveRadiance+=vec3(.55,.13,0.)*(1.-paroi)*(1.-v);diffuseColor.rgb*=.4;`,
+    /* Bentley avant : seuls la lame extérieure et le point intérieur éclairent, le bloc central reste en verre sombre. */
+    bacalarAV: `float lame=smoothstep(.56,.62,u)*bande(v-.52,.2);float point=1.-smoothstep(.06,.13,length(vec2((u-.2)*1.6,v-.5)));
+      float l=max(lame,point);totalEmissiveRadiance*=.02+1.5*l;diffuseColor.rgb*=mix(.45,1.,l);`,
+    /* Verre de phare Bentley : couronne guillochée en losanges, centre fumé. */
+    bacalarVerre: `vec2 e=vec2(u,v)*2.-1.;float ray=length(e),ang=atan(e.y,e.x);
+      float cour=smoothstep(.74,.78,ray)*(1.-smoothstep(.99,1.03,ray));
+      float los=max(bande(fract(ang*9.+ray*4.)-.5,.09),bande(fract(ang*9.-ray*4.)-.5,.09));
+      float lis=bande(ray-.76,.012);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.7,.73,.78),max(los,lis)*cour);
+      diffuseColor.a=mix(.1,mix(.55,.95,max(los,lis)),cour);metalnessFactor=cour;roughnessFactor=.14;`,
+    /* Logement du phare Bentley : noir, comme sur la voiture (et non peint). */
+    bacalarCuve: `vec2 e=vec2(u,v)*2.-1.;float dans=(1.-smoothstep(.98,1.02,length(e)))*step(.55,vW2.x);
+      diffuseColor.rgb*=1.-.97*dans;metalnessFactor*=1.-.6*dans;`
+  };
+  /* [matières à retoucher, dessin, matières qui donnent la boîte] */
+  const SIGNATURES = { r8: [[/^taillight_/, "r8AR", /^taillight_[23]$/]],
+    bentley: [[/^taillight$/, "bacalarAR", /^taillight$/], [/^optique_anneau$/, "bacalarAV", /^optique_anneau$/], [/^headlightglass$/, "bacalarVerre", /^headlightglass$/], [/^carpaint_metalic/, "bacalarCuve", /^headlightglass$/]] };
+  /* Halo autour des optiques : [force, étalement]. */
+  const HALO = { w14: [1.5, .62], bentley: [.34, .5] }, HALO_DEFAUT = [.3, .4];
   /* Peinture vernie et feux, repérés par le nom des matières de chaque modèle. */
-  const PEINTURE = { countach: [/^Material\.012$/, 0x8a9099], f1: [/^McLaren_F1_1993/, 0xc4c9d1], diablo: [/Paint_Material/, 0x4a5e7c], porsche: [/^Doorlf(g|ok)/, null, .15], bentley: [/^carpaint_metalic/i, null], r8: [/^body_color$/, 0x2b3038], alfa: [/^paint_/, null, .3], bmw: [/paint_bodywork/, null, .15], w14: [/^BODY$/, null, .4] };
-  const FEUX = { countach: [[/^Material\.005$/, 0xe4eeff, 3.4], [/^Material\.010$/, 0xff0c02, 2], [/^Material\.009$/, 0xff0500, 2.6]], f1: [[/^headlight_[12]$/, 0xeef4ff, 1.9], [/^front_turn_signal$/, 0xfff0d8, 1.6], [/^(brakelight|rear_lamp|rear_turn_signal)$/, 0xff0800, 2.3]], diablo: [[/LightA_Material/, 0xffffff, 2.2]], porsche: [[/^headlight$/, 0xeef4ff, 1.5], [/^taillight$/, 0xff0600, 2.2]], bentley: [[/^optique_led$/, 0xf2f6ff, 2.4], [/^optique_anneau$/, 0xf2f6ff, 1.25], [/^taillight$/, 0xff0600, 1.6]], r8: [[/^headlight_/, 0xeef4ff, 1.7], [/^taillight_/, 0xff0600, 2]], bmw: [[/__VehicleBasic_Trans$/, 0xffffff, 1.3], [/_lights_vehicles/, 0xfff0d6, .8], [/^FRONT_LIGHTS_REFLECTOR$/, 0xffe2b0, 1.1]], w14: [[/^baked_REAR_LIGHT$/, 0xff0600, 2]], alfa: [[/^phare$/, 0xffe6bd, 1.2], [/^headlight$/, 0xffe6bd, 1.3], [/^taillight$/, 0xff1a04, 1.3], [/^clignotant$/, 0xffa030, .5]] };
+  const PEINTURE = { countach: [/^Material\.012$/, 0x8a9099], f1: [/^McLaren_F1_1993/, 0xc4c9d1], diablo: [/Paint_Material/, 0x4a5e7c], porsche: [/^Doorlf(g|ok)/, null, .15], bentley: [/^carpaint_metalic/i, 0x0d3a28], r8: [/^body_color$/, 0x2b3038], alfa: [/^paint_/, null, .85], bmw: [/paint_bodywork/, null, .15], w14: [/^BODY$/, null, .62] };
+  const FEUX = { countach: [[/^Material\.005$/, 0xe4eeff, 3.4], [/^Material\.009$/, 0xff0500, 2.6]], f1: [[/^headlight_[12]$/, 0xeef4ff, 1.9], [/^front_turn_signal$/, 0xfff0d8, 1.6], [/^(brakelight|rear_lamp|rear_turn_signal)$/, 0xff0800, 2.3]], diablo: [[/LightA_Material/, 0xffffff, 2.2]], porsche: [[/^headlight$/, 0xeef4ff, 1.5], [/^taillight$/, 0xff0600, 2.2]], bentley: [[/^optique_led$/, 0xf2f6ff, 2.4], [/^optique_anneau$/, 0xf2f6ff, 2.6], [/^taillight$/, 0xff1a02, 1.9]], r8: [[/^headlight_/, 0xeef4ff, 1.7], [/^taillight_/, 0xff0600, 2.4]], bmw: [[/__VehicleBasic_Trans$/, 0xffffff, 1.3], [/_lights_vehicles/, 0xfff0d6, .8], [/^FRONT_LIGHTS_REFLECTOR$/, 0xffe2b0, 1.1]], w14: [[/^baked_REAR_LIGHT$/, 0xff0600, 5.5]], alfa: [[/^phare$/, 0xffe6bd, 1.2], [/^headlight$/, 0xffe6bd, 1.3], [/^taillight$/, 0xff1a04, 1.3], [/^clignotant$/, 0xffa030, .5]] };
   /* Réglages par défaut d'un nouveau modèle (matières reconnues à leur nom). */
   const PEINTURE_DEFAUT = [/paint|carpaint|body_?color/i, null];
   const FEUX_DEFAUT = [[/head_?light(?!.*glass)|drl|led_?front/i, 0xeef4ff, 2], [/(tail|brake|rear)_?(light|lamp)(?!.*glass)/i, 0xff0600, 2.4]];
@@ -103,7 +143,7 @@ window.voiture3d = (toile, pret) => {
   const chargeur = new GLTFLoader(); chargeur.setMeshoptDecoder(MeshoptDecoder);
   const charges = {};
   const charger = (k) => charges[k] || (charges[k] = (async () => {
-    const v = VOITURES[k], gltf = await chargeur.loadAsync("models3d/" + v.f + ".glb?v=94");
+    const v = VOITURES[k], gltf = await chargeur.loadAsync("models3d/" + v.f + ".glb?v=95");
     const auto = gltf.scene, pose = new T.Group(); pose.add(auto);
     let boiteAuto = new T.Box3().setFromObject(auto), t = boiteAuto.getSize(new T.Vector3());
     if (t.z > t.x) pose.rotation.y = Math.PI / 2;
@@ -112,7 +152,7 @@ window.voiture3d = (toile, pret) => {
     boiteAuto = new T.Box3().setFromObject(groupe); t = boiteAuto.getSize(new T.Vector3());
     const e = 2 / Math.max(t.x, t.z), c = boiteAuto.getCenter(new T.Vector3());
     groupe.scale.setScalar(e); groupe.position.set(-c.x * e, -boiteAuto.min.y * e, -c.z * e);
-    const feux = [], refaites = new Map(), aniso = rendu.capabilities.getMaxAnisotropy();
+    const feux = [], boites = new Map(), refs = new Map(), refaites = new Map(), aniso = rendu.capabilities.getMaxAnisotropy();
     const matiere = (m0) => {
       if (refaites.has(m0)) return refaites.get(m0);
       let mat = m0; const [motif, teinte, metal = .82] = (PEINTURE[v.f] || PEINTURE_DEFAUT);
@@ -121,11 +161,15 @@ window.voiture3d = (toile, pret) => {
       if (VERRES.test(m0.name)) { mat.transparent = true; mat.opacity = .12; mat.metalness = 0; mat.roughness = 0; mat.depthWrite = false; }
       if (v.f === "porsche" && /^(Glass|Doorlfg1)/.test(m0.name)) { mat.transparent = true; mat.color.set(0x020305); mat.map = null; mat.opacity = .8; mat.roughness = 0; mat.metalness = 0; mat.depthWrite = false; }
       mat.envMapIntensity = motif.test(m0.name) ? 1.3 : 1;
+      if (motif.test(m0.name) && (v.f === "alfa" || v.f === "w14")) { mat.roughness = .24; mat.envMapIntensity = v.f === "w14" ? 2.7 : 1.9; }
+      /* Countach : hexagones en anneaux, l'intérieur reste un verre sombre. */
+      if (v.f === "countach" && m0.name === "Material.010") { mat.map = null; mat.color.set(0x1a0202); mat.roughness = .1; mat.metalness = .2; }
       if (/^(tire|tyre)/i.test(m0.name)) { mat.roughness = .92; mat.metalness = 0; mat.envMapIntensity = .35; }
       for (const k of ["map", "normalMap", "roughnessMap", "metalnessMap", "emissiveMap"]) if (mat[k]) mat[k].anisotropy = aniso;
       const f = (FEUX[v.f] || FEUX_DEFAUT).find(([r]) => r.test(m0.name));
       if (f) { mat.emissive = new T.Color(f[1]); if (v.f !== "diablo") mat.emissiveMap = v.f === "porsche" ? null : mat.map; mat.emissiveIntensity = f[2]; optique(mat, v.f === "diablo"); mat.needsUpdate = true; feux.push([mat, f[2]]); }
       else if (mat.emissive) mat.emissiveIntensity = Math.min(mat.emissiveIntensity, .15);
+      for (const [r, dessin, ref] of SIGNATURES[v.f] || []) if (r.test(m0.name)) { retouche(mat, dessin, boites.get(ref.source) || boites.set(ref.source, { value: new T.Vector4(1e9, 1e9, -1e9, -1e9) }).get(ref.source), DESSINS[dessin]); refs.set(ref.source, ref); }
       refaites.set(m0, mat); return mat;
     };
     auto.traverse((o) => { if (!o.isMesh) return; const nom = o.material.name, [motif] = (PEINTURE[v.f] || PEINTURE_DEFAUT);
@@ -134,7 +178,11 @@ window.voiture3d = (toile, pret) => {
       o.userData.feu = (FEUX[v.f] || FEUX_DEFAUT).some(([r]) => r.test(nom));
       o.material = matiere(o.material); o.castShadow = !o.material.transparent; o.receiveShadow = true; });
     const pieces = []; auto.traverse((o) => { if (o.isMesh) pieces.push(o); });
-    return { groupe, pieces, feux, h: t.y * e };
+    groupe.updateMatrixWorld(true);
+    for (const [cle, ref] of refs) { const b = boites.get(cle).value, q = new T.Vector3();
+      for (const o of pieces) if (ref.test(o.material.name)) { const a = o.geometry.attributes.position;
+        for (let i = 0; i < a.count; i++) { q.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld); const z = Math.abs(q.z); b.set(Math.min(b.x, z), Math.min(b.y, q.y), Math.max(b.z, z), Math.max(b.w, q.y)); } } }
+    return { groupe, pieces, feux, halo: HALO[v.f] || HALO_DEFAUT, h: t.y * e };
   })().catch((e) => { delete charges[k]; throw e; }));
 
   const calme = () => document.body.classList.contains("sans-anim") || matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -223,6 +271,7 @@ window.voiture3d = (toile, pret) => {
     /* 1) les optiques seules sur fond noir, floutées ; 2) l'image complète, plus ce halo. */
     const avantMat = m.pieces.map((o) => [o.material, o.visible]);
     m.pieces.forEach((o) => { if (!o.userData.feu) { if (o.material.transparent) o.visible = false; else o.material = NOIR; } });
+    [eclat.strength, eclat.radius] = m.halo;
     sol.visible = false; flou.render(); sol.visible = true;
     m.pieces.forEach((o, i) => { [o.material, o.visible] = avantMat[i]; });
     const reglages = finale.material.uniforms; reglages.graine.value = (t * 61) % 97;
