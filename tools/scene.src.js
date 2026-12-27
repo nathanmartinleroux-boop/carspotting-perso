@@ -15,9 +15,9 @@ import { RectAreaLightUniformsLib } from "three/examples/jsm/lights/RectAreaLigh
 window.voiture3d = (toile, pret) => {
   let rendu;
   try { rendu = new T.WebGLRenderer({ canvas: toile, antialias: true, powerPreference: "high-performance" }); } catch (e) { return false; }
-  rendu.setClearColor(0x000000, 1); rendu.toneMapping = T.NeutralToneMapping; rendu.toneMappingExposure = 1.05;
+  rendu.setClearColor(0x000000, 1); rendu.toneMapping = T.NeutralToneMapping; rendu.toneMappingExposure = .95;
   rendu.setPixelRatio(Math.min(2.25, Math.max(1.6, devicePixelRatio || 1)));
-  rendu.shadowMap.enabled = true; rendu.shadowMap.type = T.PCFSoftShadowMap;
+  rendu.shadowMap.enabled = true; rendu.shadowMap.type = T.PCFShadowMap;
   RectAreaLightUniformsLib.init();
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(30, 1, .03, 40);
   /* Reflets : un studio noir avec des boîtes à lumière. */
@@ -29,15 +29,15 @@ window.voiture3d = (toile, pret) => {
     x.putImageData(px, 0, 0); }
   const plaque = new T.CanvasTexture(douce);
   const boite = (w, h, force, x, y, z) => { const b = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: plaque, color: new T.Color(force, force, force * 1.05), side: T.DoubleSide, transparent: true, blending: T.AdditiveBlending })); b.position.set(x, y, z); b.lookAt(0, 0, 0); studio.add(b); };
-  boite(7, 2.4, .55, 0, 4.5, 0);
-  boite(9, .3, 9, 0, 1.25, 4.5); boite(9, .16, 6, 0, 2.3, 4.2); boite(9, .26, 7, 0, 1.3, -4.5);
-  boite(.3, 4, 7, 5, 1.6, 1.8); boite(.22, 4, 5, -5, 1.6, -1.6); boite(.16, 3, 4, 3.2, 2, -3.6); boite(7, .18, 7, 0, 4.2, 1.7); boite(7, .14, 5, 0, 4.2, -1.9);
+  boite(7, 2.4, .26, 0, 4.5, 0);
+  boite(9, .26, 14, 0, 1.25, 4.5); boite(9, .12, 10, 0, 2.3, 4.2); boite(9, .22, 11, 0, 1.3, -4.5);
+  boite(.26, 4, 11, 5, 1.6, 1.8); boite(.18, 4, 8, -5, 1.6, -1.6); boite(.13, 3, 6, 3.2, 2, -3.6); boite(7, .15, 11, 0, 4.2, 1.7); boite(7, .11, 8, 0, 4.2, -1.9);
   const pm = new T.PMREMGenerator(rendu); scene.environment = pm.fromScene(studio, 0, .1, 100, { size: 512 }).texture; pm.dispose();
   const bande = new T.RectAreaLight(0xffffff, 6, .3, 1.6); scene.add(bande);
   const contre = new T.DirectionalLight(0xaebcdd, .8); contre.position.set(-1.5, 1.4, -2); scene.add(contre);
   /* Lumière principale avec ombres portées. */
   const principale = new T.DirectionalLight(0xffffff, 1.6); principale.castShadow = true;
-  principale.shadow.mapSize.set(1024, 1024); principale.shadow.bias = -.0004; principale.shadow.normalBias = .006;
+  principale.shadow.mapSize.set(2048, 2048); principale.shadow.bias = -.00025; principale.shadow.normalBias = .014; principale.shadow.radius = 5;
   Object.assign(principale.shadow.camera, { left: -1.4, right: 1.4, top: 1.4, bottom: -1.4, near: .1, far: 8 }); scene.add(principale, principale.target);
   /* Ruban au-dessus de la voiture : la traînée blanche glisse sur le capot et le toit. */
   const ruban = new T.RectAreaLight(0xf2f6ff, 8, 2.8, .07); scene.add(ruban);
@@ -74,17 +74,22 @@ window.voiture3d = (toile, pret) => {
      (u vers l'extérieur de la voiture, v vers le haut). */
   const retouche = (mat, cle, boite, code) => { const avantC = mat.onBeforeCompile, avantK = mat.customProgramCacheKey;
     mat.customProgramCacheKey = () => avantK.call(mat) + cle;
-    mat.onBeforeCompile = (sh, rd) => { avantC.call(mat, sh, rd); sh.uniforms.uB = boite;
+    mat.onBeforeCompile = (sh, rd) => { avantC.call(mat, sh, rd); sh.uniforms.uB = boite; sh.uniforms.uH = { value: boite.haut || new Float32Array(24) }; sh.uniforms.uBas = { value: boite.bas || new Float32Array(24) };
       sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vW2;").replace("#include <project_vertex>", "#include <project_vertex>\nvW2=(modelMatrix*vec4(transformed,1.)).xyz;");
-      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vW2;uniform vec4 uB;float bande(float d,float l){float f=fwidth(d)+1e-5;return 1.-smoothstep(l-f,l+f,abs(d));}")
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vW2;uniform vec4 uB;uniform float uH[24],uBas[24];float bande(float d,float l){float f=fwidth(d)+1e-5;return 1.-smoothstep(l-f,l+f,abs(d));}")
         .replace("#include <lights_physical_fragment>", "{float za=abs(vW2.z);float u=(za-uB.x)/(uB.z-uB.x),v=(vW2.y-uB.y)/(uB.w-uB.y);\n" + code + "}\n#include <lights_physical_fragment>"); };
     mat.needsUpdate = true; };
   const DESSINS = {
-    /* Audi R8 : boîtier rouge sombre, trait bas qui remonte au bord extérieur, second jambage oblique, trois segments discrets. */
-    r8AR: `if(v<1.25){float o=v-.5;float bas=bande(v-.17-.12*smoothstep(.8,1.,u),.065)*step(.04,u);
-      float jambe=max(bande(u-.93-.06*o,.022),bande(u-.68-.09*o,.022))*step(.17,v)*step(v,.86);
-      float seg=bande(v-.7,.055)*step(.08,u)*step(u,.58)*step(.12,fract(u*6.));
-      float l=max(bas,jambe);totalEmissiveRadiance*=.06+1.5*l+.28*seg;totalEmissiveRadiance+=vec3(.9,.16,.04)*l;diffuseColor.rgb*=.35;}`,
+    /* Audi R8 : tracé relevé sur une photo du feu (u depuis le bord extérieur, v depuis le bas) :
+       deux jambages verticaux arrondis qui rejoignent une seule ligne basse. Le reste du boîtier reste rouge sombre. */
+    r8AR: `if(vW2.y<uB.w+.02){float o=1.-clamp(u,0.,1.);float x=clamp(u,0.,1.)*23.;int i=int(x);int j=min(i+1,23);
+      float hh=mix(uH[i],uH[j],fract(x)),bb=mix(uBas[i],uBas[j],fract(x));vec2 P=vec2(o*4.8,(vW2.y-bb)/max(hh-bb,1e-4));
+      float d=9.;
+      #define S(a,b,c,e) {vec2 A=vec2(a*4.8,b),B=vec2(c*4.8,e)-A;d=min(d,length(P-A-B*clamp(dot(P-A,B)/dot(B,B),0.,1.)));}
+      S(.034,.95,.043,.677) S(.043,.677,.05,.448) S(.05,.448,.065,.273) S(.065,.273,.098,.163) S(.098,.163,.173,.144)
+      S(.173,.144,.311,.129) S(.311,.129,.557,.146) S(.557,.146,.804,.166) S(.804,.166,.975,.157)
+      S(.271,.89,.276,.596) S(.276,.596,.28,.323) S(.28,.323,.297,.2) S(.297,.2,.346,.163)
+      float l=1.-smoothstep(.055,.095,d);totalEmissiveRadiance*=.028+1.6*l+.12*exp(-d*d*30.);totalEmissiveRadiance+=vec3(.85,.2,.05)*l;diffuseColor.rgb*=.3;}`,
     /* Bentley : lame en nid d'abeilles, filet supérieur vif. */
     bacalarAR: `vec2 q=vec2(za,vW2.y)/((uB.w-uB.y)*.23)*vec2(.62,1.);vec2 pas=vec2(1.,1.732);
       vec2 a1=mod(q,pas)-pas*.5,a2=mod(q-pas*.5,pas)-pas*.5;vec2 h=dot(a1,a1)<dot(a2,a2)?a1:a2;h=abs(h);
@@ -105,8 +110,11 @@ window.voiture3d = (toile, pret) => {
     bacalarCuve: `vec2 e=vec2(u,v)*2.-1.;float dans=(1.-smoothstep(.98,1.02,length(e)))*step(.55,vW2.x);
       diffuseColor.rgb*=1.-.97*dans;metalnessFactor*=1.-.6*dans;`
   };
+  /* [matière, limité à la zone arrière basse] */
+  const ECHAPPEMENTS = { countach: [/^Material\.003$/, true], r8: [/^(metal_1|metal_2)$/, true], diablo: [/GrilleNoAlpha8A/, true], alfa: [/^echappement$/], f1: [/^exhaust_metal_circles$/] };
+  const PLAQUES = { countach: /^Material\.029$/, diablo: /ManufacturerPlate/, f1: /^plate_/, alfa: /^forMayaAOnumber$/ };
   /* [matières à retoucher, dessin, matières qui donnent la boîte] */
-  const SIGNATURES = { r8: [[/^taillight_/, "r8AR", /^taillight_[23]$/]],
+  const SIGNATURES = { r8: [[/^taillight_/, "r8AR", /^taillight_3$/]],
     bentley: [[/^taillight$/, "bacalarAR", /^taillight$/], [/^optique_anneau$/, "bacalarAV", /^optique_anneau$/], [/^headlightglass$/, "bacalarVerre", /^headlightglass$/], [/^carpaint_metalic/, "bacalarCuve", /^headlightglass$/]] };
   /* Halo autour des optiques : [force, étalement]. */
   const HALO = { w14: [1.5, .62], bentley: [.34, .5] }, HALO_DEFAUT = [.3, .4];
@@ -120,14 +128,39 @@ window.voiture3d = (toile, pret) => {
   const VERRES = /^(headlightglass|Light_glass|Red_glass|Orange_Glass|Material\.008)$/;
   /* Sol ciré : reflet qui se floute en s'éloignant, ombre de contact sous la voiture. */
   const sol = new Reflector(new T.PlaneGeometry(9, 9), { textureWidth: 512, textureHeight: 512, multisample: 0, shader: {
-    name: "sol", uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null } },
+    name: "sol", uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, tNet: { value: null }, tLarge: { value: null }, lueur: { value: 1 } },
     vertexShader: "uniform mat4 textureMatrix;varying vec4 vUv;varying vec3 vP;void main(){vUv=textureMatrix*vec4(position,1.);vP=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-    fragmentShader: `uniform sampler2D tDiffuse;uniform vec3 color;varying vec4 vUv;varying vec3 vP;
+    fragmentShader: `uniform sampler2D tDiffuse,tNet,tLarge;uniform float lueur;uniform vec3 color;varying vec4 vUv;varying vec3 vP;
       void main(){vec2 uv=vUv.xy/vUv.w;float d=length(vP.xz*vec2(.62,1.15));float r=.0025+.014*smoothstep(.1,1.4,d);vec3 s=vec3(0.);
       for(int i=0;i<14;i++){float a=float(i)*2.39996,q=sqrt((float(i)+.5)/14.);s+=texture2D(tDiffuse,uv+vec2(cos(a),sin(a)*1.8)*q*r).rgb;}
-      float ombre=1.-.8*exp(-pow(length(vP.xz*vec2(1.05,2.3)),4.));
-      gl_FragColor=vec4(s/14.*.22*(1.-smoothstep(.35,2.1,d))*ombre+color*0.,1.);}` } });
+      vec2 o=vP.xz/3.+.5;float contact=texture2D(tNet,o).r,ambiante=texture2D(tLarge,o).g;
+      float ombre=(1.-.92*smoothstep(.02,.85,contact))*(1.-.62*ambiante);
+      vec3 reflet=s/14.*.36*(1.-smoothstep(.35,2.1,d));
+      vec3 nappe=vec3(.0085,.0095,.0115)*exp(-d*d*1.5)*lueur;
+      gl_FragColor=vec4((reflet+nappe)*ombre+color*0.,1.);}` } });
   sol.rotation.x = -Math.PI / 2; sol.position.y = -.002; scene.add(sol);
+
+  /* Ombres au sol calculées depuis la voiture : contact (parties basses, net) et ombre ambiante (silhouette, douce). */
+  const TAILLE = 512, cibleOmbre = () => new T.WebGLRenderTarget(TAILLE, TAILLE, { depthBuffer: true });
+  const projeter = new T.ShaderMaterial({ side: T.DoubleSide,
+    vertexShader: "varying float h;void main(){vec4 w=modelMatrix*vec4(position,1.);h=w.y;gl_Position=vec4(w.x/1.5,w.z/1.5,w.y-.9,1.);}",
+    fragmentShader: "varying float h;void main(){gl_FragColor=vec4(exp(-max(h,0.)/.065),1.,0.,1.);}" });
+  const etale = new FullScreenQuad(new T.ShaderMaterial({ uniforms: { t: { value: null }, pas: { value: new T.Vector2() } },
+    vertexShader: "varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}",
+    fragmentShader: "uniform sampler2D t;uniform vec2 pas;varying vec2 vUv;void main(){vec2 s=vec2(0.);float n=0.;for(int i=-8;i<=8;i++){float w=exp(-float(i*i)/24.);s+=texture2D(t,vUv+pas*float(i)).rg*w;n+=w;}gl_FragColor=vec4(s/n,0.,1.);}" }));
+  const ombrer = (m) => {
+    const brut = cibleOmbre(), a = cibleOmbre(), net = cibleOmbre(), large = cibleOmbre();
+    const s = new T.Scene(), copie = m.groupe.clone(); const retirer = [];
+    copie.traverse((o) => { if (o.isMesh && (o.material.transparent || !o.visible)) retirer.push(o); }); retirer.forEach((o) => o.removeFromParent());
+    s.add(copie); s.overrideMaterial = projeter; s.matrixWorldAutoUpdate = true;
+    rendu.setClearColor(0x000000, 1); rendu.setRenderTarget(brut); rendu.render(s, camera);
+    const passe = (src, dst, x, y) => { etale.material.uniforms.t.value = src.texture; etale.material.uniforms.pas.value.set(x / TAILLE, y / TAILLE); rendu.setRenderTarget(dst); etale.render(rendu); };
+    passe(brut, a, .9, 0); passe(a, net, 0, .9);
+    passe(net, a, 3.4, 0); passe(a, large, 0, 3.4); passe(large, a, 2.2, 0); passe(a, large, 0, 2.2);
+    rendu.setRenderTarget(null); brut.dispose(); a.dispose();
+    m.ombre = [net, large];
+  };
+  projeter.depthTest = true;
 
   const VOITURES = [
     { f: "countach", avant: -1, nom: "Lamborghini Countach LPI 800-4" },
@@ -143,7 +176,7 @@ window.voiture3d = (toile, pret) => {
   const chargeur = new GLTFLoader(); chargeur.setMeshoptDecoder(MeshoptDecoder);
   const charges = {};
   const charger = (k) => charges[k] || (charges[k] = (async () => {
-    const v = VOITURES[k], gltf = await chargeur.loadAsync("models3d/" + v.f + ".glb?v=95");
+    const v = VOITURES[k], gltf = await chargeur.loadAsync("models3d/" + v.f + ".glb?v=96");
     const auto = gltf.scene, pose = new T.Group(); pose.add(auto);
     let boiteAuto = new T.Box3().setFromObject(auto), t = boiteAuto.getSize(new T.Vector3());
     if (t.z > t.x) pose.rotation.y = Math.PI / 2;
@@ -152,16 +185,16 @@ window.voiture3d = (toile, pret) => {
     boiteAuto = new T.Box3().setFromObject(groupe); t = boiteAuto.getSize(new T.Vector3());
     const e = 2 / Math.max(t.x, t.z), c = boiteAuto.getCenter(new T.Vector3());
     groupe.scale.setScalar(e); groupe.position.set(-c.x * e, -boiteAuto.min.y * e, -c.z * e);
-    const feux = [], boites = new Map(), refs = new Map(), refaites = new Map(), aniso = rendu.capabilities.getMaxAnisotropy();
+    const reflets = new Map(), feux = [], boites = new Map(), refs = new Map(), refaites = new Map(), aniso = rendu.capabilities.getMaxAnisotropy();
     const matiere = (m0) => {
       if (refaites.has(m0)) return refaites.get(m0);
       let mat = m0; const [motif, teinte, metal = .82] = (PEINTURE[v.f] || PEINTURE_DEFAUT);
-      if (motif.test(m0.name)) mat = new T.MeshPhysicalMaterial({ name: m0.name, color: teinte ?? m0.color, map: m0.map, metalness: metal, roughness: .33, clearcoat: 1, clearcoatRoughness: .015, side: m0.side }); if (motif.test(m0.name) && metal > .5) pailleter(mat);
+      if (motif.test(m0.name)) mat = new T.MeshPhysicalMaterial({ name: m0.name, color: teinte ?? m0.color, map: m0.map, metalness: metal, roughness: .33, clearcoat: 1, clearcoatRoughness: .015, side: m0.side, vertexColors: m0.vertexColors }); if (motif.test(m0.name) && metal > .5) pailleter(mat);
       else { if (mat.transmission > 0) mat.transmission = 0; if (mat.transparent && mat.opacity < .6 && mat.opacity > .05) { mat.color.set(0x020305); mat.opacity = .78; mat.roughness = 0; mat.metalness = 0; mat.depthWrite = false; } }
       if (VERRES.test(m0.name)) { mat.transparent = true; mat.opacity = .12; mat.metalness = 0; mat.roughness = 0; mat.depthWrite = false; }
       if (v.f === "porsche" && /^(Glass|Doorlfg1)/.test(m0.name)) { mat.transparent = true; mat.color.set(0x020305); mat.map = null; mat.opacity = .8; mat.roughness = 0; mat.metalness = 0; mat.depthWrite = false; }
-      mat.envMapIntensity = motif.test(m0.name) ? 1.3 : 1;
-      if (motif.test(m0.name) && (v.f === "alfa" || v.f === "w14")) { mat.roughness = .24; mat.envMapIntensity = v.f === "w14" ? 2.7 : 1.9; }
+      mat.envMapIntensity = motif.test(m0.name) ? 1.9 : 1.25;
+      if (motif.test(m0.name) && (v.f === "alfa" || v.f === "w14")) { mat.roughness = .24; mat.envMapIntensity = v.f === "w14" ? 3.2 : 2.4; }
       /* Countach : hexagones en anneaux, l'intérieur reste un verre sombre. */
       if (v.f === "countach" && m0.name === "Material.010") { mat.map = null; mat.color.set(0x1a0202); mat.roughness = .1; mat.metalness = .2; }
       if (/^(tire|tyre)/i.test(m0.name)) { mat.roughness = .92; mat.metalness = 0; mat.envMapIntensity = .35; }
@@ -169,20 +202,41 @@ window.voiture3d = (toile, pret) => {
       const f = (FEUX[v.f] || FEUX_DEFAUT).find(([r]) => r.test(m0.name));
       if (f) { mat.emissive = new T.Color(f[1]); if (v.f !== "diablo") mat.emissiveMap = v.f === "porsche" ? null : mat.map; mat.emissiveIntensity = f[2]; optique(mat, v.f === "diablo"); mat.needsUpdate = true; feux.push([mat, f[2]]); }
       else if (mat.emissive) mat.emissiveIntensity = Math.min(mat.emissiveIntensity, .15);
-      for (const [r, dessin, ref] of SIGNATURES[v.f] || []) if (r.test(m0.name)) { retouche(mat, dessin, boites.get(ref.source) || boites.set(ref.source, { value: new T.Vector4(1e9, 1e9, -1e9, -1e9) }).get(ref.source), DESSINS[dessin]); refs.set(ref.source, ref); }
+      for (const [r, dessin, ref] of SIGNATURES[v.f] || []) if (r.test(m0.name)) { retouche(mat, dessin, boites.get(ref.source) || boites.set(ref.source, { value: new T.Vector4(1e9, 1e9, -1e9, -1e9), haut: new Float32Array(24), bas: new Float32Array(24) }).get(ref.source), DESSINS[dessin]); refs.set(ref.source, ref); }
+      /* Faces intérieures visibles (habitacle) : plus de jour à travers la carrosserie. */
+      if (!mat.transparent) mat.side = T.DoubleSide;
+      if (v.f === "r8" && m0.name === "glass") { mat.color.set(0x010203); mat.opacity = .9; }
+      /* Échappements en titane bruni plutôt qu'en plastique. */
+      const ech = ECHAPPEMENTS[v.f];
+      if (ech && ech[0].test(m0.name)) { if (ech[1]) retouche(mat, "titane", { value: new T.Vector4() }, `if(vW2.x<-.78&&vW2.y<.25&&abs(vW2.z)<.34){diffuseColor.rgb=vec3(.2,.17,.14);metalnessFactor=1.;roughnessFactor=.27;}`);
+        else { mat.map = null; mat.color.set(0x5a5149); mat.metalness = 1; mat.roughness = .27; } }
+      mat.envMap = scene.environment; reflets.set(mat, mat.envMapIntensity);
       refaites.set(m0, mat); return mat;
     };
     auto.traverse((o) => { if (!o.isMesh) return; const nom = o.material.name, [motif] = (PEINTURE[v.f] || PEINTURE_DEFAUT);
       /* Normales recalculées sur la peinture : les reflets coulent sans cassures. */
       if (motif.test(nom)) o.geometry = toCreasedNormals(o.geometry, 38 * Math.PI / 180);
       o.userData.feu = (FEUX[v.f] || FEUX_DEFAUT).some(([r]) => r.test(nom));
+      if (PLAQUES[v.f] && PLAQUES[v.f].test(nom)) o.visible = false;
       o.material = matiere(o.material); o.castShadow = !o.material.transparent; o.receiveShadow = true; });
     const pieces = []; auto.traverse((o) => { if (o.isMesh) pieces.push(o); });
     groupe.updateMatrixWorld(true);
     for (const [cle, ref] of refs) { const b = boites.get(cle).value, q = new T.Vector3();
       for (const o of pieces) if (ref.test(o.material.name)) { const a = o.geometry.attributes.position;
-        for (let i = 0; i < a.count; i++) { q.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld); const z = Math.abs(q.z); b.set(Math.min(b.x, z), Math.min(b.y, q.y), Math.max(b.z, z), Math.max(b.w, q.y)); } } }
-    return { groupe, pieces, feux, halo: HALO[v.f] || HALO_DEFAUT, h: t.y * e };
+        for (let i = 0; i < a.count; i++) { q.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld); const z = Math.abs(q.z); b.set(Math.min(b.x, z), Math.min(b.y, q.y), Math.max(b.z, z), Math.max(b.w, q.y)); } }
+      /* Profil haut/bas de l'optique, pour que le tracé suive sa forme. */
+      const fiche = boites.get(cle), haut = new Float32Array(24).fill(-1e9), bas = new Float32Array(24).fill(1e9), A = new T.Vector3(), B = new T.Vector3();
+      for (const o of pieces) if (ref.test(o.material.name)) { const a = o.geometry.attributes.position, ix = o.geometry.index, c = ix ? ix.count : a.count;
+        for (let i = 0; i + 2 < c; i += 3) for (let k = 0; k < 3; k++) { A.fromBufferAttribute(a, ix ? ix.getX(i + k) : i + k).applyMatrix4(o.matrixWorld); B.fromBufferAttribute(a, ix ? ix.getX(i + (k + 1) % 3) : i + (k + 1) % 3).applyMatrix4(o.matrixWorld);
+          for (let n = 0; n <= 16; n++) { const z = Math.abs(A.z + (B.z - A.z) * n / 16), y = A.y + (B.y - A.y) * n / 16, j = Math.max(0, Math.min(23, Math.round((z - b.x) / (b.z - b.x) * 23))); haut[j] = Math.max(haut[j], y); bas[j] = Math.min(bas[j], y); } } }
+      for (let j = 0; j < 24; j++) if (haut[j] < -1e8) { haut[j] = j ? haut[j - 1] : b.w; bas[j] = j ? bas[j - 1] : b.y; }
+      if (fiche.haut) { fiche.haut.set(haut); fiche.bas.set(bas); } else { fiche.haut = haut; fiche.bas = bas; } }
+    /* Plaque avant de la R8 : retirer les faces planes de la plaque. */
+    if (v.f === "r8") for (const o of pieces) if (o.material.name === "black_matt") { const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, a = g.attributes.position, garde = [], q = [new T.Vector3(), new T.Vector3(), new T.Vector3()], t3 = new T.Triangle(), nn = new T.Vector3();
+      for (let i = 0; i + 2 < a.count; i += 3) { q.forEach((x, k) => x.fromBufferAttribute(a, i + k).applyMatrix4(o.matrixWorld)); t3.set(...q).getNormal(nn);
+        if (!q.every((x) => x.x > .84 && Math.abs(x.z) < .19 && x.y > .07 && x.y < .2)) garde.push(i, i + 1, i + 2); }
+      g.setIndex(garde); o.geometry = g; }
+    return { groupe, pieces, feux, reflets, halo: HALO[v.f] || HALO_DEFAUT, h: t.y * e };
   })().catch((e) => { delete charges[k]; throw e; }));
 
   const calme = () => document.body.classList.contains("sans-anim") || matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -228,10 +282,10 @@ window.voiture3d = (toile, pret) => {
     const k = ((n % VOITURES.length) + VOITURES.length) % VOITURES.length, v = VOITURES[k], moi = ++numero;
     let mm; try { mm = await charger(k); } catch (e) { console.error(e); pret(); return; }
     if (moi !== numero) return;
-    m = mm; scene.add(m.groupe); plans = PLANS[v.f] || PLANS.countach; p = 0; t = 0; decal = 0; credit.textContent = v.nom;
+    m = mm; if (!m.ombre) ombrer(m); scene.add(m.groupe); sol.material.uniforms.tNet.value = m.ombre[0].texture; sol.material.uniforms.tLarge.value = m.ombre[1].texture; plans = PLANS[v.f] || PLANS.countach; p = 0; t = 0; decal = 0; credit.textContent = v.nom;
     pret();
     const suivante = (k + 1) % VOITURES.length;
-    Object.keys(charges).forEach((c) => { if (+c === k || +c === suivante) return; const vieux = charges[c]; delete charges[c]; vieux.then((o) => o.pieces.forEach((q) => { q.geometry.dispose(); Object.values(q.material).forEach((x) => x && x.isTexture && x.dispose()); q.material.dispose(); })).catch(() => {}); });
+    Object.keys(charges).forEach((c) => { if (+c === k || +c === suivante) return; const vieux = charges[c]; delete charges[c]; vieux.then((o) => { (o.ombre || []).forEach((x) => x.dispose()); o.pieces.forEach((q) => { q.geometry.dispose(); Object.values(q.material).forEach((x) => x && x.isTexture && x.dispose()); q.material.dispose(); }); }).catch(() => {}); });
     charger(suivante).catch(() => {});
   }
   function dessiner() {
@@ -258,13 +312,15 @@ window.voiture3d = (toile, pret) => {
     if (P.axe[0]) { bande.position.set(pos, 1.05, cote * .85); bande.lookAt(pos, .25, 0); }
     else if (P.axe[1]) { bande.position.copy(cible).addScaledVector(vers, .9); bande.position.y = pos + .15; bande.width = 1.4; bande.height = .1; bande.lookAt(cible.x, pos, cible.z); }
     else { bande.position.set(cible.x + vers.x * .9, .85, pos); bande.lookAt(cible); }
-    bande.intensity = (3 + 3 * plein) * (1 - noir);
-    ruban.position.set(mix(-.5, .5, u) * (P.axe[2] ? .4 : 1), 1.15, mix(-.55, .55, doux(u))); ruban.lookAt(ruban.position.x, 0, ruban.position.z * .3); ruban.intensity = (7 + 3 * plein) * (1 - noir);
+    bande.intensity = (4 + 3 * plein) * (1 - noir);
+    ruban.position.set(mix(-.5, .5, u) * (P.axe[2] ? .4 : 1), 1.15, mix(-.55, .55, doux(u))); ruban.lookAt(ruban.position.x, 0, ruban.position.z * .3); ruban.intensity = (10 + 3 * plein) * (1 - noir);
     principale.position.set(cible.x + pos * .6, 2.2, cote * 1.4); principale.target.position.set(cible.x, .2, 0);
-    principale.intensity = (.12 + 1.7 * plein) * (1 - noir);
-    scene.environmentIntensity = (.55 + .65 * plein) * (1 - .9 * noir);
+    principale.intensity = (.08 + 1.05 * plein) * (1 - noir);
+    scene.environmentIntensity = (.5 + .42 * plein) * (1 - .9 * noir);
     scene.environmentRotation.y = (P.axe[0] ? pos * .9 : 0) + (u - .5) * .7;
-    contre.intensity = 1.8 * (1 - noir) + .3;
+    m.reflets.forEach((base, mat) => { mat.envMapIntensity = base * scene.environmentIntensity; mat.envMapRotation.y = scene.environmentRotation.y; });
+    sol.material.uniforms.lueur.value = (.45 + .75 * plein) * (1 - noir);
+    contre.intensity = 1.5 * (1 - noir) + .25;
     const feu = (.8 + .2 * doux(u / .4)) * (P.extinction ? 1 - .8 * doux((t - (P.d - 1)) / 1) : 1);
     m.feux.forEach(([mat, base]) => { mat.emissiveIntensity = base * feu; });
     toile.style.opacity = Math.min(doux(t / .9), P.extinction ? 1 - doux((t - (P.d - .7)) / .7) : doux((P.d - t) / .7));

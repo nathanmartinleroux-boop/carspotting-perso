@@ -10,3 +10,6 @@
    (paquets : three@0.188, esbuild), puis augmenter le numéro de version.
 
 Seules la voiture affichée et la suivante restent en mémoire.
+
+## Ombres de cavité
+Après préparation d’un modèle : `node tools/ombrage.mjs models3d/x.glb sortie.glb` (occlusion par sommet, une seule fois par modèle ; `RAYONS=16` si le modèle est très lourd).
