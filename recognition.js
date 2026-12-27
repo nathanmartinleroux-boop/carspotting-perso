@@ -112,14 +112,30 @@ async function askVision(b64) {
   const guess = (texts.find((t) => norm(t).startsWith(norm(brand) + " ")) || "").slice(brand.length).trim();
   return { brand, model: car ? car.modele : guess, year: car ? car.annee : 0 };
 }
+/* Cinq identifications par IA et par jour ; la saisie à la main reste illimitée.
+   Compté sur l'appareil : le serveur communautaire devra l'imposer de son côté. */
+const SGScans = window.SGScans = (() => {
+  const MAX = 5, CLE = "paddock_scans", jour = () => new Date().toLocaleDateString("fr-CA");
+  const lire = () => { try { const v = JSON.parse(localStorage.getItem(CLE)); if (v?.d === jour()) return v; } catch (e) {} return { d: jour(), n: 0 }; };
+  const ecrire = (n) => { try { localStorage.setItem(CLE, JSON.stringify({ d: jour(), n })); } catch (e) {} };
+  return {
+    MAX, reste: () => Math.max(0, MAX - lire().n),
+    prendre: () => { const n = lire().n; if (n >= MAX) return false; ecrire(n + 1); return true; },
+    rendre: () => ecrire(Math.max(0, lire().n - 1))
+  };
+})();
+const QUOTA = "Tes 5 scans IA du jour sont utilisés. Saisis la marque et le modèle : c'est illimité.";
+
 async function analyzePhoto() {
   const id = ++scanId, src = $("preview").src; aiSuggestion = null; aiSpec = null;
   $("ai-result").classList.add("hidden"); if (!src) return;
   const status = $("ai-status"), say = (t) => { status.innerHTML = '<span class="spinner" aria-hidden="true"></span> ' + t; status.classList.remove("hidden"); };
   const errors = []; let done = false;
+  let pris = false;
   try {
-    const gem = GEM_KEY(), gv = GV_KEY();
+    let gem = GEM_KEY(), gv = GV_KEY();
     if (!gem && !gv) errors.push("Aucune clé enregistrée : ouvre les Réglages (⚙) et ajoute une clé Gemini.");
+    if (gem || gv) { pris = SGScans.prendre(); if (!pris) { errors.push(QUOTA); gem = gv = ""; } }
     if (gem) try {
       say("Identification avec Gemini…");
       const parts = [{ text: PROMPT }, { inline_data: { mime_type: "image/jpeg", data: await photoB64(src, 1024) } }];
@@ -136,6 +152,7 @@ async function analyzePhoto() {
       done = true;
     } catch (e) { errors.push("Google Vision : " + e.message); }
   } catch (e) { errors.push(e.message); }
+  if (pris && !done) SGScans.rendre();
   if (id !== scanId) return;
   status.classList.add("hidden");
   if (!done) $("ai-text").innerHTML = "Véhicule non identifié. Saisis la marque et le modèle." + errors.map((e) => `<div class="src-line">${esc(e)}</div>`).join("");

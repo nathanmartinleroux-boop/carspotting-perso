@@ -38,7 +38,8 @@ async function reconnaitre(l) {
     l.info = await infos(l.fichier);
     l.sous.textContent = [dateFr(l.info.date), l.info.lieu].filter(Boolean).join(", ");
     const key = GEM_KEY(); if (!key) throw new Error("clé Gemini absente");
-    const r = await identifier([{ text: PROMPT }, { inline_data: { mime_type: "image/jpeg", data: await photoB64(l.photo, 1024) } }], key);
+    if (!SGScans.prendre()) throw new Error("5 scans IA par jour atteints");
+    let r; try { r = await identifier([{ text: PROMPT }, { inline_data: { mime_type: "image/jpeg", data: await photoB64(l.photo, 1024) } }], key); } catch (e) { SGScans.rendre(); throw e; }
     if (!r || !r.brand || !r.model) throw new Error("voiture non identifiée");
     const rangs = rankCars(r), car = rangs[0]?.car && couvre(rangs[0].car, r) ? rangs[0].car : null;
     if (l.marque.value || l.modele.value) return;

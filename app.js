@@ -138,7 +138,7 @@ $("gv-save").addEventListener("click", () => { const k = $("gv-key").value.trim(
 $("gv-clear").addEventListener("click", () => { localStorage.removeItem("spotgarage_gv_key"); gvState(); });
 
 /* ---------- Export en un seul fichier ---------- */
-const APP_FILES = ["style.css", "enc.css", "premium.css", "club.css", "cars-data.js", "data/brands.js", "data/logos.js", "data/specs.js", "data/complete.js", "data/models-2.js", "data/models-3.js", "data/models-4.js", "data/models-5.js", "data/models-6.js", "data/models-7.js", "populaires.js", "data/models-8.js", "data/models-9.js", "data/models-10.js", "rarity.js", "app.js", "recognition.js", "fiche.js", "ui.js", "extras.js", "detourage.js", "vitrines.js", "serie.js", "recup.js", "edit.js", "verre.js", "types.js", "stats2.js", "vitrines.js", "serie.js", "verre.js", "types.js", "stats2.js", "apprendre.js", "data/fixes-2.js", "stats.js", "club.js"];
+const APP_FILES = ["style.css", "enc.css", "premium.css", "club.css", "nav.css", "cars-data.js", "data/brands.js", "data/logos.js", "data/specs.js", "data/complete.js", "data/models-2.js", "data/models-3.js", "data/models-4.js", "data/models-5.js", "data/models-6.js", "data/models-7.js", "populaires.js", "data/models-8.js", "data/models-9.js", "data/models-10.js", "rarity.js", "app.js", "recognition.js", "fiche.js", "ui.js", "extras.js", "detourage.js", "vitrines.js", "serie.js", "recup.js", "edit.js", "verre.js", "types.js", "vitrines.js", "serie.js", "verre.js", "types.js", "apprendre.js", "data/fixes-2.js", "stats.js", "club.js", "carte.js", "nav.js"];
 $("btn-download").addEventListener("click", async () => {
   const btn = $("btn-download"), old = btn.textContent; btn.disabled = true; btn.textContent = "Préparation du fichier…";
   try {
@@ -146,7 +146,7 @@ $("btn-download").addEventListener("click", async () => {
     if (t.some((x) => !x)) throw 0;
     const sh = (c) => "<script>" + c.replace(/<\/script/gi, "<\\/script") + "<\/script>";
     const cdn = "";
-    const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080b10"><title>Paddock</title><style>${t[0]}\n${t[1]}\n${t[2]}\n${t[3]}</style></head><body>${document.querySelector("header").outerHTML}<main>${document.querySelector("main").innerHTML}</main>${["detail", "lightbox", "settings"].map((id) => $(id).outerHTML).join("")}${cdn}${t.slice(4).map(sh).join("")}</body></html>`;
+    const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080b10"><title>Paddock</title><style>${t[0]}\n${t[1]}\n${t[2]}\n${t[3]}\n${t[4]}</style></head><body>${document.querySelector("header").outerHTML}<main>${document.querySelector("main").innerHTML}</main>${["detail", "lightbox", "settings"].map((id) => $(id).outerHTML).join("")}${cdn}${t.slice(5).map(sh).join("")}</body></html>`;
     const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
     const a = document.createElement("a"); a.href = url; a.download = "Paddock.html"; a.click();
   } catch (e) { alert("Export impossible : connecte-toi à Internet puis réessaie."); }
@@ -191,7 +191,7 @@ function parseTiff(v, b, out) {
 }
 async function applyExif(file) {
   $("lieu-src").textContent = "";
-  let x = {}; try { x = readExif(await file.slice(0, 400000).arrayBuffer()); } catch (e) {}
+  let x = file.exif || {}; if (!file.exif) try { x = readExif(await file.slice(0, 400000).arrayBuffer()); } catch (e) {}
   if (x.dt) { $("date").value = x.dt.slice(0, 10).replace(/:/g, "-"); $("heure").value = x.dt.slice(11, 16); $("photo-meta").textContent = "Date et heure extraites de la photo."; }
   else $("photo-meta").textContent = "Pas de date dans cette photo (fréquent après un envoi par message) : vérifie le formulaire.";
   window.spotGps = x.gps && x.gps.every(Number.isFinite) ? x.gps.map((v) => +v.toFixed(4)) : null; window.spotVerif = !!(x.dt && window.spotGps);
@@ -221,6 +221,7 @@ async function reduirePhoto(file) {
 }
 function readPhoto(file) {
   if (!file.type.startsWith("image/")) { alert("Ce fichier n'est pas une image."); return; }
+  document.dispatchEvent(new CustomEvent("sg:photo"));
   const r = new FileReader();
   r.onload = async () => { const img = $("preview"); img.src = await reduirePhoto(file).catch(() => r.result); $("preview-zone").classList.remove("hidden"); applyExif(file); try { if (img.decode) await img.decode(); else await new Promise((resolve, reject) => { img.onload = resolve; img.onerror = reject; }); } catch (e) {} analyzePhoto(); };
   r.readAsDataURL(file);
@@ -713,19 +714,24 @@ function ouvrirModele(c) {
 /* ---------- Navigation et démarrage ---------- */
 function switchTab(name) {
   window.scrollTo({ top: 0, behavior: "instant" });
-  document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.tab === name));
+  const garage = ["liste", "stats", "club", "enc"].includes(name);
+  document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.tab === (garage ? "liste" : name)));
+  $("garage-seg").hidden = !garage;
+  document.querySelectorAll("#garage-seg button").forEach((b) => b.classList.toggle("on", b.dataset.garage === name));
   document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === name));
   if (name === "stats" && window.renderStats) renderStats();
   if (name === "liste") renderGrid();
   if (name === "enc") renderEnc();
+  document.dispatchEvent(new CustomEvent("sg:onglet", { detail: name }));
 }
+document.querySelectorAll("#garage-seg button").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.garage)));
 document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => switchTab(t.dataset.tab)));
 (function init() {
   const brands = [...CAR_BRANDS].sort((a, b) => a.localeCompare(b));
   const opts = (a) => a.map((x) => `<option value="${esc(x)}">${esc(x)}</option>`).join("");
   const rars = Object.keys(RANK), cats = [...new Set(CARS_DB.map((c) => c.catBase).filter(Boolean))];
-  ["f-marque", "st-marque", "enc-marque"].forEach((id) => { $(id).innerHTML += opts(brands); });
-  $("f-cat").innerHTML += opts(rars); $("st-cat").innerHTML += opts(rars);
+  ["f-marque", "enc-marque"].forEach((id) => { $(id).innerHTML += opts(brands); });
+  $("f-cat").innerHTML += opts(rars);
   $("enc-cat").innerHTML += opts(TYPES);
   $("f-type").innerHTML += opts(TYPES);
   $("f-annee").innerHTML += opts([...new Set(CARS_DB.map((c) => c.annee).filter(Boolean))].sort((a, b) => b - a).map(String));

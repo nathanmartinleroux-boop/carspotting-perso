@@ -2,18 +2,19 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net/npm/@huggingface/ https://cdn.jsdelivr.net/npm/onnxruntime-web/; worker-src 'self' blob:; style-src 'self' https://accounts.google.com/gsi/style 'unsafe-inline'; img-src 'self' https://commons.wikimedia.org https://www.google.com https://*.gstatic.com https://lh3.googleusercontent.com data: blob: https://cdn.jsdelivr.net https://cdn.simpleicons.org https://upload.wikimedia.org https://thumb.wikimedia.org https://wsrv.nl https://tile.openstreetmap.org; frame-src https://accounts.google.com/gsi/; connect-src 'self' https://www.wikidata.org https://www.googleapis.com https://accounts.google.com/gsi/ blob: data: https://huggingface.co https://*.huggingface.co https://*.hf.co https://upload.wikimedia.org https://thumb.wikimedia.org https://cdn.jsdelivr.net https://generativelanguage.googleapis.com https://vision.googleapis.com https://storage.googleapis.com https://nominatim.openstreetmap.org https://en.wikipedia.org https://commons.wikimedia.org https://fr.wikipedia.org https://de.wikipedia.org https://it.wikipedia.org; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net/npm/@huggingface/ https://cdn.jsdelivr.net/npm/onnxruntime-web/; worker-src 'self' blob:; style-src 'self' https://accounts.google.com/gsi/style 'unsafe-inline'; img-src 'self' https://commons.wikimedia.org https://www.google.com https://*.gstatic.com https://lh3.googleusercontent.com data: blob: https://cdn.jsdelivr.net https://cdn.simpleicons.org https://upload.wikimedia.org https://thumb.wikimedia.org https://wsrv.nl https://tiles.openfreemap.org; frame-src https://accounts.google.com/gsi/; connect-src 'self' https://tiles.openfreemap.org https://www.wikidata.org https://www.googleapis.com https://accounts.google.com/gsi/ blob: data: https://huggingface.co https://*.huggingface.co https://*.hf.co https://upload.wikimedia.org https://thumb.wikimedia.org https://cdn.jsdelivr.net https://generativelanguage.googleapis.com https://vision.googleapis.com https://storage.googleapis.com https://nominatim.openstreetmap.org https://en.wikipedia.org https://commons.wikimedia.org https://fr.wikipedia.org https://de.wikipedia.org https://it.wikipedia.org; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self';">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>Paddock</title>
-<link rel="stylesheet" href="style.css?v=97">
-<link rel="stylesheet" href="enc.css?v=97">
-<link rel="stylesheet" href="premium.css?v=97">
-<link rel="stylesheet" href="design.css?v=97">
-<link rel="stylesheet" href="club.css?v=97">
+<link rel="stylesheet" href="style.css?v=98">
+<link rel="stylesheet" href="enc.css?v=98">
+<link rel="stylesheet" href="premium.css?v=98">
+<link rel="stylesheet" href="design.css?v=98">
+<link rel="stylesheet" href="club.css?v=98">
+<link rel="stylesheet" href="nav.css?v=98">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M9 5h8L11 27H3z"/><path d="M21 5h8l-6 22h-8z" opacity=".45"/></svg><strong>Paddock</strong><i></i></div>
@@ -24,15 +25,18 @@
     <button type="button" id="btn-compte" aria-label="Compte Google"><img alt="" referrerpolicy="no-referrer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4"/><path d="M4 20c1.500-4 5-5 8-5s6.500 1 8 5"/></svg></button>
     <button id="btn-settings" class="icon-btn" aria-label="Réglages">⚙</button>
   </div>
-  <nav>
-    <button class="tab active" data-tab="ajout"><span class="ti">＋</span><span>Spotter</span></button>
-    <button class="tab" data-tab="liste"><span class="ti">▦</span><span>Collection</span></button>
-    <button class="tab" data-tab="stats"><span class="ti">▥</span><span>Stats</span></button>
-    <button class="tab" data-tab="enc"><span class="ti">▤</span><span>Encyclopédie</span></button>
-    <button class="tab" data-tab="club"><span class="ti">◎</span><span>Profil</span></button>
+  <nav aria-label="Navigation">
+    <button class="tab active" data-tab="ajout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg><span>Accueil</span></button>
+    <button class="tab" data-tab="carte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span>Carte</span></button>
+    <button type="button" id="btn-spot" aria-label="Spotter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+    <button class="tab" data-tab="arene"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 01-10 0zM7 6H4v1a3 3 0 003 3M17 6h3v1a3 3 0 01-3 3M12 14v4M8 20h8"/></svg><span>Arène</span></button>
+    <button class="tab" data-tab="liste"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l9-6 9 6v10H3z"/><path d="M7 20v-7h10v7M7 16h10"/></svg><span>Garage</span></button>
   </nav>
 </header>
 <main>
+  <div id="garage-seg" class="segment" hidden><button type="button" data-garage="liste">Voitures</button><button type="button" data-garage="stats">Stats</button><button type="button" data-garage="club">Trophées</button><button type="button" data-garage="enc">Encyclopédie</button></div>
+  <section id="carte" class="panel"></section>
+  <section id="arene" class="panel"><div id="arene-corps"></div></section>
   <section id="ajout" class="panel active">
     <div class="section-head"><h2>Nouveau spotting</h2><p>Prends une photo ou importe-en une : date, heure et lieu sont remplis depuis la photo, la reconnaissance se lance seule.</p></div>
     <div class="photo-boxes">
@@ -87,30 +91,7 @@
     <div id="grid"></div>
     <p id="empty" class="empty">Aucune voiture trouvée. Va spotter !</p>
   </section>
-  <section id="stats" class="panel">
-    <div class="section-head"><h2>Tableau de bord</h2><p>Toute ton activité de spotting, en chiffres.</p></div>
-    <div class="filters glass">
-      <div class="field"><label>Période</label><select id="st-periode"><option value="all">Tout l'historique</option><option value="30">30 derniers jours</option><option value="90">3 derniers mois</option><option value="365">12 derniers mois</option></select></div>
-      <div class="field"><label>Marque</label><select id="st-marque"><option value="">Toutes</option></select></div>
-      <div class="field"><label>Rareté</label><select id="st-cat"><option value="">Toutes</option></select></div>
-    </div>
-    <div class="stat-cards">
-      <div class="card"><b id="s-total">0</b><span>Repérées</span></div>
-      <div class="card c-legend"><b id="s-rare">0</b><span>Légendaires & très rares</span></div>
-      <div class="card"><b id="s-month">0</b><span>Ce mois-ci</span></div>
-      <div class="card c-green"><b id="s-valeur">—</b><span>Valeur totale</span></div>
-      <div class="card"><b id="s-top">—</b><span>Lieu favori</span></div>
-      <div class="card"><b id="s-marques-n">0</b><span>Marques vues</span></div>
-      <div class="card"><b id="s-puiss">—</b><span>Puissance max</span></div>
-      <div class="card c-gold"><b id="s-record">—</b><span>Plus chère</span></div>
-      <div class="card"><b id="s-rarest">—</b><span>Plus rare</span></div>
-    </div>
-    <div class="viz"><h3>Rareté de ta collection</h3><div id="chart-cats"></div></div>
-    <div class="viz"><h3>Activité sur 12 mois</h3><div id="chart-activite"></div></div>
-    <div class="viz"><h3>Valeur de la collection</h3><div id="chart-valeur"></div></div>
-    <div class="viz"><h3>Marques</h3><div id="s-marques"></div></div>
-    <div class="viz"><h3>Lieux</h3><div id="s-lieux"></div></div>
-  </section>
+  <section id="stats" class="panel"><div id="tdb"></div></section>
   <section id="enc" class="panel">
     <div class="section-head"><h2>Encyclopédie</h2><p><span id="enc-count">0</span> modèles et variantes, à consulter sans spotter.</p></div>
     <div class="segment" role="tablist"><button type="button" class="on" data-vue="modeles">Modèles</button><button type="button" data-vue="jeu">Reconnaître</button><button type="button" data-vue="guides">Guides</button></div>
@@ -129,7 +110,6 @@
     <div id="vue-guides" class="hidden"></div>
   </section>
   <section id="club" class="panel">
-    <div class="segment" role="tablist"><button type="button" class="on" data-club="niveau">Niveau</button><button type="button" data-club="carte">Carte</button><button type="button" data-club="amis">Amis</button></div>
     <div id="club-corps"></div>
   </section>
 </main>
@@ -181,44 +161,45 @@
         <p class="help">Dans Chrome, menu ⋮ puis « Ajouter à l'écran d'accueil ».</p>
         <div class="rangee"><button id="btn-download" class="mini-btn">Télécharger en fichier .html</button></div>
       </details>
-      <p class="help">Version 97. Textes : Wikipédia (CC BY-SA). Photos : Wikimedia Commons, licences libres.</p>
+      <p class="help">Version 98. Textes : Wikipédia (CC BY-SA). Photos : Wikimedia Commons, licences libres.</p>
     </section>
     <button type="button" id="tout-effacer" class="mini-btn danger">Supprimer tous mes spots</button>
   <details id="credits"><summary>Crédits des modèles 3D</summary><ul><li><strong>Lamborghini Countach LPI 800-4</strong><span><a href="https://sketchfab.com/3d-models/2021-lamborghini-countach-lpi-800-4-d76b94884432422b966d1a7f8815afb5" target="_blank" rel="noopener">2021 Lamborghini Countach LPI 800-4</a> par <a href="https://sketchfab.com/Lexyc16" target="_blank" rel="noopener">Lexyc16</a> · <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a> · allégé</span></li><li><strong>McLaren F1</strong><span><a href="https://sketchfab.com/3d-models/mclaren-f1-1993-by-alexka-294df724d96241cdbe0e0f3c91ad7fce" target="_blank" rel="noopener">McLaren F1 1993 By Alex.Ka.</a> par <a href="https://sketchfab.com/Alex.Ka." target="_blank" rel="noopener">Alex.Ka.</a> · <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a> · allégé</span></li><li><strong>Lamborghini Diablo GT</strong><span><a href="https://sketchfab.com/3d-models/2000-lamborghini-diablo-gt-adf40447a32c49e9a382a56bc5c89797" target="_blank" rel="noopener">2000 Lamborghini Diablo GT</a> par <a href="https://sketchfab.com/ddiaz-design" target="_blank" rel="noopener">Ddiaz Design</a> · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a> · allégé</span></li><li><strong>Porsche Mission R</strong><span><a href="https://sketchfab.com/3d-models/porsche-mission-r-166039bd681d490ea616f7921181a95d" target="_blank" rel="noopener">Porsche Mission R</a> par <a href="https://sketchfab.com/Car2022" target="_blank" rel="noopener">Car2022</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · modifié</span></li><li><strong>Bentley Mulliner Bacalar</strong><span>Auteur et licence à compléter</span></li><li><strong>Alfa Romeo 33 Stradale</strong><span><a href="https://sketchfab.com/3d-models/alfa-romeo-stradale-1967-fbb6adc7a6e84c3db6969e1debcd364b" target="_blank" rel="noopener">Alfa Romeo Stradale 1967</a> par <a href="https://sketchfab.com/nesya100" target="_blank" rel="noopener">Ipatov Kirill</a> · <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a> · allégé, recoloré</span></li><li><strong>Audi R8 V10</strong><span>Auteur et licence à compléter</span></li><li><strong>BMW M1 Procar</strong><span><a href="https://sketchfab.com/3d-models/bmw-m1-turbo-275b2afd66604918affef8529074fdde" target="_blank" rel="noopener">BMW M1 Turbo</a> par <a href="https://sketchfab.com/JUSTGAME" target="_blank" rel="noopener">JUST GAME</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · allégé</span></li><li><strong>Mercedes-AMG W14</strong><span><a href="https://sketchfab.com/3d-models/mercedes-amg-w14-formula-one-2023-10544c54e2d547b0a445a16e46ae1869" target="_blank" rel="noopener">Mercedes-AMG W14 Formula One 2023</a> par VTX, CC BY-NC-SA 4.0 (allégé)</span></li></ul></details></div>
 </div>
-<script src="cars-data.js?v=97"></script>
-<script src="data/brands.js?v=97"></script>
-<script src="data/logos.js?v=97"></script>
-<script src="data/models-2.js?v=97"></script>
-<script src="data/models-3.js?v=97"></script>
-<script src="data/models-4.js?v=97"></script>
-<script src="data/models-5.js?v=97"></script>
-<script src="data/models-6.js?v=97"></script>
-<script src="data/models-7.js?v=97"></script>
-<script src="populaires.js?v=97"></script>
-<script src="data/models-8.js?v=97"></script>
-<script src="data/models-9.js?v=97"></script>
-<script src="data/models-10.js?v=97"></script>
-<script src="data/models-11.js?v=97"></script>
-<script src="data/specs.js?v=97"></script><script src="rarity.js?v=97"></script>
-<script src="types.js?v=97"></script>
-<script src="data/complete.js?v=97"></script><script src="app.js?v=97"></script><script src="data/prix.js?v=97"></script>
-<script src="recognition.js?v=97"></script>
-<script src="fiche.js?v=97"></script>
-<script src="apprendre.js?v=97"></script>
-<script src="ui.js?v=97"></script>
-<script src="stats.js?v=97"></script>
-<script src="extras.js?v=97"></script>
-<script src="detourage.js?v=97"></script>
-<script src="vitrines.js?v=97"></script>
-<script src="serie.js?v=97"></script>
-<script src="edit.js?v=97"></script>
-<script src="recup.js?v=97"></script>
-<script src="verre.js?v=97"></script>
-<script src="stats2.js?v=97"></script>
-<script src="drive.js?v=97"></script>
-<script src="design.js?v=97"></script>
-<script src="data/fixes-2.js?v=97"></script>
-<script src="club.js?v=97"></script>
+<script src="cars-data.js?v=98"></script>
+<script src="data/brands.js?v=98"></script>
+<script src="data/logos.js?v=98"></script>
+<script src="data/models-2.js?v=98"></script>
+<script src="data/models-3.js?v=98"></script>
+<script src="data/models-4.js?v=98"></script>
+<script src="data/models-5.js?v=98"></script>
+<script src="data/models-6.js?v=98"></script>
+<script src="data/models-7.js?v=98"></script>
+<script src="populaires.js?v=98"></script>
+<script src="data/models-8.js?v=98"></script>
+<script src="data/models-9.js?v=98"></script>
+<script src="data/models-10.js?v=98"></script>
+<script src="data/models-11.js?v=98"></script>
+<script src="data/specs.js?v=98"></script><script src="rarity.js?v=98"></script>
+<script src="types.js?v=98"></script>
+<script src="data/complete.js?v=98"></script><script src="app.js?v=98"></script><script src="data/prix.js?v=98"></script>
+<script src="recognition.js?v=98"></script>
+<script src="fiche.js?v=98"></script>
+<script src="apprendre.js?v=98"></script>
+<script src="ui.js?v=98"></script>
+<script src="stats.js?v=98"></script>
+<script src="extras.js?v=98"></script>
+<script src="detourage.js?v=98"></script>
+<script src="vitrines.js?v=98"></script>
+<script src="serie.js?v=98"></script>
+<script src="edit.js?v=98"></script>
+<script src="recup.js?v=98"></script>
+<script src="verre.js?v=98"></script>
+<script src="drive.js?v=98"></script>
+<script src="design.js?v=98"></script>
+<script src="data/fixes-2.js?v=98"></script>
+<script src="club.js?v=98"></script>
+<script src="carte.js?v=98"></script>
+<script src="nav.js?v=98"></script>
 </body>
 </html>

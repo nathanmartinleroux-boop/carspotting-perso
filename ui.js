@@ -34,6 +34,7 @@
   const manuel = document.createElement("button"); manuel.type = "button"; manuel.id = "manual"; manuel.textContent = "Saisir sans photo"; manuel.onclick = () => composer(true);
   $("form").before(manuel);
   ["input-cam", "input-gal"].forEach((id) => $(id).addEventListener("change", () => composer(true)));
+  document.addEventListener("sg:photo", () => composer(true));
   document.addEventListener("click", (e) => { if (e.target.closest("#btn-spot-this")) composer(true); }, true);
   $("form").addEventListener("submit", () => { if (!$("marque").value) { composer(false); } });
   composer(false);
