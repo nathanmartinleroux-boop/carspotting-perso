@@ -26,6 +26,7 @@ async function infos(f) {
   let x = {}; try { x = readExif(await f.slice(0, 400000).arrayBuffer()); } catch (e) {}
   const d = new Date(f.lastModified || Date.now());
   const o = x.dt ? { date: x.dt.slice(0, 10).replace(/:/g, "-"), heure: x.dt.slice(11, 16) } : { date: `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`, heure: `${p2(d.getHours())}:${p2(d.getMinutes())}` };
+  if (x.gps && x.gps.every(Number.isFinite)) { o.gps = x.gps.map((v) => +v.toFixed(4)); o.verif = !!x.dt; }
   if (x.gps) try {
     const r = await fetchJson("https://nominatim.openstreetmap.org/reverse?format=json&lat=" + x.gps[0].toFixed(6) + "&lon=" + x.gps[1].toFixed(6) + "&accept-language=fr", {}, 8000), a = r.address || {};
     o.lieu = [a.road || a.pedestrian || a.footway, a.suburb || a.city_district || a.village || a.town || a.city].filter(Boolean).slice(0, 2).join(", ").slice(0, 80);
@@ -69,7 +70,7 @@ function enregistrer() {
   let n = 0;
   for (const [k, l] of pretes().entries()) {
     const marque = l.marque.value.trim(), modele = l.modele.value.trim();
-    const item = composerSpot({ id: Date.now() + k, marque, modele, date: l.info?.date || new Date().toISOString().slice(0, 10), heure: l.info?.heure || "", lieu: l.info?.lieu || "", immat: "", notes: "", categorie: l.spec?.categorie || "Sportive", photo: l.photo, ai: null }, l.spec, l.spec?.prixCourant);
+    const item = composerSpot({ id: Date.now() + k, marque, modele, date: l.info?.date || new Date().toISOString().slice(0, 10), heure: l.info?.heure || "", lieu: l.info?.lieu || "", immat: "", notes: "", gps: l.info?.gps || null, verif: !!l.info?.verif, categorie: l.spec?.categorie || "Sportive", photo: l.photo, ai: null }, l.spec, l.spec?.prixCourant);
     store.items.unshift(item);
     if (!save()) { store.items.shift(); break; }
     l.carte.remove(); lignes = lignes.filter((x) => x !== l); n++;

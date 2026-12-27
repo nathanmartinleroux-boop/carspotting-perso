@@ -26,25 +26,13 @@ new MutationObserver(marquer).observe(grid, { childList: true }); marquer();
 $("b-fav").onclick = (e) => { e.target.setAttribute("aria-pressed", grid.classList.toggle("favs")); marquer(); };
 $("empty").before(el('<p id="sans-favori" class="empty">Aucun favori. Ouvre un spot et touche « Ajouter aux favoris ».</p>'));
 
-/* Image à partager : la photo, le modèle, la rareté. La plaque n'y figure jamais. */
-async function partager(i) {
-  const c = document.createElement("canvas"); c.width = 1080; c.height = 1350; const x = c.getContext("2d");
-  x.fillStyle = "#000"; x.fillRect(0, 0, 1080, 1350);
-  if (i.photo) await new Promise((ok) => { const im = new Image(); im.onload = () => { const k = Math.max(1080 / im.width, 1350 / im.height); x.drawImage(im, (1080 - im.width * k) / 2, (1350 - im.height * k) / 2, im.width * k, im.height * k); ok(); }; im.onerror = ok; im.src = i.photo; });
-  const g = x.createLinearGradient(0, 750, 0, 1350); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(.65, "rgba(0,0,0,.9)"); g.addColorStop(1, "#000"); x.fillStyle = g; x.fillRect(0, 750, 1080, 600);
-  const texte = (t, y, taille, couleur) => { let s = taille; do { x.font = "300 " + s + "px Inter, sans-serif"; s -= 2; } while (x.measureText(t).width > 940 && s > 20); x.fillStyle = couleur; x.fillText(t, 70, y); };
-  texte(i.marque, 1090, 46, "#c7c7cc"); texte(i.modele, 1175, 84, "#fff"); texte([rLabel(i), dateFr(i.date), i.lieu].filter(Boolean).join(", "), 1245, 34, "#a1a1a6"); texte("Paddock", 1310, 28, "#8e8e93");
-  const blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", .9)), f = new File([blob], "spot.jpg", { type: "image/jpeg" });
-  if (navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === "AbortError") return; } }
-  telecharger(blob, "spot.jpg");
-}
 function telecharger(blob, nom) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nom; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
 grid.addEventListener("click", (e) => {
   const carte = e.target.closest(".spot-card"), i = carte && store.items.find((x) => x.id === Number(carte.dataset.id)); if (!i) return;
   const actions = el('<div class="actions"><button type="button" class="puce"></button><button type="button" class="puce">Partager</button></div>'), [fav, part] = actions.children;
   const maj = () => { fav.textContent = i.fav ? "Retirer des favoris" : "Ajouter aux favoris"; fav.setAttribute("aria-pressed", !!i.fav); };
   fav.onclick = () => { i.fav = !i.fav; save(); maj(); marquer(); navigator.vibrate?.(15); };
-  part.onclick = () => partager(i); maj();
+  part.onclick = () => window.SGPartager(i); maj();
   $("detail-body").querySelector(".d-title")?.after(actions);
 });
 

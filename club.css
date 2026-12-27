@@ -1,0 +1,32 @@
+/* Paddock - profil, carte et partage */
+.tab{padding-left:3px;padding-right:3px}
+#club .segment{margin:0 0 18px}
+.club-niveau{display:flex;gap:18px;align-items:center;margin:0 0 18px}
+.club-niveau>strong{font-size:76px;font-weight:200;line-height:1;letter-spacing:-.06em}
+.club-niveau>div{flex:1;min-width:0}
+.club-niveau h2{margin:0;font-weight:500}
+.club-niveau p{margin:2px 0 8px;color:#a1a1a6;font-size:14px}
+#club progress,.club-niveau progress{width:100%;height:6px;appearance:none;-webkit-appearance:none;border:0;border-radius:9px;overflow:hidden;background:#2c2c2e;display:block}
+#club progress::-webkit-progress-bar{background:#2c2c2e}
+#club progress::-webkit-progress-value{background:#fff;border-radius:9px}
+#club progress::-moz-progress-bar{background:#fff}
+.club-ligne{display:grid;grid-template-columns:1fr auto;gap:6px 12px;padding:9px 0;font-size:14px;width:100%}
+.club-ligne progress{grid-column:1/-1}
+.club-ligne b{font-weight:500;color:#a1a1a6}
+#club .club-ligne.fait b{color:#4ade80}
+.club-serie summary{list-style:none;display:flex;min-height:44px;cursor:pointer}
+.club-serie summary::-webkit-details-marker{display:none}
+.club-badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.club-badges>div{display:flex;flex-direction:column;justify-content:space-between;gap:8px;min-height:84px;padding:12px;border-radius:14px;border:1px solid #2c2c2e;color:#8e8e93;font-size:13px}
+.club-badges>div.fait{background:#fff;color:#000;border-color:#fff}
+.club-carte{height:62vh;min-height:320px;border-radius:18px;overflow:hidden;background:#111;position:relative;z-index:0}
+.club-carte .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9)}
+.club-carte .leaflet-popup-content-wrapper,.club-carte .leaflet-popup-tip{background:#1c1c1e;color:#fff}
+.club-amis{display:grid;gap:10px;margin:0 0 16px}
+.club-rang{list-style:none;padding:0;margin:0 0 16px}
+.club-rang li{display:flex;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid #2c2c2e}
+.club-rang li>div{flex:1;min-width:0;display:flex;flex-direction:column}
+.club-rang small{color:#8e8e93}
+.club-rang li.moi b::after{content:" (toi)";color:#8e8e93;font-weight:400}
+.club-ici{align-self:flex-start;min-height:36px}
+.club-partage canvas{display:block;width:100%;max-width:420px;max-height:62vh;object-fit:contain;aspect-ratio:4/5;height:auto;margin:0 auto;border-radius:14px;touch-action:none}
