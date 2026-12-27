@@ -13,3 +13,4 @@ Rendu : three.js (licence MIT, https://threejs.org), inclus dans voiture3d.js.
 - alfa.glb : « Alfa Romeo Stradale 1967 » par Ipatov Kirill, CC BY-NC 4.0, https://sketchfab.com/3d-models/alfa-romeo-stradale-1967-fbb6adc7a6e84c3db6969e1debcd364b (allégé, recoloré)
 - r8.glb : auteur et licence à compléter.
 - bmw.glb : « BMW M1 Turbo » par JUST GAME, CC BY 4.0, https://sketchfab.com/3d-models/bmw-m1-turbo-275b2afd66604918affef8529074fdde (allégé)
+- w14.glb : « Mercedes-AMG W14 Formula One 2023 » par VTX, CC BY-NC-SA 4.0 (ce fichier est sous la même licence), https://sketchfab.com/3d-models/mercedes-amg-w14-formula-one-2023-10544c54e2d547b0a445a16e46ae1869 (allégé)
