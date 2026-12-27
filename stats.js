@@ -70,9 +70,16 @@ function rendre() {
     c.setAttribute("aria-label", `${x.long} : ${nb(v)} ${unite(v)}`); h.style.height = v ? Math.max(6, 100 * v / max) + "%" : "3px"; if (!v) h.className = "nul";
     c.append(h, et); graphe.append(c);
   });
+  const chiffres = el("div", "tdb-chiffres"), notes = courant.map((i) => noteOf(i)).filter(Boolean), jours = new Set(courant.map((i) => i.date).filter(Boolean));
+  const chevaux = courant.map(powOf).filter(Boolean), moyenne = (l) => l.reduce((a, x) => a + x, 0) / l.length;
+  [[new Set(courant.map((i) => i.marque + "|" + i.modele)).size, "modèles différents"], [new Set(courant.map((i) => i.marque)).size, "marques"],
+   [notes.length ? moyenne(notes).toLocaleString("fr-FR", { maximumFractionDigits: 1 }) + "/10" : "0", "rareté moyenne"], [chevaux.length ? nb(moyenne(chevaux)) + " ch" : "0", "puissance moyenne"],
+   [jours.size, "jours de spot"], [court(courant.reduce((a, i) => a + (priceOf(i) || 0), 0)) + " €", "valeur cumulée"]]
+    .forEach(([v, t]) => { const c = el("div"); c.append(el("strong", "", String(v)), el("span", "", t)); chiffres.append(c); });
   const blocs = [puces(PERIODES, periode, (v) => { periode = v; choix = null; rendre(); }), tete, puces(MESURES, mesure, (v) => { mesure = v; rendre(); }), graphe];
   const detail = (cle, titre, spots) => { if (choix === cle) blocs.push(liste(titre, spots)); };
   b.forEach((x, k) => detail("barre:" + x.a, x.long, series[k]));
+  blocs.push(chiffres);
 
   const bloc = (titre) => { const s = el("section", "tdb-bloc"); s.append(el("h3", "", titre)); blocs.push(s); return s; };
   const rarete = bloc("Rareté sur la période"), n = RARETES.map((_, k) => courant.filter((i) => rang(i) === k).length), mx = Math.max(1, ...n);
@@ -97,6 +104,24 @@ function rendre() {
   }
   cal.append(grille);
   if (choix?.startsWith("jour:")) cal.append(liste(dateFr(choix.slice(5)), entre(choix.slice(5), choix.slice(5))));
+
+  /* Répartitions : chaque ligne ouvre les voitures qu'elle compte. */
+  const repartir = (titre, cle, nom, ordre, max = 6) => {
+    const groupes = new Map(); courant.forEach((i) => { const k = nom(i); if (k) (groupes.get(k) || groupes.set(k, []).get(k)).push(i); });
+    if (!groupes.size) return;
+    const s = bloc(titre), rangs = ordre ? ordre.filter((k) => groupes.has(k)).map((k) => [k, groupes.get(k)]) : [...groupes].sort((a, c) => c[1].length - a[1].length).slice(0, max);
+    const plus = Math.max(...rangs.map(([, l]) => l.length));
+    rangs.forEach(([k, l]) => {
+      const c = cle + ":" + k, b = bouton("tdb-ligne", "", () => ouvrir(c)), j = el("i"); j.style.width = 100 * l.length / plus + "%";
+      b.append(el("span", "", k), el("b", "", `${l.length} (${Math.round(100 * l.length / courant.length)} %)`), j); s.append(b);
+      if (choix === c) s.append(liste(k, l));
+    });
+  };
+  repartir("Décennies", "decennie", (i) => Number(yearOf(i)) ? "Années " + Math.floor(yearOf(i) / 10) * 10 : "", [...new Set(courant.map((i) => Number(yearOf(i))).filter(Boolean).sort((a, c) => a - c).map((y) => "Années " + Math.floor(y / 10) * 10))]);
+  repartir("Pays d'origine", "pays", paysDe);
+  repartir("Types", "type", (i) => typeDe(i.marque, i.modele, fiche(i) || i.db || {}));
+  repartir("Moment de la journée", "heure", (i) => !i.heure ? "" : i.heure < "06:00" ? "Nuit" : i.heure < "12:00" ? "Matin" : i.heure < "18:00" ? "Après-midi" : "Soir", ["Matin", "Après-midi", "Soir", "Nuit"]);
+  repartir("Lieux favoris", "lieu", (i) => String(i.lieu || "").split(",").pop().trim());
 
   const records = bloc("Tes records"), meilleur = (f) => [...store.items].sort((a, c) => f(c) - f(a))[0];
   [["La plus chère", meilleur((i) => priceOf(i) || 0), (i) => priceOf(i) ? nb(priceOf(i)) + " €" : null],

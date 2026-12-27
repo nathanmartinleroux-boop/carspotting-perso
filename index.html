@@ -9,12 +9,12 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>Paddock</title>
-<link rel="stylesheet" href="style.css?v=98">
-<link rel="stylesheet" href="enc.css?v=98">
-<link rel="stylesheet" href="premium.css?v=98">
-<link rel="stylesheet" href="design.css?v=98">
-<link rel="stylesheet" href="club.css?v=98">
-<link rel="stylesheet" href="nav.css?v=98">
+<link rel="stylesheet" href="style.css?v=99">
+<link rel="stylesheet" href="enc.css?v=99">
+<link rel="stylesheet" href="premium.css?v=99">
+<link rel="stylesheet" href="design.css?v=99">
+<link rel="stylesheet" href="club.css?v=99">
+<link rel="stylesheet" href="nav.css?v=99">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M9 5h8L11 27H3z"/><path d="M21 5h8l-6 22h-8z" opacity=".45"/></svg><strong>Paddock</strong><i></i></div>
@@ -47,6 +47,7 @@
     <div id="ai-status" class="recog hidden" role="status" aria-live="polite"></div>
     <div id="ai-result" class="recog hidden">
       <div id="ai-text"></div>
+      <div id="ai-specs"></div>
       <button id="ai-dismiss" class="mini-btn ghost">Fermer</button>
     </div>
     <form id="form" class="glass" autocomplete="off">
@@ -161,45 +162,46 @@
         <p class="help">Dans Chrome, menu ⋮ puis « Ajouter à l'écran d'accueil ».</p>
         <div class="rangee"><button id="btn-download" class="mini-btn">Télécharger en fichier .html</button></div>
       </details>
-      <p class="help">Version 98. Textes : Wikipédia (CC BY-SA). Photos : Wikimedia Commons, licences libres.</p>
+      <p class="help">Version 99. Textes : Wikipédia (CC BY-SA). Photos : Wikimedia Commons, licences libres.</p>
     </section>
     <button type="button" id="tout-effacer" class="mini-btn danger">Supprimer tous mes spots</button>
-  <details id="credits"><summary>Crédits des modèles 3D</summary><ul><li><strong>Lamborghini Countach LPI 800-4</strong><span><a href="https://sketchfab.com/3d-models/2021-lamborghini-countach-lpi-800-4-d76b94884432422b966d1a7f8815afb5" target="_blank" rel="noopener">2021 Lamborghini Countach LPI 800-4</a> par <a href="https://sketchfab.com/Lexyc16" target="_blank" rel="noopener">Lexyc16</a> · <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a> · allégé</span></li><li><strong>McLaren F1</strong><span><a href="https://sketchfab.com/3d-models/mclaren-f1-1993-by-alexka-294df724d96241cdbe0e0f3c91ad7fce" target="_blank" rel="noopener">McLaren F1 1993 By Alex.Ka.</a> par <a href="https://sketchfab.com/Alex.Ka." target="_blank" rel="noopener">Alex.Ka.</a> · <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a> · allégé</span></li><li><strong>Lamborghini Diablo GT</strong><span><a href="https://sketchfab.com/3d-models/2000-lamborghini-diablo-gt-adf40447a32c49e9a382a56bc5c89797" target="_blank" rel="noopener">2000 Lamborghini Diablo GT</a> par <a href="https://sketchfab.com/ddiaz-design" target="_blank" rel="noopener">Ddiaz Design</a> · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a> · allégé</span></li><li><strong>Porsche Mission R</strong><span><a href="https://sketchfab.com/3d-models/porsche-mission-r-166039bd681d490ea616f7921181a95d" target="_blank" rel="noopener">Porsche Mission R</a> par <a href="https://sketchfab.com/Car2022" target="_blank" rel="noopener">Car2022</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · modifié</span></li><li><strong>Bentley Mulliner Bacalar</strong><span>Auteur et licence à compléter</span></li><li><strong>Alfa Romeo 33 Stradale</strong><span><a href="https://sketchfab.com/3d-models/alfa-romeo-stradale-1967-fbb6adc7a6e84c3db6969e1debcd364b" target="_blank" rel="noopener">Alfa Romeo Stradale 1967</a> par <a href="https://sketchfab.com/nesya100" target="_blank" rel="noopener">Ipatov Kirill</a> · <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a> · allégé, recoloré</span></li><li><strong>Audi R8 V10</strong><span>Auteur et licence à compléter</span></li><li><strong>BMW M1 Procar</strong><span><a href="https://sketchfab.com/3d-models/bmw-m1-turbo-275b2afd66604918affef8529074fdde" target="_blank" rel="noopener">BMW M1 Turbo</a> par <a href="https://sketchfab.com/JUSTGAME" target="_blank" rel="noopener">JUST GAME</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · allégé</span></li><li><strong>Mercedes-AMG W14</strong><span><a href="https://sketchfab.com/3d-models/mercedes-amg-w14-formula-one-2023-10544c54e2d547b0a445a16e46ae1869" target="_blank" rel="noopener">Mercedes-AMG W14 Formula One 2023</a> par VTX, CC BY-NC-SA 4.0 (allégé)</span></li></ul></details></div>
+  <details id="credits"><summary>Crédits des modèles 3D</summary><ul><li><strong>Lamborghini Countach LPI 800-4</strong><span><a href="https://sketchfab.com/3d-models/2021-lamborghini-countach-lpi-800-4-d76b94884432422b966d1a7f8815afb5" target="_blank" rel="noopener">2021 Lamborghini Countach LPI 800-4</a> par <a href="https://sketchfab.com/Lexyc16" target="_blank" rel="noopener">Lexyc16</a> · <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a> · allégé</span></li><li><strong>McLaren F1</strong><span><a href="https://sketchfab.com/3d-models/mclaren-f1-1993-by-alexka-294df724d96241cdbe0e0f3c91ad7fce" target="_blank" rel="noopener">McLaren F1 1993 By Alex.Ka.</a> par <a href="https://sketchfab.com/Alex.Ka." target="_blank" rel="noopener">Alex.Ka.</a> · <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a> · allégé</span></li><li><strong>Lamborghini Diablo GT</strong><span><a href="https://sketchfab.com/3d-models/2000-lamborghini-diablo-gt-adf40447a32c49e9a382a56bc5c89797" target="_blank" rel="noopener">2000 Lamborghini Diablo GT</a> par <a href="https://sketchfab.com/ddiaz-design" target="_blank" rel="noopener">Ddiaz Design</a> · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a> · allégé</span></li><li><strong>Porsche Mission R</strong><span><a href="https://sketchfab.com/3d-models/porsche-mission-r-166039bd681d490ea616f7921181a95d" target="_blank" rel="noopener">Porsche Mission R</a> par <a href="https://sketchfab.com/Car2022" target="_blank" rel="noopener">Car2022</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · modifié</span></li><li><strong>Bentley Mulliner Bacalar</strong><span>Auteur et licence à compléter</span></li><li><strong>Alfa Romeo 33 Stradale</strong><span><a href="https://sketchfab.com/3d-models/alfa-romeo-stradale-1967-fbb6adc7a6e84c3db6969e1debcd364b" target="_blank" rel="noopener">Alfa Romeo Stradale 1967</a> par <a href="https://sketchfab.com/nesya100" target="_blank" rel="noopener">Ipatov Kirill</a> · <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a> · allégé, recoloré</span></li><li><strong>BMW M1 Procar</strong><span><a href="https://sketchfab.com/3d-models/bmw-m1-turbo-275b2afd66604918affef8529074fdde" target="_blank" rel="noopener">BMW M1 Turbo</a> par <a href="https://sketchfab.com/JUSTGAME" target="_blank" rel="noopener">JUST GAME</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · allégé</span></li><li><strong>Mercedes-AMG W14</strong><span><a href="https://sketchfab.com/3d-models/mercedes-amg-w14-formula-one-2023-10544c54e2d547b0a445a16e46ae1869" target="_blank" rel="noopener">Mercedes-AMG W14 Formula One 2023</a> par VTX, CC BY-NC-SA 4.0 (allégé)</span></li></ul></details></div>
 </div>
-<script src="cars-data.js?v=98"></script>
-<script src="data/brands.js?v=98"></script>
-<script src="data/logos.js?v=98"></script>
-<script src="data/models-2.js?v=98"></script>
-<script src="data/models-3.js?v=98"></script>
-<script src="data/models-4.js?v=98"></script>
-<script src="data/models-5.js?v=98"></script>
-<script src="data/models-6.js?v=98"></script>
-<script src="data/models-7.js?v=98"></script>
-<script src="populaires.js?v=98"></script>
-<script src="data/models-8.js?v=98"></script>
-<script src="data/models-9.js?v=98"></script>
-<script src="data/models-10.js?v=98"></script>
-<script src="data/models-11.js?v=98"></script>
-<script src="data/specs.js?v=98"></script><script src="rarity.js?v=98"></script>
-<script src="types.js?v=98"></script>
-<script src="data/complete.js?v=98"></script><script src="app.js?v=98"></script><script src="data/prix.js?v=98"></script>
-<script src="recognition.js?v=98"></script>
-<script src="fiche.js?v=98"></script>
-<script src="apprendre.js?v=98"></script>
-<script src="ui.js?v=98"></script>
-<script src="stats.js?v=98"></script>
-<script src="extras.js?v=98"></script>
-<script src="detourage.js?v=98"></script>
-<script src="vitrines.js?v=98"></script>
-<script src="serie.js?v=98"></script>
-<script src="edit.js?v=98"></script>
-<script src="recup.js?v=98"></script>
-<script src="verre.js?v=98"></script>
-<script src="drive.js?v=98"></script>
-<script src="design.js?v=98"></script>
-<script src="data/fixes-2.js?v=98"></script>
-<script src="club.js?v=98"></script>
-<script src="carte.js?v=98"></script>
-<script src="nav.js?v=98"></script>
+<script src="cars-data.js?v=99"></script>
+<script src="data/brands.js?v=99"></script>
+<script src="data/logos.js?v=99"></script>
+<script src="data/models-2.js?v=99"></script>
+<script src="data/models-3.js?v=99"></script>
+<script src="data/models-4.js?v=99"></script>
+<script src="data/models-5.js?v=99"></script>
+<script src="data/models-6.js?v=99"></script>
+<script src="data/models-7.js?v=99"></script>
+<script src="populaires.js?v=99"></script>
+<script src="data/models-8.js?v=99"></script>
+<script src="data/models-9.js?v=99"></script>
+<script src="data/models-10.js?v=99"></script>
+<script src="data/models-11.js?v=99"></script>
+<script src="data/specs.js?v=99"></script><script src="rarity.js?v=99"></script>
+<script src="types.js?v=99"></script>
+<script src="data/complete.js?v=99"></script><script src="app.js?v=99"></script><script src="data/prix.js?v=99"></script>
+<script src="data/preparateurs.js?v=99"></script>
+<script src="recognition.js?v=99"></script>
+<script src="fiche.js?v=99"></script>
+<script src="apprendre.js?v=99"></script>
+<script src="ui.js?v=99"></script>
+<script src="stats.js?v=99"></script>
+<script src="extras.js?v=99"></script>
+<script src="detourage.js?v=99"></script>
+<script src="vitrines.js?v=99"></script>
+<script src="serie.js?v=99"></script>
+<script src="edit.js?v=99"></script>
+<script src="recup.js?v=99"></script>
+<script src="verre.js?v=99"></script>
+<script src="drive.js?v=99"></script>
+<script src="design.js?v=99"></script>
+<script src="data/fixes-2.js?v=99"></script>
+<script src="club.js?v=99"></script>
+<script src="carte.js?v=99"></script>
+<script src="nav.js?v=99"></script>
 </body>
 </html>

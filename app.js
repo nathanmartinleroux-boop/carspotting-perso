@@ -74,7 +74,7 @@ const secours = (id) => new Promise((ok) => {
 /* À l'ouverture : relit les photos et déplace celles de l'ancien format, sans rien effacer avant leur copie. */
 async function signalerPhotos(panne) {
   document.querySelector(".photos-ko")?.remove();
-  const sans = store.items.filter((i) => !i.photo).length; if (!sans) return;
+  const sans = store.items.filter((i) => !i.photo && !i.sansPhoto).length; if (!sans) return;
   let enBase = "?"; try { enBase = await photos("readonly", (s) => s.count()); } catch (e) {}
   let durable = false; try { durable = await navigator.storage.persisted(); } catch (e) {}
   const espace = await place();
@@ -127,6 +127,7 @@ CARS_DB.forEach((c) => {
 const showRarity = (r) => { $("rarete-line").classList.remove("hidden"); $("rarete-badge").className = "badge b-" + slug(r.titre); $("rarete-badge").textContent = r.titre + " · " + r.note + "/10"; $("rarete-why").textContent = r.why; };
 const findCar = (mq, mod) => CARS_DB.find((c) => norm(c.marque) === norm(mq) && norm(c.modele) === norm(mod)) || window.ALIAS_MODELES?.[mq + "|" + mod];
 const CAR_BRANDS = [...new Set(CARS_DB.map((c) => c.marque))];
+const paysDe = (i) => i.db?.pays || findCar(i.marque, i.modele)?.pays || PAYS[i.marque] || CARS_DB.find((c) => c.marque === i.marque && c.pays)?.pays || "";
 
 /* ---------- Réglages ---------- */
 const GV_KEY = () => localStorage.getItem("spotgarage_gv_key") || "";
@@ -138,7 +139,7 @@ $("gv-save").addEventListener("click", () => { const k = $("gv-key").value.trim(
 $("gv-clear").addEventListener("click", () => { localStorage.removeItem("spotgarage_gv_key"); gvState(); });
 
 /* ---------- Export en un seul fichier ---------- */
-const APP_FILES = ["style.css", "enc.css", "premium.css", "club.css", "nav.css", "cars-data.js", "data/brands.js", "data/logos.js", "data/specs.js", "data/complete.js", "data/models-2.js", "data/models-3.js", "data/models-4.js", "data/models-5.js", "data/models-6.js", "data/models-7.js", "populaires.js", "data/models-8.js", "data/models-9.js", "data/models-10.js", "rarity.js", "app.js", "recognition.js", "fiche.js", "ui.js", "extras.js", "detourage.js", "vitrines.js", "serie.js", "recup.js", "edit.js", "verre.js", "types.js", "vitrines.js", "serie.js", "verre.js", "types.js", "apprendre.js", "data/fixes-2.js", "stats.js", "club.js", "carte.js", "nav.js"];
+const APP_FILES = ["style.css", "enc.css", "premium.css", "club.css", "nav.css", "cars-data.js", "data/brands.js", "data/logos.js", "data/specs.js", "data/complete.js", "data/models-2.js", "data/models-3.js", "data/models-4.js", "data/models-5.js", "data/models-6.js", "data/models-7.js", "populaires.js", "data/models-8.js", "data/models-9.js", "data/models-10.js", "rarity.js", "app.js", "data/preparateurs.js", "recognition.js", "fiche.js", "ui.js", "extras.js", "detourage.js", "vitrines.js", "serie.js", "recup.js", "edit.js", "verre.js", "types.js", "vitrines.js", "serie.js", "verre.js", "types.js", "apprendre.js", "data/fixes-2.js", "stats.js", "club.js", "carte.js", "nav.js"];
 $("btn-download").addEventListener("click", async () => {
   const btn = $("btn-download"), old = btn.textContent; btn.disabled = true; btn.textContent = "Préparation du fichier…";
   try {
@@ -607,7 +608,10 @@ $("form").addEventListener("submit", (e) => {
   const src = $("preview").getAttribute("src") || "";
   const item = { id: Date.now(), marque, modele, heure: $("heure").value, immat: $("immat").value.trim(), date: $("date").value, lieu: $("lieu").value.trim(), notes: $("notes").value.trim(), categorie: $("categorie").value, photo: /^data:image\//.test(src) ? src : null, gps: window.spotGps || null, verif: !!window.spotVerif, ai: aiSuggestion ? { src: aiSuggestion.src, marque: aiSuggestion.car.marque, modele: aiSuggestion.car.modele } : null };
   window.spotGps = null; window.spotVerif = false;
+  if (!item.photo) item.sansPhoto = true; /* saisi à la main : ce n'est pas une photo perdue */
   composerSpot(item, aiSpec, $("prix-perso").value);
+  if (specsIA && item.ai) item.fiche_ia = { fiche: specsIA.fiche, signes: specsIA.signes };
+  specsIA = null; $("ai-specs").innerHTML = "";
   store.items.unshift(item); save();
   e.target.reset(); updateBrandLogo(); $("marque").value = ""; $("modele").value = ""; $("preview").removeAttribute("src"); $("preview-zone").classList.add("hidden"); $("ai-result").classList.add("hidden"); aiSuggestion = null; aiSpec = null;
   $("model-card").classList.add("hidden"); $("rarete-line").classList.add("hidden"); $("date").value = new Date().toISOString().slice(0, 10);
@@ -659,12 +663,14 @@ function openDetail(id) {
   if (d) {
     html += `<div class="specs">${sp("Type", typeDe(i.marque, i.modele, fiche(i) || d))}${sp("Année", d.annee)}${sp("Génération", d.generation)}${sp("Pays", d.pays)}${sp("Moteur", moteurSeul(d.moteur))}${sp("Puissance", d.puissance ? d.puissance + " ch" : "")}${sp("Vitesse max", d.vmax ? d.vmax + " km/h" : "")}${sp("0-100 km/h", d.zero100 ? d.zero100 + " s" : "")}${sp("Exemplaires", prodTexte(d.prod || fiche(i)?.prod))}${priceOf(i) ? sp("Valeur estimée", euro(priceOf(i)) + " €") : ""}</div>`;
     const fc = findCar(i.marque, i.modele), note = fc?.note || i.note;
-    if (note) html += jauge(note) + `<p class="d-sub">Rareté : ${esc(fc?.rareteWhy || i.rareteWhy || "")}</p>`;
+    const pourquoi = fc?.rareteWhy || i.rareteWhy;
+    if (note) html += jauge(note) + (pourquoi ? `<p class="d-sub">Rareté : ${esc(pourquoi)}</p>` : "");
     html += `<div class="desc"></div>`;
     if (d.history) html += `<h3>Histoire</h3><div class="story">${esc(d.history)}</div>`;
     if (Array.isArray(d.anecdotes) && d.anecdotes.length) html += `<h3>Anecdotes</h3>` + d.anecdotes.map((a) => `<div class="anec">${esc(a)}</div>`).join("");
     if (d.priceHistory) html += priceChart(d.priceHistory);
   } else if (i.prixPerso) html += `<div class="price-box"><div class="now">${euro(i.prixPerso)} €</div><small>Valeur saisie manuellement</small></div>`;
+  if (i.fiche_ia?.fiche) html += `<h3>Caractéristiques</h3>` + grilleSpecs({ fiche: i.fiche_ia.fiche, signes: i.fiche_ia.signes || [] });
   if (i.photo) html += `<h3>Photos du modèle</h3><div class="gal modele-photos photo-ph" ${cle}></div>`;
   if (i.notes) html += `<h3>Mes notes</h3><div class="story you">${esc(i.notes)}</div>`;
   html += `<button class="mini-btn danger" id="btn-del">Supprimer ce spot</button>`;

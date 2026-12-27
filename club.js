@@ -14,7 +14,7 @@ const cle = (i) => norm(i.marque + "|" + i.modele);
 const infos = (i) => fiche(i) || i.db || {};
 const chevaux = (i) => Number(infos(i).puissance) || 0;
 const annee = (i) => Number(yearOf(i)) || 0;
-const pays = (i) => infos(i).pays || PAYS[i.marque] || "";
+const pays = paysDe;
 const ville = (i) => String(i.lieu || "").split(",").pop().trim();
 const holo = (i) => Math.abs(Math.imul(Number(i.id) % 1000003, 2654435761)) % 50 === 0;
 let extras = {};
@@ -97,6 +97,15 @@ const corps = $("club-corps"), arene = $("arene-corps");
 const titreBloc = (t) => el("h3", "", t);
 const jauge100 = (v, but) => { const p = el("progress"); p.max = but || 1; p.value = v; return p; };
 const ligne = (nom, v, but, note) => { const l = el("div", "club-ligne" + (v >= but ? " fait" : "")); l.append(el("span", "", nom), el("b", "", note || `${v}/${but}`), jauge100(v, but)); return l; };
+/* Médaille dessinée : ruban, disque et un à trois chevrons selon le palier. */
+function medaille(palier) {
+  const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg"); svg.setAttribute("viewBox", "0 0 48 56"); svg.setAttribute("aria-hidden", "true");
+  const trait = (d, cls) => { const p = document.createElementNS(ns, "path"); p.setAttribute("d", d); p.setAttribute("class", cls); svg.append(p); };
+  trait("M12 0h9l7 17h-9zM36 0h-9l-7 17h9z", "ruban");
+  trait("M24 13l19 11v21L24 56 5 45V24z", "disque");
+  for (let k = 0; k < Math.max(1, palier); k++) trait(`M16 ${(palier < 2 ? 37 : palier === 2 ? 34 : 31) + k * 6}l8-5 8 5`, "chevron");
+  return svg;
+}
 function vueNiveau() {
   const p = profil(), n = p.niveau, tete = el("div", "club-niveau");
   tete.append(el("strong", "", String(n)), el("div", "", ""));
@@ -107,13 +116,13 @@ function vueNiveau() {
   const med = el("section", "viz"), grille = el("div", "trophees"), note = el("p", "trophee-note"), PALIERS = ["À débloquer", "Bronze", "Argent", "Or"];
   note.setAttribute("role", "status"); note.textContent = "Touche un trophée pour voir ce qu'il demande.";
   med.append(titreBloc(`Trophées ${p.badges.reduce((a, b) => a + b.palier, 0)}/${p.badges.length * 3}`), grille, note);
-  p.badges.forEach((b) => {
+  [...p.badges].sort((a, b) => b.palier - a.palier || b.v / b.but - a.v / a.but).forEach((b) => {
     const c = bouton("trophee p" + b.palier, "", () => {
       grille.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === c));
-      note.textContent = `${b.nom} : ${b.quoi.toLowerCase()}. ${b.palier === 3 ? "Or obtenu." : `${b.v}/${b.but} pour le palier ${PALIERS[b.palier + 1].toLowerCase()}.`} Paliers ${b.paliers.join(", ")}.`;
+      note.textContent = `${b.nom} : ${b.quoi.toLowerCase()}. Paliers ${b.paliers.join(", ")}. 50 XP par palier.`; c.after(note);
     });
-    c.style.setProperty("--p", Math.min(100, 100 * b.v / b.but) + "%");
-    c.append(el("i", "", b.palier ? "★".repeat(b.palier) : "☆"), el("span", "", b.nom), el("small", "", PALIERS[b.palier]));
+    const barre = el("progress"); barre.max = b.but; barre.value = Math.min(b.v, b.but);
+    c.append(medaille(b.palier), el("span", "", b.nom), el("em", "", b.quoi), barre, el("small", "", b.palier === 3 ? "Or obtenu" : `${b.v}/${b.but} pour ${PALIERS[b.palier + 1].toLowerCase()}`));
     grille.append(c);
   });
   const regles = el("details", "viz"); regles.append(el("summary", "", "Comment gagner des XP"), el("p", "help", "Commune 10, peu courante 25, rare 60, très rare 150, légendaire 400. Modèle déjà au garage : un quart. 3 photos du même spot : double. Date et position lues dans la photo : +10 %. Une carte sur 50 est holo et compte double. Badge : 50 XP."));

@@ -80,16 +80,6 @@ window.voiture3d = (toile, pret) => {
         .replace("#include <lights_physical_fragment>", "{float za=abs(vW2.z);float u=(za-uB.x)/(uB.z-uB.x),v=(vW2.y-uB.y)/(uB.w-uB.y);\n" + code + "}\n#include <lights_physical_fragment>"); };
     mat.needsUpdate = true; };
   const DESSINS = {
-    /* Audi R8 : tracé relevé sur une photo du feu (u depuis le bord extérieur, v depuis le bas) :
-       deux jambages verticaux arrondis qui rejoignent une seule ligne basse. Le reste du boîtier reste rouge sombre. */
-    r8AR: `if(vW2.y<uB.w+.02){float o=1.-clamp(u,0.,1.);float x=clamp(u,0.,1.)*23.;int i=int(x);int j=min(i+1,23);
-      float hh=mix(uH[i],uH[j],fract(x)),bb=mix(uBas[i],uBas[j],fract(x));vec2 P=vec2(o*4.8,(vW2.y-bb)/max(hh-bb,1e-4));
-      float d=9.;
-      #define S(a,b,c,e) {vec2 A=vec2(a*4.8,b),B=vec2(c*4.8,e)-A;d=min(d,length(P-A-B*clamp(dot(P-A,B)/dot(B,B),0.,1.)));}
-      S(.034,.95,.043,.677) S(.043,.677,.05,.448) S(.05,.448,.065,.273) S(.065,.273,.098,.163) S(.098,.163,.173,.144)
-      S(.173,.144,.311,.129) S(.311,.129,.557,.146) S(.557,.146,.804,.166) S(.804,.166,.975,.157)
-      S(.271,.89,.276,.596) S(.276,.596,.28,.323) S(.28,.323,.297,.2) S(.297,.2,.346,.163)
-      float l=1.-smoothstep(.055,.095,d);totalEmissiveRadiance*=.028+1.6*l+.12*exp(-d*d*30.);totalEmissiveRadiance+=vec3(.85,.2,.05)*l;diffuseColor.rgb*=.3;}`,
     /* Bentley : lame en nid d'abeilles, filet supérieur vif. */
     bacalarAR: `vec2 q=vec2(za,vW2.y)/((uB.w-uB.y)*.23)*vec2(.62,1.);vec2 pas=vec2(1.,1.732);
       vec2 a1=mod(q,pas)-pas*.5,a2=mod(q-pas*.5,pas)-pas*.5;vec2 h=dot(a1,a1)<dot(a2,a2)?a1:a2;h=abs(h);
@@ -111,16 +101,15 @@ window.voiture3d = (toile, pret) => {
       diffuseColor.rgb*=1.-.97*dans;metalnessFactor*=1.-.6*dans;`
   };
   /* [matière, limité à la zone arrière basse] */
-  const ECHAPPEMENTS = { countach: [/^Material\.003$/, true], r8: [/^(metal_1|metal_2)$/, true], diablo: [/GrilleNoAlpha8A/, true], alfa: [/^echappement$/], f1: [/^exhaust_metal_circles$/] };
+  const ECHAPPEMENTS = { countach: [/^Material\.003$/, true], diablo: [/GrilleNoAlpha8A/, true], alfa: [/^echappement$/], f1: [/^exhaust_metal_circles$/] };
   const PLAQUES = { countach: /^Material\.029$/, diablo: /ManufacturerPlate/, f1: /^plate_/, alfa: /^forMayaAOnumber$/ };
   /* [matières à retoucher, dessin, matières qui donnent la boîte] */
-  const SIGNATURES = { r8: [[/^taillight_/, "r8AR", /^taillight_3$/]],
-    bentley: [[/^taillight$/, "bacalarAR", /^taillight$/], [/^optique_anneau$/, "bacalarAV", /^optique_anneau$/], [/^headlightglass$/, "bacalarVerre", /^headlightglass$/], [/^carpaint_metalic/, "bacalarCuve", /^headlightglass$/]] };
+  const SIGNATURES = { bentley: [[/^taillight$/, "bacalarAR", /^taillight$/], [/^optique_anneau$/, "bacalarAV", /^optique_anneau$/], [/^headlightglass$/, "bacalarVerre", /^headlightglass$/], [/^carpaint_metalic/, "bacalarCuve", /^headlightglass$/]] };
   /* Halo autour des optiques : [force, étalement]. */
   const HALO = { w14: [1.5, .62], bentley: [.34, .5] }, HALO_DEFAUT = [.3, .4];
   /* Peinture vernie et feux, repérés par le nom des matières de chaque modèle. */
-  const PEINTURE = { countach: [/^Material\.012$/, 0x8a9099], f1: [/^McLaren_F1_1993/, 0xc4c9d1], diablo: [/Paint_Material/, 0x4a5e7c], porsche: [/^Doorlf(g|ok)/, null, .15], bentley: [/^carpaint_metalic/i, 0x0d3a28], r8: [/^body_color$/, 0x2b3038], alfa: [/^paint_/, null, .85], bmw: [/paint_bodywork/, null, .15], w14: [/^BODY$/, null, .62] };
-  const FEUX = { countach: [[/^Material\.005$/, 0xe4eeff, 3.4], [/^Material\.009$/, 0xff0500, 2.6]], f1: [[/^headlight_[12]$/, 0xeef4ff, 1.9], [/^front_turn_signal$/, 0xfff0d8, 1.6], [/^(brakelight|rear_lamp|rear_turn_signal)$/, 0xff0800, 2.3]], diablo: [[/LightA_Material/, 0xffffff, 2.2]], porsche: [[/^headlight$/, 0xeef4ff, 1.5], [/^taillight$/, 0xff0600, 2.2]], bentley: [[/^optique_led$/, 0xf2f6ff, 2.4], [/^optique_anneau$/, 0xf2f6ff, 2.6], [/^taillight$/, 0xff1a02, 1.9]], r8: [[/^headlight_/, 0xeef4ff, 1.7], [/^taillight_/, 0xff0600, 2.4]], bmw: [[/__VehicleBasic_Trans$/, 0xffffff, 1.3], [/_lights_vehicles/, 0xfff0d6, .8], [/^FRONT_LIGHTS_REFLECTOR$/, 0xffe2b0, 1.1]], w14: [[/^baked_REAR_LIGHT$/, 0xff0600, 5.5]], alfa: [[/^phare$/, 0xffe6bd, 1.2], [/^headlight$/, 0xffe6bd, 1.3], [/^taillight$/, 0xff1a04, 1.3], [/^clignotant$/, 0xffa030, .5]] };
+  const PEINTURE = { countach: [/^Material\.012$/, 0x8a9099], f1: [/^McLaren_F1_1993/, 0xc4c9d1], diablo: [/Paint_Material/, 0x4a5e7c], porsche: [/^Doorlf(g|ok)/, null, .15], bentley: [/^carpaint_metalic/i, 0x0d3a28], alfa: [/^paint_/, null, .85], bmw: [/paint_bodywork/, null, .15], w14: [/^BODY$/, null, .62] };
+  const FEUX = { countach: [[/^Material\.005$/, 0xe4eeff, 3.4], [/^Material\.009$/, 0xff0500, 2.6]], f1: [[/^headlight_[12]$/, 0xeef4ff, 1.9], [/^front_turn_signal$/, 0xfff0d8, 1.6], [/^(brakelight|rear_lamp|rear_turn_signal)$/, 0xff0800, 2.3]], diablo: [[/LightA_Material/, 0xffffff, 2.2]], porsche: [[/^headlight$/, 0xeef4ff, 1.5], [/^taillight$/, 0xff0600, 2.2]], bentley: [[/^optique_led$/, 0xf2f6ff, 2.4], [/^optique_anneau$/, 0xf2f6ff, 2.6], [/^taillight$/, 0xff1a02, 1.9]], bmw: [[/__VehicleBasic_Trans$/, 0xffffff, 1.3], [/_lights_vehicles/, 0xfff0d6, .8], [/^FRONT_LIGHTS_REFLECTOR$/, 0xffe2b0, 1.1]], w14: [[/^baked_REAR_LIGHT$/, 0xff0600, 5.5]], alfa: [[/^phare$/, 0xffe6bd, 1.2], [/^headlight$/, 0xffe6bd, 1.3], [/^taillight$/, 0xff1a04, 1.3], [/^clignotant$/, 0xffa030, .5]] };
   /* Réglages par défaut d'un nouveau modèle (matières reconnues à leur nom). */
   const PEINTURE_DEFAUT = [/paint|carpaint|body_?color/i, null];
   const FEUX_DEFAUT = [[/head_?light(?!.*glass)|drl|led_?front/i, 0xeef4ff, 2], [/(tail|brake|rear)_?(light|lamp)(?!.*glass)/i, 0xff0600, 2.4]];
@@ -168,7 +157,6 @@ window.voiture3d = (toile, pret) => {
     { f: "diablo", avant: 1, nom: "Lamborghini Diablo GT" },
     { f: "porsche", avant: 1, nom: "Porsche Mission R" },
     { f: "bentley", avant: 1, nom: "Bentley Mulliner Bacalar" },
-    { f: "r8", avant: 1, nom: "Audi R8 V10" },
     { f: "alfa", avant: 1, nom: "Alfa Romeo 33 Stradale" },
     { f: "bmw", avant: 1, nom: "BMW M1 Procar" },
     { f: "w14", avant: 1, nom: "Mercedes-AMG W14" }
@@ -205,7 +193,6 @@ window.voiture3d = (toile, pret) => {
       for (const [r, dessin, ref] of SIGNATURES[v.f] || []) if (r.test(m0.name)) { retouche(mat, dessin, boites.get(ref.source) || boites.set(ref.source, { value: new T.Vector4(1e9, 1e9, -1e9, -1e9), haut: new Float32Array(24), bas: new Float32Array(24) }).get(ref.source), DESSINS[dessin]); refs.set(ref.source, ref); }
       /* Faces intérieures visibles (habitacle) : plus de jour à travers la carrosserie. */
       if (!mat.transparent) mat.side = T.DoubleSide;
-      if (v.f === "r8" && m0.name === "glass") { mat.color.set(0x010203); mat.opacity = .9; }
       /* Échappements en titane bruni plutôt qu'en plastique. */
       const ech = ECHAPPEMENTS[v.f];
       if (ech && ech[0].test(m0.name)) { if (ech[1]) retouche(mat, "titane", { value: new T.Vector4() }, `if(vW2.x<-.78&&vW2.y<.25&&abs(vW2.z)<.34){diffuseColor.rgb=vec3(.2,.17,.14);metalnessFactor=1.;roughnessFactor=.27;}`);
@@ -231,11 +218,7 @@ window.voiture3d = (toile, pret) => {
           for (let n = 0; n <= 16; n++) { const z = Math.abs(A.z + (B.z - A.z) * n / 16), y = A.y + (B.y - A.y) * n / 16, j = Math.max(0, Math.min(23, Math.round((z - b.x) / (b.z - b.x) * 23))); haut[j] = Math.max(haut[j], y); bas[j] = Math.min(bas[j], y); } } }
       for (let j = 0; j < 24; j++) if (haut[j] < -1e8) { haut[j] = j ? haut[j - 1] : b.w; bas[j] = j ? bas[j - 1] : b.y; }
       if (fiche.haut) { fiche.haut.set(haut); fiche.bas.set(bas); } else { fiche.haut = haut; fiche.bas = bas; } }
-    /* Plaque avant de la R8 : retirer les faces planes de la plaque. */
-    if (v.f === "r8") for (const o of pieces) if (o.material.name === "black_matt") { const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, a = g.attributes.position, garde = [], q = [new T.Vector3(), new T.Vector3(), new T.Vector3()], t3 = new T.Triangle(), nn = new T.Vector3();
-      for (let i = 0; i + 2 < a.count; i += 3) { q.forEach((x, k) => x.fromBufferAttribute(a, i + k).applyMatrix4(o.matrixWorld)); t3.set(...q).getNormal(nn);
-        if (!q.every((x) => x.x > .84 && Math.abs(x.z) < .19 && x.y > .07 && x.y < .2)) garde.push(i, i + 1, i + 2); }
-      g.setIndex(garde); o.geometry = g; }
+
     return { groupe, pieces, feux, reflets, halo: HALO[v.f] || HALO_DEFAUT, h: t.y * e };
   })().catch((e) => { delete charges[k]; throw e; }));
 
@@ -269,7 +252,7 @@ window.voiture3d = (toile, pret) => {
     { d: 2.6, f: 85, cible: [[-.82, h + .08, .2], [-.8, h + .06, .28]], az: [-70, -55], el: [10, 8], W: [.95, .8], axe: [0, 1, 0], lum: [.5, .1], larg: .08, feu: 1 },
     { d: 4, f: 50, cible: [[0, .45, 0], [0, .45, 0]], az: [28, 54], el: [9, 7], W: [2.15, 2.35], axe: [1, 0, 0], lum: [-1.2, 1.2], larg: .42, plein: 1 }
   ];
-  PLANS.porsche = serie(.46); PLANS.bentley = serie(.52); PLANS.bmw = serie(.44); PLANS.r8 = serie(.46); PLANS.alfa = serie(.46); PLANS.w14 = serie(.36);
+  PLANS.porsche = serie(.46); PLANS.bentley = serie(.52); PLANS.bmw = serie(.44); PLANS.alfa = serie(.46); PLANS.w14 = serie(.36);
   /* Ordre tiré au sort à chaque ouverture. */
   for (let i = VOITURES.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [VOITURES[i], VOITURES[j]] = [VOITURES[j], VOITURES[i]]; }
   /* Plans plus lents ; les gros plans sont resserrés (le dernier garde la voiture entière). */
