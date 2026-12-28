@@ -128,7 +128,7 @@ function applyUnknown(r) {
   $("marque").value = String(prep || r.brand).slice(0, 40);
   $("modele").value = (prep && !brandKey(r.brand).includes(p) ? [...new Set([r.edition, r.model, r.generation].filter(Boolean).join(" ").split(/\s+/))].filter((w) => flat(w) !== p).join(" ") : nomComplet(r)).slice(0, 60);
   updateBrandLogo(); showModelCard();
-  aiSpec = { annee: +r.year || null, puissance: +r.power || null, prod: +r.production ? r.production + " ex." : "", prixCourant: +r.price_eur || null };
+  aiSpec = { annee: +r.year || null, puissance: +r.power || null, prod: +r.production ? r.production + " ex." : "", prixCourant: +r.price_eur || null, prepa: r.preparer || "", serie: r.edition || "" };
   if (aiSpec.prixCourant) $("prix-perso").value = aiSpec.prixCourant;
   if (CATS.includes(r.category)) $("categorie").value = r.category;
   showRarity(noteRarete(aiSpec));

@@ -15,6 +15,11 @@ function noteRarete(c) {
     else if (an && an < 1996) { s += 1; why.push("youngtimer : se raréfie"); }
     if (/limit/i.test(txt)) { s = Math.max(s, 6); why.push("série limitée"); }
     if (prix >= 8e4) why.push("diffusion limitée par son prix");
+    /* Voiture hors catalogue sans cote connue : la puissance évite de la classer « grande série ». */
+    const ch = Number(c.puissance) || 0;
+    if (!prix && ch >= 300) { s = Math.max(s, ch >= 600 ? 7 : ch >= 450 ? 5 : 3); why.push("forte puissance : diffusion restreinte"); }
+    if (c.serie) { s = Math.max(s, 6); why.push("série spéciale"); }
+    if (c.prepa) { s = Math.max(s, ch >= 700 ? 8 : 7); why.unshift("préparation " + c.prepa); }
     if (!why.length) why.push("grande série");
   }
   const note = Math.max(1, Math.min(10, s));

@@ -597,7 +597,7 @@ $("model-options").addEventListener("click", (e) => { const b = e.target.closest
 document.addEventListener("click", (e) => { if (!e.target.closest(".picker-wrap")) { closePicker("brand-options"); closePicker("model-options"); } });
 function composerSpot(item, spec, prix) {
   const db = findCar(item.marque, item.modele);
-  if (!db && spec) { const r = noteRarete(spec); item.rarete = r.titre; item.note = r.note; item.db = { annee: spec.annee, puissance: spec.puissance, prod: spec.prod }; }
+  if (!db && spec) { const r = noteRarete(spec); item.rarete = r.titre; item.note = r.note; item.rareteWhy = r.why; item.db = { annee: spec.annee, puissance: spec.puissance, prod: spec.prod }; }
   if (db) { item.note = db.note; item.rarete = db.rarete; item.rareteWhy = db.rareteWhy; item.db = { moteur: db.moteur, puissance: db.puissance, annee: db.annee, pays: db.pays, vmax: db.vmax, zero100: db.zero100, history: db.history, anecdotes: db.anecdotes, priceHistory: db.priceHistory, prod: db.prod, generation: db.generation || (String(db.modele).match(/\(([^)]+)\)/) || [])[1] || "" }; }
   if (!db) item.prixPerso = Number(prix) || null;
   return item;
