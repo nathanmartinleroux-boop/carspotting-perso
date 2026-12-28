@@ -16,7 +16,7 @@ window.voiture3d = (toile, pret) => {
   let rendu;
   try { rendu = new T.WebGLRenderer({ canvas: toile, antialias: true, powerPreference: "high-performance" }); } catch (e) { return false; }
   rendu.setClearColor(0x000000, 1); rendu.toneMapping = T.NeutralToneMapping; rendu.toneMappingExposure = .95;
-  rendu.setPixelRatio(Math.min(2.25, Math.max(1.6, devicePixelRatio || 1)));
+  rendu.setPixelRatio(Math.min(2.6, Math.max(2, devicePixelRatio || 1)));
   rendu.shadowMap.enabled = true; rendu.shadowMap.type = T.PCFShadowMap;
   RectAreaLightUniformsLib.init();
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(30, 1, .03, 40);
@@ -29,9 +29,9 @@ window.voiture3d = (toile, pret) => {
     x.putImageData(px, 0, 0); }
   const plaque = new T.CanvasTexture(douce);
   const boite = (w, h, force, x, y, z) => { const b = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: plaque, color: new T.Color(force, force, force * 1.05), side: T.DoubleSide, transparent: true, blending: T.AdditiveBlending })); b.position.set(x, y, z); b.lookAt(0, 0, 0); studio.add(b); };
-  boite(7, 2.4, .26, 0, 4.5, 0);
-  boite(9, .26, 14, 0, 1.25, 4.5); boite(9, .12, 10, 0, 2.3, 4.2); boite(9, .22, 11, 0, 1.3, -4.5);
-  boite(.26, 4, 11, 5, 1.6, 1.8); boite(.18, 4, 8, -5, 1.6, -1.6); boite(.13, 3, 6, 3.2, 2, -3.6); boite(7, .15, 11, 0, 4.2, 1.7); boite(7, .11, 8, 0, 4.2, -1.9);
+  boite(7, 2.4, .05, 0, 4.5, 0);
+  boite(9, .24, 80, 0, 1.25, 4.5); boite(9, .09, 62, 0, 2.3, 4.2); boite(9, .18, 64, 0, 1.3, -4.5); boite(9, .07, 40, 0, .55, 4.4);
+  boite(.2, 4, 60, 5, 1.6, 1.8); boite(.14, 4, 46, -5, 1.6, -1.6); boite(.1, 3, 36, 3.2, 2, -3.6); boite(7, .12, 64, 0, 4.2, 1.7); boite(7, .08, 46, 0, 4.2, -1.9);
   const pm = new T.PMREMGenerator(rendu); scene.environment = pm.fromScene(studio, 0, .1, 100, { size: 512 }).texture; pm.dispose();
   const bande = new T.RectAreaLight(0xffffff, 6, .3, 1.6); scene.add(bande);
   const contre = new T.DirectionalLight(0xaebcdd, .8); contre.position.set(-1.5, 1.4, -2); scene.add(contre);
@@ -177,18 +177,20 @@ window.voiture3d = (toile, pret) => {
     const matiere = (m0) => {
       if (refaites.has(m0)) return refaites.get(m0);
       let mat = m0; const [motif, teinte, metal = .82] = (PEINTURE[v.f] || PEINTURE_DEFAUT);
-      if (motif.test(m0.name)) mat = new T.MeshPhysicalMaterial({ name: m0.name, color: teinte ?? m0.color, map: m0.map, metalness: metal, roughness: .33, clearcoat: 1, clearcoatRoughness: .015, side: m0.side, vertexColors: m0.vertexColors }); if (motif.test(m0.name) && metal > .5) pailleter(mat);
+      if (motif.test(m0.name)) mat = new T.MeshPhysicalMaterial({ name: m0.name, color: new T.Color(teinte ?? m0.color).multiplyScalar(.09), map: m0.map, metalness: Math.min(metal, .35), roughness: .2, clearcoat: 1, clearcoatRoughness: 0, side: m0.side, vertexColors: m0.vertexColors }); if (motif.test(m0.name) && metal > .5) pailleter(mat);
       else { if (mat.transmission > 0) mat.transmission = 0; if (mat.transparent && mat.opacity < .6 && mat.opacity > .05) { mat.color.set(0x020305); mat.opacity = .78; mat.roughness = 0; mat.metalness = 0; mat.depthWrite = false; } }
       if (VERRES.test(m0.name)) { mat.transparent = true; mat.opacity = .12; mat.metalness = 0; mat.roughness = 0; mat.depthWrite = false; }
       if (v.f === "porsche" && /^(Glass|Doorlfg1)/.test(m0.name)) { mat.transparent = true; mat.color.set(0x020305); mat.map = null; mat.opacity = .8; mat.roughness = 0; mat.metalness = 0; mat.depthWrite = false; }
-      mat.envMapIntensity = motif.test(m0.name) ? 1.9 : 1.25;
-      if (motif.test(m0.name) && (v.f === "alfa" || v.f === "w14")) { mat.roughness = .24; mat.envMapIntensity = v.f === "w14" ? 3.2 : 2.4; }
+      mat.envMapIntensity = motif.test(m0.name) ? 3.2 : .8;
+      /* Le reste (jantes, plastiques, habitacle) s'efface aussi. */
+      if (!motif.test(m0.name) && mat.color && !mat.userData.sombre) { mat.userData.sombre = true; mat.color.multiplyScalar(.45); }
+      if (motif.test(m0.name) && (v.f === "alfa" || v.f === "w14")) { mat.roughness = .16; mat.envMapIntensity = v.f === "w14" ? 3.6 : 3; }
       /* Countach : hexagones en anneaux, l'intérieur reste un verre sombre. */
       if (v.f === "countach" && m0.name === "Material.010") { mat.map = null; mat.color.set(0x1a0202); mat.roughness = .1; mat.metalness = .2; }
       if (/^(tire|tyre)/i.test(m0.name)) { mat.roughness = .92; mat.metalness = 0; mat.envMapIntensity = .35; }
       for (const k of ["map", "normalMap", "roughnessMap", "metalnessMap", "emissiveMap"]) if (mat[k]) mat[k].anisotropy = aniso;
       const f = (FEUX[v.f] || FEUX_DEFAUT).find(([r]) => r.test(m0.name));
-      if (f) { mat.emissive = new T.Color(f[1]); if (v.f !== "diablo") mat.emissiveMap = v.f === "porsche" ? null : mat.map; mat.emissiveIntensity = f[2]; optique(mat, v.f === "diablo"); mat.needsUpdate = true; feux.push([mat, f[2]]); }
+      if (f) { mat.emissive = new T.Color(f[1]); if (v.f !== "diablo") mat.emissiveMap = v.f === "porsche" ? null : mat.map; mat.emissiveIntensity = f[2] * 2.1; optique(mat, v.f === "diablo"); mat.needsUpdate = true; feux.push([mat, f[2] * 2.1]); }
       else if (mat.emissive) mat.emissiveIntensity = Math.min(mat.emissiveIntensity, .15);
       for (const [r, dessin, ref] of SIGNATURES[v.f] || []) if (r.test(m0.name)) { retouche(mat, dessin, boites.get(ref.source) || boites.set(ref.source, { value: new T.Vector4(1e9, 1e9, -1e9, -1e9), haut: new Float32Array(24), bas: new Float32Array(24) }).get(ref.source), DESSINS[dessin]); refs.set(ref.source, ref); }
       /* Faces intérieures visibles (habitacle) : plus de jour à travers la carrosserie. */
@@ -275,7 +277,7 @@ window.voiture3d = (toile, pret) => {
     const L = toile.clientWidth, H = toile.clientHeight;
     if (!L || !H) return;
     const ech = rendu.getPixelRatio();
-    if (toile.width !== Math.floor(L * ech) || toile.height !== Math.floor(H * ech)) { rendu.setSize(L, H, false); image.setSize(Math.floor(L * ech), Math.floor(H * ech)); finale.material.uniforms.px.value.set(1 / Math.floor(L * ech), 1 / Math.floor(H * ech)); flou.setPixelRatio(.8); flou.setSize(L, H); }
+    if (toile.width !== Math.floor(L * ech) || toile.height !== Math.floor(H * ech)) { rendu.setSize(L, H, false); image.setSize(Math.floor(L * ech), Math.floor(H * ech)); finale.material.uniforms.px.value.set(1 / Math.floor(L * ech), 1 / Math.floor(H * ech)); flou.setPixelRatio(1); flou.setSize(L, H); }
     const P = plans[p], u = Math.min(1, t / P.d), e = doux(u) * .65 + u * .35, asp = L / H, dernier = p === plans.length - 1;
     const cible = new T.Vector3(...[0, 1, 2].map((i) => mix(P.cible[0][i], P.cible[1][i], e))); cible.y *= m.h;
     const az = (mix(P.az[0], P.az[1], e) + decal) * Math.PI / 180, el = mix(P.el[0], P.el[1], e) * Math.PI / 180;
@@ -295,22 +297,22 @@ window.voiture3d = (toile, pret) => {
     if (P.axe[0]) { bande.position.set(pos, 1.05, cote * .85); bande.lookAt(pos, .25, 0); }
     else if (P.axe[1]) { bande.position.copy(cible).addScaledVector(vers, .9); bande.position.y = pos + .15; bande.width = 1.4; bande.height = .1; bande.lookAt(cible.x, pos, cible.z); }
     else { bande.position.set(cible.x + vers.x * .9, .85, pos); bande.lookAt(cible); }
-    bande.intensity = (4 + 3 * plein) * (1 - noir);
-    ruban.position.set(mix(-.5, .5, u) * (P.axe[2] ? .4 : 1), 1.15, mix(-.55, .55, doux(u))); ruban.lookAt(ruban.position.x, 0, ruban.position.z * .3); ruban.intensity = (10 + 3 * plein) * (1 - noir);
+    bande.intensity = (9 + 5 * plein) * (1 - noir);
+    ruban.position.set(mix(-.5, .5, u) * (P.axe[2] ? .4 : 1), 1.15, mix(-.55, .55, doux(u))); ruban.lookAt(ruban.position.x, 0, ruban.position.z * .3); ruban.intensity = (30 + 8 * plein) * (1 - noir);
     principale.position.set(cible.x + pos * .6, 2.2, cote * 1.4); principale.target.position.set(cible.x, .2, 0);
-    principale.intensity = (.08 + 1.05 * plein) * (1 - noir);
+    principale.intensity = (.02 + .22 * plein) * (1 - noir);
     scene.environmentIntensity = (.5 + .42 * plein) * (1 - .9 * noir);
     scene.environmentRotation.y = (P.axe[0] ? pos * .9 : 0) + (u - .5) * .7;
     m.reflets.forEach((base, mat) => { mat.envMapIntensity = base * scene.environmentIntensity; mat.envMapRotation.y = scene.environmentRotation.y; });
-    sol.material.uniforms.lueur.value = (.45 + .75 * plein) * (1 - noir);
-    contre.intensity = 1.5 * (1 - noir) + .25;
+    sol.material.uniforms.lueur.value = (.2 + .35 * plein) * (1 - noir);
+    contre.intensity = 2.6 * (1 - noir) + .25;
     const feu = (.8 + .2 * doux(u / .4)) * (P.extinction ? 1 - .8 * doux((t - (P.d - 1)) / 1) : 1);
     m.feux.forEach(([mat, base]) => { mat.emissiveIntensity = base * feu; });
     toile.style.opacity = Math.min(doux(t / .9), P.extinction ? 1 - doux((t - (P.d - .7)) / .7) : doux((P.d - t) / .7));
     /* 1) les optiques seules sur fond noir, floutées ; 2) l'image complète, plus ce halo. */
     const avantMat = m.pieces.map((o) => [o.material, o.visible]);
     m.pieces.forEach((o) => { if (!o.userData.feu) { if (o.material.transparent) o.visible = false; else o.material = NOIR; } });
-    [eclat.strength, eclat.radius] = m.halo;
+    [eclat.strength, eclat.radius] = m.halo; eclat.strength *= 1.35;
     sol.visible = false; flou.render(); sol.visible = true;
     m.pieces.forEach((o, i) => { [o.material, o.visible] = avantMat[i]; });
     const reglages = finale.material.uniforms; reglages.graine.value = (t * 61) % 97;

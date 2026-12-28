@@ -54,7 +54,7 @@ Vérifie toujours si la voiture est préparée, avant de nommer la version d'usi
 ${CONSIGNE_PREPA}
 Si un de ces signes est visible : "preparer" = le préparateur, "brand" = la marque de la voiture de base (sauf pour les constructeurs indiqués, où "brand" est leur nom), "model" = le modèle de base, "edition" = le nom du kit ou de la version du préparateur. Un kit large ou une peinture inhabituelle seuls ne suffisent pas : sans signe identifiable, laisse "preparer" vide.
 Cherche les séries très limitées, exemplaires uniques, collaborations et préparations : Singer (base 964, « Reimagined by Singer »), Porsche Sonderwunsch, McLaren MSO, Bugatti sur mesure (Solitaire, Sur Mesure), Ferrari Special Projects, Lamborghini Ad Personam, Rolls-Royce Coachbuild, Bentley Mulliner, Brabus, Mansory, Manthey, RUF, livrées de marques de luxe. N'annonce une série, un préparateur ou une collaboration que si un indice visible le prouve ; sinon laisse "edition" vide.
-Réponds uniquement en JSON valide, sans Markdown : {"brand":"marque","model":"nom commercial sans la marque","generation":"code ou chiffre de génération","variant":"version ou finition","preparer":"","edition":"série spéciale, exemplaire unique, collaboration ou préparation prouvée, sinon vide","clue":"indice visible décisif, en moins de 12 mots","year":0,"power":0,"production":0,"price_eur":0,"category":"","confidence":0.0,"alternatives":[{"brand":"","model":"","variant":""}]}. year, power (ch), production (exemplaires) et price_eur : 0 si tu n'es pas sûr. confidence entre 0 et 1, basse en cas de doute.`;
+Réponds uniquement en JSON valide, sans Markdown : {"brand":"marque","model":"nom commercial sans la marque","generation":"code ou chiffre de génération","variant":"version ou finition","preparer":"","edition":"série spéciale, exemplaire unique, collaboration ou préparation prouvée, sinon vide","clue":"indice visible décisif, en moins de 12 mots","year":0,"power":0,"production":0,"price_eur":0,"category":"","plate":"","confidence":0.0,"alternatives":[{"brand":"","model":"","variant":""}]}. year, power (ch), production (exemplaires) et price_eur : 0 si tu n'es pas sûr. plate : la plaque d'immatriculation de cette voiture, recopiée telle quelle, uniquement si chaque caractère est lisible, sinon vide. confidence entre 0 et 1, basse en cas de doute.`;
 /* La première réponse s'affiche tout de suite. Le modèle plus précis ne repasse qu'en cas de doute réel, sans faire attendre. */
 async function identifier(parts, key, affiner) {
   const r = await askGemini(parts, key);
@@ -122,6 +122,10 @@ function rankCars(r) {
     return ok ? { car: c, score, full: true, any: true } : null;
   }).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, 6);
 }
+/* La plaque reste sur le téléphone et dans ta sauvegarde : ni classement, ni carte partagée, ni lien ami. */
+const lirePlaques = () => localStorage.getItem("paddock_plaques") !== "non";
+const plaqueDe = (r) => { const p = String(r?.plate || "").toUpperCase().replace(/\s+/g, " ").trim(); return lirePlaques() && /^[A-Z0-9][A-Z0-9 .-]{2,11}$/.test(p) && /\d/.test(p) ? p : ""; };
+const plaqueCle = (p) => String(p || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 function applyUnknown(r) {
   /* Préparation sans fiche : la marque affichée est celle du préparateur, suivie de sa version et du modèle de base. */
   const p = flat(r.preparer), prep = p ? CAR_BRANDS.find((m) => flat(m).includes(p)) : "";
@@ -134,6 +138,8 @@ function applyUnknown(r) {
   showRarity(noteRarete(aiSpec));
 }
 function showResult(r, source) {
+  const plaque = plaqueDe(r), champ = $("immat");
+  if (!champ.value.trim() || champ.value === champ.dataset.auto) { champ.value = plaque; champ.dataset.auto = plaque; }
   const ranked = rankCars(r), best = ranked[0]?.car && couvre(ranked[0].car, r) ? ranked[0].car : null;
   const conf = Number(r.confidence) || 0, name = best ? best.marque + " " + best.modele : r.brand + " " + nomComplet(r);
   aiSuggestion = { car: best || { marque: r.brand, modele: r.model }, src: [source] };

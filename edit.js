@@ -51,10 +51,10 @@ async function modifier(id) {
     navigator.geolocation.getCurrentPosition(async ({ coords: c }) => {
       let texte = c.latitude.toFixed(5) + ", " + c.longitude.toFixed(5);
       try {
-        const r = await (await fetch("https://nominatim.openstreetmap.org/reverse?format=json&lat=" + c.latitude.toFixed(6) + "&lon=" + c.longitude.toFixed(6) + "&accept-language=fr")).json();
-        const a = r.address || {}; texte = [a.road, a.city || a.town || a.village].filter(Boolean).join(", ") || texte;
+        const r = await (await fetch("https://nominatim.openstreetmap.org/reverse?format=json&lat=" + c.latitude.toFixed(6) + "&lon=" + c.longitude.toFixed(6) + "&zoom=14&accept-language=fr")).json();
+        const a = r.address || {}; texte = [a.suburb || a.neighbourhood || a.quarter, a.city || a.town || a.village].filter(Boolean).join(", ") || texte;
       } catch (e) {}
-      lieu.value = texte.slice(0, 80); etat.textContent = "";
+      lieu.value = texte.slice(0, 80); i.gps = [+c.latitude.toFixed(5), +c.longitude.toFixed(5)]; etat.textContent = "Point GPS mis à jour.";
     }, () => { etat.textContent = "Position refusée ou introuvable."; }, { enableHighAccuracy: true, timeout: 15000 });
   }), etat);
   const date = champ("Date", i.date, "date"), heure = champ("Heure", i.heure, "time"), notes = champ("Description", i.notes, "zone", 2000);

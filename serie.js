@@ -2,7 +2,7 @@
 (() => {
 const el = (tag, cls, texte) => { const n = document.createElement(tag); if (cls) n.className = cls; if (texte !== undefined) n.textContent = texte; return n; };
 const bouton = (cls, texte, agir) => { const b = el("button", cls, texte); b.type = "button"; b.onclick = agir; return b; };
-const saisie = (accept, attrs) => { const i = el("input"); i.type = "file"; i.accept = accept; i.hidden = true; Object.entries(attrs).forEach(([k, v]) => i.setAttribute(k, v)); document.body.appendChild(i); return i; };
+const saisie = (accept, attrs) => { const i = el("input"); i.type = "file"; i.accept = accept === "image/*" && !attrs.capture && /Android/i.test(navigator.userAgent) ? "image/*,application/octet-stream" : accept; i.hidden = true; Object.entries(attrs).forEach(([k, v]) => i.setAttribute(k, v)); document.body.appendChild(i); return i; };
 const galerie = saisie("image/*", { multiple: "" }), appareil = saisie("image/*", { capture: "environment" });
 const ecran = el("div", "serie"); ecran.hidden = true; ecran.setAttribute("role", "dialog"); ecran.setAttribute("aria-label", "Spots en série");
 const liste = el("div", "serie-liste"), etat = el("p", "help"); etat.setAttribute("role", "status");
@@ -27,10 +27,7 @@ async function infos(f) {
   const d = new Date(f.lastModified || Date.now());
   const o = x.dt ? { date: x.dt.slice(0, 10).replace(/:/g, "-"), heure: x.dt.slice(11, 16) } : { date: `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`, heure: `${p2(d.getHours())}:${p2(d.getMinutes())}` };
   if (x.gps && x.gps.every(Number.isFinite)) { o.gps = x.gps.map((v) => +v.toFixed(4)); o.verif = !!x.dt; }
-  if (x.gps) try {
-    const r = await fetchJson("https://nominatim.openstreetmap.org/reverse?format=json&lat=" + x.gps[0].toFixed(6) + "&lon=" + x.gps[1].toFixed(6) + "&accept-language=fr", {}, 8000), a = r.address || {};
-    o.lieu = [a.road || a.pedestrian || a.footway, a.suburb || a.city_district || a.village || a.town || a.city].filter(Boolean).slice(0, 2).join(", ").slice(0, 80);
-  } catch (e) {}
+  if (o.gps) try { o.lieu = await lieuDe(o.gps); } catch (e) {}
   return o;
 }
 async function reconnaitre(l) {
@@ -43,6 +40,7 @@ async function reconnaitre(l) {
     if (!r || !r.brand || !r.model) throw new Error("voiture non identifiée");
     const rangs = rankCars(r), car = rangs[0]?.car && couvre(rangs[0].car, r) ? rangs[0].car : null;
     if (l.marque.value || l.modele.value) return;
+    l.plaque = plaqueDe(r);
     l.marque.value = String(car ? car.marque : r.brand).slice(0, 40);
     l.modele.value = String(car ? car.modele : nomComplet(r)).slice(0, 60);
     const sur = Math.round(Math.min(1, Number(r.confidence) || 0) * 100);
@@ -71,7 +69,7 @@ function enregistrer() {
   let n = 0;
   for (const [k, l] of pretes().entries()) {
     const marque = l.marque.value.trim(), modele = l.modele.value.trim();
-    const item = composerSpot({ id: Date.now() + k, marque, modele, date: l.info?.date || new Date().toISOString().slice(0, 10), heure: l.info?.heure || "", lieu: l.info?.lieu || "", immat: "", notes: "", gps: l.info?.gps || null, verif: !!l.info?.verif, categorie: l.spec?.categorie || "Sportive", photo: l.photo, ai: null }, l.spec, l.spec?.prixCourant);
+    const item = composerSpot({ id: Date.now() + k, marque, modele, date: l.info?.date || new Date().toISOString().slice(0, 10), heure: l.info?.heure || "", lieu: l.info?.lieu || "", immat: l.plaque || "", notes: "", gps: l.info?.gps || null, verif: !!l.info?.verif, categorie: l.spec?.categorie || "Sportive", photo: l.photo, ai: null }, l.spec, l.spec?.prixCourant);
     store.items.unshift(item);
     if (!save()) { store.items.shift(); break; }
     l.carte.remove(); lignes = lignes.filter((x) => x !== l); n++;

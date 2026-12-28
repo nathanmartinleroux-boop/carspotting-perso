@@ -258,7 +258,7 @@ window.SGPartager = async (i) => {
     let bord = teinte;
     if (holo(i)) { bord = x.createLinearGradient(0, 0, 1080, 1350); ["#ff7ad9", "#7afcff", "#fff59e", "#9d8cff", "#ff7ad9"].forEach((t, n) => bord.addColorStop(n / 4, t)); }
     x.strokeStyle = bord; x.lineWidth = 18; x.strokeRect(9, 9, 1062, 1332);
-    const texte = (t, px, y, taille, couleur, large = 950) => { let s = taille; do { x.font = "300 " + s + "px Inter, sans-serif"; s -= 2; } while (x.measureText(t).width > large && s > 20); x.fillStyle = couleur; x.fillText(t, px, y); };
+    const texte = (t, px, y, taille, couleur, large = 950) => { let s = taille; do { x.font = "300 " + s + "px SG, sans-serif"; s -= 2; } while (x.measureText(t).width > large && s > 20); x.fillStyle = couleur; x.fillText(t, px, y); };
     texte(i.marque, 64, 950, 46, "#c7c7cc"); texte(i.modele, 64, 1032, 82, "#fff");
     texte(rName(i) + (i.verif ? " ✓ vérifié" : ""), 64, 1090, 34, teinte);
     [["score", score(i)], ["ch", chevaux(i) || "—"], ["km/h", f.vmax || "—"], ["0-100", f.zero100 ? f.zero100 + " s" : "—"]].forEach(([l, v], n) => { texte(String(v), 64 + n * 245, 1185, 62, "#fff", 220); texte(l, 64 + n * 245, 1225, 26, "#8e8e93", 220); });

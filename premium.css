@@ -1,8 +1,5 @@
 /* SpotGarage - habillage immersif : noir, blanc, l'image d'abord. */
-@font-face{font-family:"SG";font-weight:300;font-display:swap;src:url(fonts/inter-latin-300-normal.woff2) format("woff2")}
-@font-face{font-family:"SG";font-weight:400;font-display:swap;src:url(fonts/inter-latin-400-normal.woff2) format("woff2")}
-@font-face{font-family:"SG";font-weight:500;font-display:swap;src:url(fonts/inter-latin-500-normal.woff2) format("woff2")}
-@font-face{font-family:"SG";font-weight:600 700;font-display:swap;src:url(fonts/inter-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"SG";font-weight:100 900;font-stretch:62% 125%;font-display:swap;src:url(fonts/archivo.woff2) format("woff2")}
 :root{color-scheme:dark;--bg:#000;--surface:#0e0e0f;--surface-2:#1a1a1c;--card:#0e0e0f;--text:#f5f5f7;--txt:#f5f5f7;--secondary:#8e8e93;--muted:#8e8e93;--line:#232325;--border:#232325;--accent:#f5f5f7;--accent2:#f5f5f7;--accent-soft:#1a1a1c;--gold:#f5f5f7;--green:#f5f5f7;--red:#ff453a;--shadow:none;--shadow-lg:none;--radius:18px;font-family:"SG",-apple-system,system-ui,sans-serif}
 body{background:#000;font-size:15px;line-height:1.55;letter-spacing:-.005em}
 header{background:rgba(0,0,0,.6);border:0;backdrop-filter:saturate(160%) blur(24px);-webkit-backdrop-filter:saturate(160%) blur(24px)}

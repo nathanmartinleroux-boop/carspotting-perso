@@ -139,7 +139,7 @@ $("gv-save").addEventListener("click", () => { const k = $("gv-key").value.trim(
 $("gv-clear").addEventListener("click", () => { localStorage.removeItem("spotgarage_gv_key"); gvState(); });
 
 /* ---------- Export en un seul fichier ---------- */
-const APP_FILES = ["style.css", "enc.css", "premium.css", "club.css", "nav.css", "cars-data.js", "data/brands.js", "data/logos.js", "data/specs.js", "data/complete.js", "data/models-2.js", "data/models-3.js", "data/models-4.js", "data/models-5.js", "data/models-6.js", "data/models-7.js", "populaires.js", "data/models-8.js", "data/models-9.js", "data/models-10.js", "rarity.js", "app.js", "data/preparateurs.js", "recognition.js", "fiche.js", "ui.js", "extras.js", "detourage.js", "vitrines.js", "serie.js", "recup.js", "edit.js", "verre.js", "types.js", "vitrines.js", "serie.js", "verre.js", "types.js", "apprendre.js", "data/fixes-2.js", "stats.js", "club.js", "carte.js", "nav.js"];
+const APP_FILES = ["style.css", "enc.css", "premium.css", "club.css", "nav.css", "atelier.css", "cars-data.js", "data/brands.js", "data/logos.js", "data/specs.js", "data/complete.js", "data/models-2.js", "data/models-3.js", "data/models-4.js", "data/models-5.js", "data/models-6.js", "data/models-7.js", "populaires.js", "data/models-8.js", "data/models-9.js", "data/models-10.js", "rarity.js", "app.js", "data/preparateurs.js", "recognition.js", "fiche.js", "ui.js", "extras.js", "detourage.js", "vitrines.js", "serie.js", "recup.js", "edit.js", "verre.js", "types.js", "vitrines.js", "serie.js", "verre.js", "types.js", "apprendre.js", "data/fixes-2.js", "stats.js", "club.js", "carte.js", "nav.js"];
 $("btn-download").addEventListener("click", async () => {
   const btn = $("btn-download"), old = btn.textContent; btn.disabled = true; btn.textContent = "Préparation du fichier…";
   try {
@@ -182,30 +182,49 @@ function parseTiff(v, b, out) {
     const rat = (p) => r32(p) / (r32(p + 4) || 1); let lat = 0, lon = 0, lr = "N", lo = "E";
     for (let i = 0; i < r16(gps) && gps + 14 + i * 12 <= end; i++) {
       const e = gps + 2 + i * 12, t = r16(e), p = b + r32(e + 8);
-      if (t === 1) lr = String.fromCharCode(v.getUint8(p));
+      if (t === 1) lr = String.fromCharCode(v.getUint8(e + 8));
       if (t === 2 && p + 24 <= end) lat = rat(p) + rat(p + 8) / 60 + rat(p + 16) / 3600;
-      if (t === 3) lo = String.fromCharCode(v.getUint8(p));
+      if (t === 3) lo = String.fromCharCode(v.getUint8(e + 8));
       if (t === 4 && p + 24 <= end) lon = rat(p) + rat(p + 8) / 60 + rat(p + 16) / 3600;
     }
     if (lat || lon) out.gps = [lr === "S" ? -lat : lat, lo === "W" ? -lon : lon];
   }
 }
+/* Lieu lisible : quartier et ville, jamais la rue ni le numéro. Le point GPS exact reste enregistré pour la carte. */
+async function lieuDe(gps) {
+  const r = await fetch("https://nominatim.openstreetmap.org/reverse?format=json&zoom=14&lat=" + gps[0].toFixed(6) + "&lon=" + gps[1].toFixed(6) + "&accept-language=fr", { signal: AbortSignal.timeout?.(8000) });
+  if (!r.ok) throw new Error(r.status);
+  const a = (await r.json()).address || {};
+  const ville = a.city || a.town || a.village || a.municipality, quartier = a.suburb || a.neighbourhood || a.quarter || a.city_district || a.hamlet;
+  return [...new Set([quartier, ville].filter(Boolean))].join(", ").slice(0, 80);
+}
+/* Une photo prise à l'instant sans position : on prend celle du téléphone. */
+const positionActuelle = () => new Promise((ok) => {
+  if (!navigator.geolocation) return ok(null);
+  navigator.geolocation.getCurrentPosition((p) => ok([p.coords.latitude, p.coords.longitude]), () => ok(null), { enableHighAccuracy: true, timeout: 9000, maximumAge: 60000 });
+});
+const aLInstant = (dt) => Math.abs(Date.now() - new Date(dt.slice(0, 10).replace(/:/g, "-") + "T" + dt.slice(11))) < 180000;
+let photoEnCours = 0;
 async function applyExif(file) {
-  $("lieu-src").textContent = "";
+  const tour = ++photoEnCours;
+  $("lieu-src").textContent = ""; $("lieu").value = "";
+  window.spotGps = null; window.spotVerif = false;
   let x = file.exif || {}; if (!file.exif) try { x = readExif(await file.slice(0, 400000).arrayBuffer()); } catch (e) {}
   if (x.dt) { $("date").value = x.dt.slice(0, 10).replace(/:/g, "-"); $("heure").value = x.dt.slice(11, 16); $("photo-meta").textContent = "Date et heure extraites de la photo."; }
   else $("photo-meta").textContent = "Pas de date dans cette photo (fréquent après un envoi par message) : vérifie le formulaire.";
-  window.spotGps = x.gps && x.gps.every(Number.isFinite) ? x.gps.map((v) => +v.toFixed(4)) : null; window.spotVerif = !!(x.dt && window.spotGps);
-  if (x.gps) {
-    $("lieu-src").textContent = "Localisation de la photo en cours…";
-    try {
-      const r = await fetch("https://nominatim.openstreetmap.org/reverse?format=json&lat=" + x.gps[0].toFixed(6) + "&lon=" + x.gps[1].toFixed(6) + "&accept-language=fr");
-      const a = (await r.json()).address || {};
-      const lieu = [a.road || a.pedestrian || a.footway, a.suburb || a.city_district || a.village || a.town || a.city].filter(Boolean).slice(0, 2).join(", ");
-      if (lieu) { $("lieu").value = lieu.slice(0, 80); $("lieu-src").textContent = "Lieu extrait de la photo."; } else $("lieu-src").textContent = "";
-    } catch (e) { $("lieu-src").textContent = "Position présente mais lieu non résolu (connexion ?)."; }
-  }
+  let gps = x.gps && x.gps.every(Number.isFinite) ? x.gps : null, source = "de la photo";
+  if (!gps && x.dt && aLInstant(x.dt)) { gps = await positionActuelle(); source = "de ta position"; }
+  if (tour !== photoEnCours) return;
+  if (!gps) { $("lieu-src").textContent = "Pas de position dans ce fichier. Sur Android, choisis la photo depuis « Fichiers » ou « Parcourir » (dossier DCIM), pas depuis Google Photos."; return; }
+  window.spotGps = gps.map((v) => +v.toFixed(5)); window.spotVerif = !!x.dt;
+  $("lieu-src").textContent = "Position trouvée, recherche du quartier…";
+  let lieu = ""; try { lieu = await lieuDe(gps); } catch (e) {}
+  if (tour !== photoEnCours) return;
+  if (lieu && !$("lieu").value) $("lieu").value = lieu;
+  $("lieu-src").textContent = "Point GPS " + source + " placé sur la carte.";
 }
+/* Sur Android, le sélecteur de photos efface la position : un type en plus ouvre le sélecteur de fichiers. */
+if (/Android/i.test(navigator.userAgent)) $("input-gal").accept = "image/*,application/octet-stream";
 
 const CATS = ["Sportive", "Luxe", "Classique", "Quotidienne"];
 const toks = (s) => norm(s).replace(/[^a-z0-9]+/g, " ").trim().split(/\s+/).filter(Boolean);
@@ -231,7 +250,7 @@ $("input-cam").addEventListener("change", (e) => { const f = e.target.files[0]; 
 $("input-gal").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) readPhoto(f); });
 
 /* ---------- Photos de référence (Wikimedia Commons), mises en cache sur l'appareil ---------- */
-const WIKI_KEY = "spotgarage_wiki_v12";
+const WIKI_KEY = "spotgarage_wiki_v13";
 const wikiCache = () => { try { return JSON.parse(localStorage.getItem(WIKI_KEY)) || {}; } catch (e) { return {}; } };
 const wikiSave = (o) => { try { localStorage.setItem(WIKI_KEY, JSON.stringify(o)); } catch (e) {} };
 const BAD_PHOTO = /interior|innen|int[ée]rieur|engine|motor\b|moteur|dashboard|cockpit|logo|badge|emblem|wheel|seat\b|toy|miniature|model car|brochure|advert|wreck|crash|detail|headlight|head lamp|tail ?light|tail lamp|grill|close.?up|trunk|exhaust|\brims?\b|mirror|phare|calandre|coffre|jante/i;
@@ -252,6 +271,8 @@ const enCours = new Map();
 const pannes = new Set();
 const KO_KEY = "spotgarage_photos_ko";
 const refusees = () => { try { return JSON.parse(localStorage.getItem(KO_KEY)) || []; } catch (e) { return []; } };
+const VIDES_KEY = "paddock_photos_vides";
+const lireVides = () => { try { return JSON.parse(localStorage.getItem(VIDES_KEY)) || {}; } catch (e) { return {}; } };
 function wikiPhotos(c) {
   const key = c.marque + "|" + c.modele, ko = refusees();
   /* Ta propre photo de ce modèle passe avant tout : c'est forcément le bon. */
@@ -259,25 +280,14 @@ function wikiPhotos(c) {
   if (miennes.length) return Promise.resolve(miennes.slice(0, 4));
   const garde = wikiCache()[key]?.filter((u) => !ko.includes(u));
   if (garde?.length) return Promise.resolve(garde);
-  if (!enCours.has(key)) enCours.set(key, chercherPhotos(c, key).then((u) => u.length ? u : photosProches(c, key)).finally(() => enCours.delete(key)));
+  const vides = lireVides();
+  if (Date.now() - (vides[key] || 0) < 7 * 864e5) return Promise.resolve([]);
+  if (!enCours.has(key)) enCours.set(key, chercherPhotos(c, key).finally(() => enCours.delete(key)));
   return enCours.get(key);
 }
-/* Préparateurs : sans photo de la préparation, on montre la voiture d'origine en la nommant. */
-const DONNEUSES = {
-  "ABT Sportsline|Audi RS6-R": "Audi|RS6", "ABT Sportsline|RS6 Legacy Edition": "Audi|RS6", "ABT Sportsline|RS7-R": "Audi|RS7", "ABT Sportsline|RSQ8-R": "Audi|RS Q8", "ABT Sportsline|RS3-R": "Audi|RS3", "ABT Sportsline|RS4-R": "Audi|RS4", "ABT Sportsline|RS5-R": "Audi|RS5", "ABT Sportsline|Golf GTI Clubsport": "Volkswagen|Golf GTI", "ABT Sportsline|Golf R": "Volkswagen|Golf R", "ABT Sportsline|XGT": "Audi|R8", "ABT Sportsline|Urus Scatenato": "Lamborghini|Urus",
-  "AC Schnitzer|ACL2": "BMW|M2", "AC Schnitzer|ACS5 Sport": "BMW|540i",
-  "Manhart|MH5 900 (BMW M5)": "BMW|M5", "Manhart|MH5 800": "BMW|M5", "Manhart|MH4 GTR (BMW M4)": "BMW|M4", "Manhart|MH2 GTR": "BMW|M2", "Manhart|MH3 600": "BMW|M3", "Manhart|MHX6 700": "BMW|X6",
-  "Mansory|Venatus (Lamborghini Urus)": "Lamborghini|Urus", "Mansory|Ven Evo (Lamborghini Huracán)": "Lamborghini|Huracan", "Mansory|Stallone": "Ferrari|812", "Mansory|Siracusa": "Ferrari|488", "Mansory|F8XX": "Ferrari|F8", "Mansory|F9XX": "Ferrari|F90", "Mansory|Carbonado": "Lamborghini|Aventador", "Mansory|Aventador Carbonado": "Lamborghini|Aventador", "Mansory|Carbonado Apertos": "Lamborghini|Aventador", "Mansory|Pugnator": "Ferrari|Purosangue",
-  "Hamann|M3 E46": "BMW|M3", "Hamann|Tycoon Evo M": "BMW|X6", "G-Power|M5 Hurricane RR": "BMW|M5", "G-Power|M3 Tornado RS": "BMW|M3", "Manthey|911 GT2 RS MR": "Porsche|911 GT2 RS",
-  "Mansory|Cyrus": "Aston Martin|DB11", "Mansory|Gronos": "Mercedes-Benz|G 63", "Mansory|Vivere": "Bugatti|Veyron",
-  "Brabus|900 Rocket Edition": "Mercedes-Benz|G 63", "Brabus|800 (Mercedes-AMG GT 63 S)": "Mercedes-AMG|GT 63", "Brabus|190E 3.6S": "Mercedes-Benz|190E", "Brabus|G V12 900": "Mercedes-Benz|G 63", "Brabus|G 800 Widestar": "Mercedes-Benz|G 63", "Brabus|800 Adventure XLP": "Mercedes-Benz|G 63", "Brabus|Rocket": "Mercedes-Benz|CLS", "Brabus|Rocket 900": "Mercedes-Benz|S 65",
-};
-const ORIGINE_KEY = "spotgarage_photos_origine_v2";
-const origines = () => { try { return JSON.parse(localStorage.getItem(ORIGINE_KEY)) || {}; } catch (e) { return {}; } };
-const mentionPhoto = (k) => origines()[k] ? "Voiture d’origine : " + origines()[k] : proches().includes(k) ? "Version proche, pas ce modèle exact" : "";
-const marquerProche = (key) => { try { localStorage.setItem(PROCHE_KEY, JSON.stringify([...new Set([...proches(), key])])); } catch (e) {} };
+const mentionPhoto = () => "";
 /* Chez eux, seule une photo dont le titre porte le nom du préparateur est acceptée. */
-const PREPARATEURS = ["ABT Sportsline", "AC Schnitzer", "Brabus", "Mansory", "Manhart", "Hamann", "G-Power", "Gemballa", "Manthey", "Koenig Specials"];
+const PREPARATEURS = ["ABT Sportsline", "AC Schnitzer", "Brabus", "Mansory", "Manhart", "Hamann", "G-Power", "Gemballa", "Manthey", "Koenig Specials", "Novitec", "TechArt", "Liberty Walk", "Startech", "Lorinser", "Carlsson"];
 /* Un mot qui désigne une variante, présent dans le titre mais pas dans le nom du modèle, écarte la photo. */
 const VARIANTES = ["gti", "gtd", "rs", "st", "sti", "gt2", "gt3", "gt4", "amg", "abarth", "nismo", "typer", "cabrio", "cabriolet", "convertible", "spider", "spyder", "roadster", "targa", "break", "estate", "avant", "touring", "sw", "turbo", "competition", "performante", "trophy", "evo", "svj", "sv", "pista", "scuderia", "speciale", "clubsport", "weissach"];
 const HORS_SUJET = /replica|r[ée]plique|tuning|tuned|mansory|brabus|police|polizei|rally|rallye|race ?car|racing|concept|prototype|lego|scale model/i;
@@ -285,7 +295,7 @@ const termes = (t) => { const w = norm(t).match(/[a-z0-9]+/g) || []; return new 
 async function chercherPhotos(c, key) {
   const core = String(c.modele).replace(/\([^)]*\)/g, " ").trim(), gen = (String(c.modele).match(/\(([^)]*)\)/) || [])[1] || "";
   const court = core.replace(/\b\d\.\d\b/g, " ").replace(/\s+/g, " ").trim(), marque = c.marque.replace("-AMG", "");
-  const need = (norm(court).match(/[a-z0-9]+/g) || []).filter((w) => !["coupe", "berline", "classique", "serie", "classe"].includes(w) && !norm(c.marque).split(/[ -]/).includes(w));
+  const need = (norm(court).match(/[a-z0-9]+/g) || []).filter((w) => !["coupe", "berline", "classique", "serie", "classe", "edition"].includes(w) && !norm(c.marque).split(/[ -]/).includes(w));
   if (!need.length) return [];
   const bk = c.marque === "AC Schnitzer" ? "schnitzer" : norm(c.marque).match(/[a-z0-9]+/)[0], alias = [bk, ...(bk === "volkswagen" ? ["vw"] : []), ...(bk === "chevrolet" ? ["chevy"] : [])];
   const voulu = termes(c.marque + " " + c.modele), g = norm(gen).replace(/[^a-z0-9]/g, "");
@@ -298,7 +308,8 @@ async function chercherPhotos(c, key) {
   const convient = (t) => { const m = termes(t); return need.every((w) => m.has(w)) && alias.some((a) => m.has(a)) && !VARIANTES.some((v) => m.has(v) && !voulu.has(v)) && !horsSujet(t) && okYear(t); };
   const nomVoulu = norm(c.marque + " " + c.modele);
   const horsSujet = (t) => (t.match(new RegExp(HORS_SUJET.source, "gi")) || []).some((w) => !nomVoulu.includes(norm(w)));
-  const ko = refusees();
+  const prises = Object.entries(wikiCache()).filter(([k]) => k !== key && k.split("|")[0] === c.marque).flatMap(([, u]) => u);
+  const ko = [...refusees(), ...prises];
   let urls = [];
   try {
     const code = g && !/^(19|20)\d\d$/.test(g) ? " " + gen : "";
@@ -310,6 +321,11 @@ async function chercherPhotos(c, key) {
       urls = bons.sort((a, b) => note(a) - note(b)).map((p) => p.imageinfo[0].thumburl).filter((u) => !ko.includes(u)).slice(0, 4);
       if (urls.length) break;
     }
+    /* Openverse (photos libres de Flickr et d'ailleurs) : utile surtout pour les préparations. Quota réduit, donc en second. */
+    if (!urls.length) try {
+      const j = await poli("https://api.openverse.org/v1/images/?page_size=20&q=" + encodeURIComponent(marque + " " + court));
+      urls = (j.results || []).filter((p) => p.thumbnail && convient(p.title || "") && !BAD_PHOTO.test((p.title || "").replace(/seat/gi, "")) && !ko.includes(p.thumbnail)).slice(0, 4).map((p) => p.thumbnail);
+    } catch (e) {}
     for (const langue of urls.length || PREPARATEURS.includes(c.marque) ? [] : ["fr", "en"]) {
       const j = await poli("https://" + langue + ".wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=5&gsrsearch=" + encodeURIComponent(marque + " " + court) + "&prop=pageimages&piprop=thumbnail&pithumbsize=500");
       const p = Object.values(j.query?.pages || {}).sort((a, b) => a.index - b.index).find((x) => x.thumbnail && !ko.includes(x.thumbnail.source) && convient(x.title));
@@ -317,50 +333,17 @@ async function chercherPhotos(c, key) {
     }
   } catch (e) { pannes.add(key); return []; }
   pannes.delete(key);
+  if (!urls.length) try { localStorage.setItem(VIDES_KEY, JSON.stringify({ ...lireVides(), [key]: Date.now() })); } catch (e) {}
   if (urls.length) { const cache = wikiCache(); cache[key] = urls; wikiSave(cache); }
   return urls;
 }
-/* Série spéciale sans photo : on montre le modèle dont elle dérive, en le signalant. */
-const PROCHE_KEY = "spotgarage_photos_proches_v3";
-const proches = () => { try { return JSON.parse(localStorage.getItem(PROCHE_KEY)) || []; } catch (e) { return []; } };
-async function photosProches(c, key) {
-  let marque = c.marque, mots = String(c.modele).replace(/\([^)]*\)/g, " ").trim().split(/\s+/);
-  const donneuse = DONNEUSES[key];
-  if (donneuse) {
-    const [mq, md] = donneuse.split("|"), u = await chercherPhotos({ marque: mq, modele: md, annee: 0, fin: 0 }, key);
-    if (u.length) { try { localStorage.setItem(ORIGINE_KEY, JSON.stringify({ ...origines(), [key]: mq + " " + md })); } catch (e) {} return u; }
-  }
-  /* Préparation sans voiture d'origine connue : la silhouette vaut mieux qu'une photo au hasard. */
-  if (PREPARATEURS.includes(c.marque) && c.marque !== "Koenig Specials") return [];
-  /* La photo d'un article couvre souvent toute une gamme : elle est toujours annoncée comme proche. */
-  const large = await articlePhoto(c);
-  if (large.length) { const cache = wikiCache(); cache[key] = large; wikiSave(cache); marquerProche(key); return large; }
-  const autre = [...new Set(CARS_DB.map((x) => x.marque))].find((m) => m !== c.marque && norm(c.modele).startsWith(norm(m) + " "));
-  if (autre) { marque = autre; mots = mots.slice(autre.split(" ").length); } else mots.pop();
-  for (let essai = 0; mots.length && essai < 3; essai++, mots.pop()) {
-    const modele = mots.join(" ");
-    if (modele.length < 2) break;
-    const u = await chercherPhotos({ marque, modele, annee: 0, fin: 0 }, key);
-    if (u.length) { marquerProche(key); return u; }
-  }
-  return [];
-}
-/* Photo principale de l'article Wikipédia dont le titre reprend la marque et le premier mot du modèle. */
-async function articlePhoto(c) {
-  const plat = (t) => norm(t).replace(/[^a-z0-9]/g, ""), mot = plat(String(c.modele).split(/[\s(]/)[0]), mq = plat(c.marque.split(/[ -]/)[0]);
-  if (mot.length < 2) return [];
-  for (const langue of ["en", "fr", "de", "it"]) {
-    try {
-      const j = await poli("https://" + langue + ".wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=8&gsrsearch=" + encodeURIComponent(c.marque + " " + c.modele) + "&prop=pageimages&piprop=thumbnail|name&pithumbsize=500");
-      const p = Object.values(j.query?.pages || {}).sort((a, b) => a.index - b.index).find((x) => x.thumbnail && /\.jpe?g$/i.test(x.pageimage || "") && !BAD_PHOTO.test((x.pageimage || "").replace(/seat/gi, "")) && plat(x.title).includes(mq) && plat(x.title).includes(mot) && !refusees().includes(x.thumbnail.source));
-      if (p) return [p.thumbnail.source];
-    } catch (e) {}
-  }
-  return [];
-}
 /* Aucune photo trouvée : silhouette du type de véhicule, pour ne jamais laisser de carte vide. */
 function sansPhoto(el, c) {
-  el.innerHTML = SILHOUETTES[typeDe(c.marque, c.modele, c)] + '<em class="note-photo">Pas encore de photo</em>';
+  el.innerHTML = SILHOUETTES[typeDe(c.marque, c.modele, c)] + '<em class="note-photo">Pas de photo exacte</em>';
+  if (el.closest("#detail-body")) {
+    const l = document.createElement("a"); l.className = "voir-photos"; l.target = "_blank"; l.rel = "noopener"; l.textContent = "Chercher sur Google Images";
+    l.href = "https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(c.marque + " " + c.modele); el.append(l);
+  }
   el.classList.add("sans-photo");
 }
 /* « Ce n'est pas le bon modèle » : la photo visible est écartée pour de bon. */
@@ -658,7 +641,11 @@ function openDetail(id) {
   const cle = `data-pk="${esc(i.marque)}|${esc(i.modele)}"`;
   let html = i.photo ? `<img class="main" src="${i.photo}" alt="Ma photo">` : `<div class="gal d-gal photo-ph" ${cle}></div>`;
   html += `<h2 class="d-title">${esc(i.marque)} ${esc(i.modele)}</h2><p class="d-sub"><span class="badge b-${slug(rName(i))}">${esc(rLabel(i))}</span> repéré le ${esc(dateFr(i.date))}${i.heure ? " à " + esc(i.heure) : ""}${i.lieu ? " à " + esc(i.lieu) : ""}</p>`;
-  if (i.immat) html += `<p class="d-sub">Plaque : ${esc(i.immat)}</p>`;
+  if (i.immat) {
+    const autres = store.items.filter((x) => x.id !== id && plaqueCle(x.immat) === plaqueCle(i.immat));
+    html += `<p class="d-sub">Plaque : ${esc(i.immat)}</p>`;
+    if (autres.length) html += `<div class="revue"><p>La même voiture, vue ${autres.length + 1} fois</p>` + autres.map((x) => `<button type="button" data-revue="${x.id}">${esc([dateFr(x.date), x.lieu].filter(Boolean).join(", "))}</button>`).join("") + `</div>`;
+  }
   if (i.ai && i.ai.src && i.ai.src.length) html += `<p class="ai-badge">Identifié à partir de la photo</p>`;
   if (d) {
     html += `<div class="specs">${sp("Type", typeDe(i.marque, i.modele, fiche(i) || d))}${sp("Année", d.annee)}${sp("Génération", d.generation)}${sp("Pays", d.pays)}${sp("Moteur", moteurSeul(d.moteur))}${sp("Puissance", d.puissance ? d.puissance + " ch" : "")}${sp("Vitesse max", d.vmax ? d.vmax + " km/h" : "")}${sp("0-100 km/h", d.zero100 ? d.zero100 + " s" : "")}${sp("Exemplaires", prodTexte(d.prod || fiche(i)?.prod))}${priceOf(i) ? sp("Valeur estimée", euro(priceOf(i)) + " €") : ""}</div>`;
@@ -676,6 +663,7 @@ function openDetail(id) {
   html += `<button class="mini-btn danger" id="btn-del">Supprimer ce spot</button>`;
   $("detail-body").innerHTML = html;
   hydratePhotos($("detail-body"));
+  $("detail-body").querySelectorAll("[data-revue]").forEach((b) => b.addEventListener("click", () => openDetail(Number(b.dataset.revue))));
   $("detail-body").querySelector(".main")?.addEventListener("click", (ev) => { $("lightbox-img").src = ev.target.src; $("lightbox").classList.remove("hidden"); });
   $("btn-del").addEventListener("click", () => { if (confirm("Supprimer ce spotting ?")) { window.SGDrive?.supprime(id); store.items = store.items.filter((x) => x.id !== id); save(); $("detail").classList.add("hidden"); renderGrid(); } });
   ficheEnrichie($("detail-body"), findCar(i.marque, i.modele) || { marque: i.marque, modele: i.modele, annee: i.db && i.db.annee });

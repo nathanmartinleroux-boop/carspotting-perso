@@ -40,6 +40,7 @@ grid.addEventListener("click", (e) => {
 const calme = $("opt-anim"), appliquer = () => document.documentElement.classList.toggle("sans-anim", !calme.checked);
 calme.checked = lire("spotgarage_anim", "1") === "1"; appliquer();
 calme.onchange = () => { ecrire("spotgarage_anim", calme.checked ? "1" : "0"); appliquer(); };
+const plaques = $("opt-plaques"); plaques.checked = lire("paddock_plaques", "oui") !== "non"; plaques.onchange = () => ecrire("paddock_plaques", plaques.checked ? "oui" : "non");
 const etat = $("sauve-state");
 $("sauve-export").onclick = async () => { const plus = await window.SGVitrines.exporter(); telecharger(new Blob([JSON.stringify({ app: "SpotGarage", items: store.items, ...plus })], { type: "application/json" }), "spotgarage-" + new Date().toISOString().slice(0, 10) + ".json"); etat.textContent = store.items.length + " spot(s) exporté(s)."; };
 $("sauve-import").onclick = () => $("sauve-file").click();

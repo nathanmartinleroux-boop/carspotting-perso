@@ -24,21 +24,21 @@ async function style() {
   const couches = [];
   for (const c of s.layers) {
     const src = c["source-layer"] || "", id = c.id;
-    if (c.type === "background") c.paint = { "background-color": "#0b0c0f" };
+    if (c.type === "background") c.paint = { "background-color": "#f1f0ec" };
     else if (c.type === "raster" || c.type === "fill-extrusion" || src === "poi" || src === "aeroway" || src === "housenumber") continue;
     else if (c.type === "fill") {
-      const teinte = src === "water" ? "#101c2e" : src === "park" || /wood|grass|park/.test(id) ? "#0f1512" : src === "building" ? "#15171c" : "#0e0f13";
+      const teinte = src === "water" ? "#b7d3ea" : src === "park" || /wood|grass|park/.test(id) ? "#d8e7d0" : src === "building" ? "#e4e1da" : "#ebe9e4";
       c.paint = { "fill-color": teinte };
     } else if (c.type === "line") {
       if (src === "transportation") {
-        const t = /motorway|trunk|primary/.test(id) ? "#4a505c" : /secondary|tertiary/.test(id) ? "#353a44" : "#232730";
-        c.paint = { ...c.paint, "line-color": /casing/.test(id) ? "#0b0c0f" : t }; delete c.paint["line-pattern"];
-      } else c.paint = { ...c.paint, "line-color": src === "water" || src === "waterway" ? "#101c2e" : src === "boundary" ? "#3b404b" : "#1b1e24" };
+        const t = /motorway|trunk|primary/.test(id) ? "#f2c879" : /secondary|tertiary/.test(id) ? "#ffffff" : "#ffffff";
+        c.paint = { ...c.paint, "line-color": /casing/.test(id) ? "#cfccc4" : t }; delete c.paint["line-pattern"];
+      } else c.paint = { ...c.paint, "line-color": src === "water" || src === "waterway" ? "#b7d3ea" : src === "boundary" ? "#a9a59d" : "#dedbd4" };
     } else if (c.type === "symbol") {
       if (src !== "place" && src !== "transportation_name") continue;
       const l = { ...c.layout }; delete l["icon-image"];
       l["text-field"] = ["coalesce", ["get", "name:fr"], ["get", "name:latin"], ["get", "name"]];
-      c.layout = l; c.paint = { "text-color": src === "place" ? "#d6d9e0" : "#767c89", "text-halo-color": "#0b0c0f", "text-halo-width": 1.4 };
+      c.layout = l; c.paint = { "text-color": src === "place" ? "#1c1e22" : "#6b6f76", "text-halo-color": "#f7f6f3", "text-halo-width": 1.4 };
     }
     couches.push(c);
   }
@@ -106,11 +106,11 @@ async function rendre() {
     carte.touchZoomRotate.disableRotation();
     carte.on("load", () => {
       carte.addSource("spots", { type: "geojson", data: donnees(), cluster: true, clusterRadius: 44, clusterMaxZoom: 14 });
-      carte.addLayer({ id: "amas", type: "circle", source: "spots", filter: ["has", "point_count"], paint: { "circle-color": "#f5f5f7", "circle-radius": ["step", ["get", "point_count"], 17, 10, 22, 50, 28], "circle-stroke-width": 7, "circle-stroke-color": "rgba(245,245,247,.16)" } });
+      carte.addLayer({ id: "amas", type: "circle", source: "spots", filter: ["has", "point_count"], paint: { "circle-color": "#16181d", "circle-radius": ["step", ["get", "point_count"], 17, 10, 22, 50, 28], "circle-stroke-width": 7, "circle-stroke-color": "rgba(22,24,29,.18)" } });
       const police = s.layers.find((c) => c.type === "symbol")?.layout["text-font"];
-      carte.addLayer({ id: "compte", type: "symbol", source: "spots", filter: ["has", "point_count"], layout: { "text-field": ["get", "point_count_abbreviated"], "text-size": 13, ...(police ? { "text-font": police } : {}) }, paint: { "text-color": "#000" } });
+      carte.addLayer({ id: "compte", type: "symbol", source: "spots", filter: ["has", "point_count"], layout: { "text-field": ["get", "point_count_abbreviated"], "text-size": 13, ...(police ? { "text-font": police } : {}) }, paint: { "text-color": "#fff" } });
       const couleur = ["match", ["get", "r"], 1, TEINTES[1], 2, TEINTES[2], 3, TEINTES[3], 4, TEINTES[4], TEINTES[0]];
-      carte.addLayer({ id: "halo", type: "circle", source: "spots", filter: ["!", ["has", "point_count"]], paint: { "circle-color": couleur, "circle-radius": 18, "circle-blur": 1, "circle-opacity": 0.7 } });
+      carte.addLayer({ id: "halo", type: "circle", source: "spots", filter: ["!", ["has", "point_count"]], paint: { "circle-color": couleur, "circle-radius": 18, "circle-blur": 0.6, "circle-opacity": 0.45 } });
       carte.addLayer({ id: "points", type: "circle", source: "spots", filter: ["!", ["has", "point_count"]], paint: { "circle-color": couleur, "circle-radius": 7, "circle-stroke-width": 2, "circle-stroke-color": "#fff" } });
       cadrer(false);
       carte.on("click", async (e) => {
