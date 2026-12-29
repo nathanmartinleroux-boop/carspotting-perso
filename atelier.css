@@ -1,55 +1,98 @@
-/* Paddock - finitions « atelier » : angles francs, filets, une seule famille à largeur variable. */
-:root{--coin:3px;--filet:#2a2a2d}
-
-/* Titres en chasse large, comme un marquage de carrosserie ; le reste en chasse normale. */
-h1,h2,.d-title,.duel-score strong,.club-niveau strong,.tdb-chiffres b,.niveau-sup strong{font-stretch:125%;letter-spacing:-.01em}
+/* Paddock - habillage : surfaces superposées, formes rondes, une seule famille à largeur variable. */
+:root{--bg:#000;--s1:#121317;--s2:#1b1d23;--s3:#262931;--filet:rgba(255,255,255,.07);--bord:rgba(255,255,255,.09);--bleu:#9fd3ff;--r-carte:24px;--r:16px;--r-rond:999px;--coin:var(--r);--surface:var(--s1);--surface-2:var(--s2);--card:var(--s1);--line:var(--filet);--border:var(--filet);--ombre:0 14px 34px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.05)}
+body{background:var(--bg)}
+header{background:rgba(0,0,0,.82)!important}
+h1,h2,.d-title,.duel-score strong,.club-niveau strong,.tdb-chiffres b,.niveau-sup strong{font-stretch:125%;letter-spacing:-.015em}
 h2,.d-title{font-weight:600}
 h3{font-stretch:112%;font-weight:600}
 
-/* Plus de gélules ni de cartes arrondies. */
-button,input,select,textarea,.photo-box,.photo-box b,.chip,.puce,.puces button,.mini-btn,.serie-valider,.serie-ouvrir,.ligne,.viz,.card,.enc-card,.trophee,.duel,.duel-cases button,.club-rang li,.club-serie,.carte-spot,.carte-fiches,.modal-content,.badge,.price-box,.anec,.specs,.spec,.tdb-tuiles>*,.menu-liste button,#preview-zone,#preview-zone img,#ai-result,.story,.revue,.segment,.segment button,.tdb-liste,.tdb-tuiles button,.tdb-chiffres>*,#club .trophee,.spot-card,.spot-card>img,.spot-card>.ph,#grid:not([data-vue=liste]) .spot-card,#grid:not([data-vue=liste]) .spot-card>img,#grid:not([data-vue=liste]) .spot-card>.ph,.choix select,#settings .groupe,.photos-ko,.tuile,.palmares>*,.vedette,#stats .card,#stats .viz,.serie-ligne,.note-photo{border-radius:var(--coin)!important}
+/* Boutons : pastilles pleines, sans contour. */
+button,.photo-box{transition:transform .12s ease,background-color .2s ease}
+button:active,.photo-box:active{transform:scale(.97)}
+.puce,.puces button,.chip,.mini-btn,.serie-ouvrir,.serie-valider,.carte-bas button,.carte-etat,.photos-ko button,#grid~.more,.more,.choix select{border-radius:var(--r-rond)!important}
+.puce,.puces button,.chip,.mini-btn,.serie-ouvrir,#club button:not(.duel-cases button),.photos-ko button{background:var(--s2)!important;border:1px solid var(--bord)!important;box-shadow:none!important;min-height:42px;padding-left:18px!important;padding-right:18px!important}
+.puce.on,.puces button.on,.chip.on,.puces button.active,.puces button[aria-pressed=true]{background:#f5f5f7!important;color:#07080a!important;border-color:transparent!important}
+.serie-valider,button[type=submit],#form button[type=submit]{border-radius:var(--r-rond)!important;min-height:54px;font-weight:600}
+input:not([type=checkbox]):not([type=range]):not([type=file]),select,textarea{background:var(--s2)!important;border:1px solid transparent!important;border-radius:var(--r)!important;min-height:50px;padding-left:16px;padding-right:16px}
+input:focus,select:focus,textarea:focus{border-color:var(--bleu)!important}
 
-/* Les surfaces sont séparées par des filets, sans flou ni halo. */
-.viz,.duel,.card,.enc-card,.trophee{box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;border:1px solid var(--filet)}
+/* Cartes : une surface plus claire que le fond et une ombre douce, pas de cadre. */
+.viz,.duel,.card,.enc-card,.trophee,.price-box,.anec,.photos-ko,.serie-ligne,#settings .groupe,.revue,#ai-result,.tdb-liste,.tdb-tuiles>*,.tdb-chiffres>*,.palmares>*,.vedette,#grid .spot-card,.carte-spot,.prepa-carte{border-radius:var(--r-carte)!important;background:var(--s1)!important;border:1px solid var(--filet)!important;box-shadow:var(--ombre)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;overflow:hidden}
+.viz,.duel{padding:20px 18px!important}
+.tdb-chiffres>*{border-left:1px solid var(--filet)!important;padding:16px!important}
+.spot-card>img,.spot-card>.ph,#grid:not([data-vue=liste]) .spot-card>img{border-radius:0!important}
+.photos-ko{padding:18px!important}
+#preview-zone,#preview-zone img,.duel-cases button,.story,.badge,.specs,.spec,.carte-fiches,#detail-body img,.enc-card .enc-img{border-radius:var(--r)!important}
+.modal-content{border-radius:28px 28px 0 0!important;background:var(--bg)!important}
+.close,.modal-content .close{border-radius:50%!important;width:44px;height:44px;background:rgba(18,19,23,.75)!important;border:1px solid var(--bord)!important}
 
-/* Navigation posée au bord de l'écran, sans pastille flottante. */
-nav[aria-label=Navigation]{left:0!important;right:0!important;bottom:0!important;border-radius:0!important;border:0!important;border-top:1px solid var(--filet)!important;background:#000!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;padding:6px 6px calc(6px + env(safe-area-inset-bottom))!important}
-nav[aria-label=Navigation] .tab{border-radius:0!important;background:none!important}
-#btn-spot{border-radius:var(--coin)!important}
+/* Contrôle segmenté : une piste arrondie, l'onglet actif en relief. */
+.segment{display:flex!important;gap:4px;background:var(--s1)!important;border:1px solid var(--filet)!important;border-radius:var(--r-rond)!important;box-shadow:none!important;backdrop-filter:none!important;padding:4px!important;overflow-x:auto;scrollbar-width:none}
+.segment button{flex:1 0 auto;background:transparent!important;color:#9a9aa2!important;border:0!important;box-shadow:none!important;border-radius:var(--r-rond)!important;min-height:40px;padding:0 12px!important;white-space:nowrap;font-size:13px}
+.segment button.on,.segment button.active,.segment button[aria-pressed=true]{background:var(--s3)!important;color:#fff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 4px 12px rgba(0,0,0,.35)!important}
+.section-head h2::after,h2.trait::after{border-radius:99px}
 
-/* Onglets du garage et filtres : texte souligné plutôt que boutons pleins. */
-.segment{background:none!important;border:0!important;border-bottom:1px solid var(--filet)!important;box-shadow:none!important;backdrop-filter:none!important;padding:0!important}
-.segment button{background:none!important;color:#8e8e93!important;box-shadow:none!important;border-radius:0!important}
-.segment button.on,.segment button.active,.segment button[aria-pressed=true]{color:#fff!important;border-bottom:2px solid #9fd3ff!important}
-.viz,.duel{padding-left:16px!important;padding-right:16px!important}
-.duel{background:#0b0c0e!important}
+/* Accueil : deux grandes tuiles. */
+#ajout .photo-box{border-radius:var(--r-carte)!important;background:var(--s2)!important;border:1px solid var(--bord)!important;min-height:92px;flex-direction:column;justify-content:center;gap:8px}
+#ajout .photo-box:has(#input-cam){background:#f5f5f7!important;color:#07080a!important}
+#ajout .photo-box b{background:none!important;border:0!important;box-shadow:none!important}
+#ajout .photo-box:has(#input-cam) *{color:#07080a!important}
+#ajout .serie-ouvrir{width:100%;min-height:52px}
 
-/* Accueil : un bouton principal franc, les autres actions au trait. */
-#ajout .photo-box,#ajout .photo-box b{background-image:none}
+/* Barre de navigation flottante. */
+nav[aria-label=Navigation]{left:12px!important;right:12px!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;border-radius:30px!important;border:1px solid var(--bord)!important;background:rgba(22,24,29,.88)!important;box-shadow:0 18px 40px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08)!important;backdrop-filter:blur(22px) saturate(160%)!important;-webkit-backdrop-filter:blur(22px) saturate(160%)!important;padding:6px!important;width:auto!important}
+nav[aria-label=Navigation] .tab{border-radius:22px!important;background:none!important}
+nav[aria-label=Navigation] .tab.active,nav[aria-label=Navigation] .tab.on{background:rgba(255,255,255,.07)!important}
+#btn-spot{border-radius:50%!important;width:58px!important;height:58px!important;min-width:58px;flex:0 0 58px!important;align-self:center;box-shadow:0 0 0 4px rgba(159,211,255,.22)!important;border:0!important}
 
-.revue{margin:10px 0 0;border-top:1px solid var(--filet);padding-top:10px}
-.revue p{margin:0 0 6px;color:#9fd3ff;font-size:13px}
-.revue button{display:block;width:100%;min-height:40px;border:0;border-bottom:1px solid var(--filet);background:none;color:#f5f5f7;text-align:left;font:inherit;font-size:14px}
-.voir-photos{display:block;margin-top:8px;color:#9fd3ff;font-size:13px;text-align:center}
-.carte-etat{color:#f5f5f7;background:#000;padding:6px 10px;border-radius:var(--coin)}
+.revue{margin:12px 0 0;padding:14px 16px}
+.revue p{margin:0 0 6px;color:var(--bleu);font-size:13px}
+.revue button{display:block;width:100%;min-height:42px;border:0;border-bottom:1px solid var(--filet);background:none;color:#f5f5f7;text-align:left;font:inherit;font-size:14px}
+.voir-photos{display:block;margin-top:8px;color:var(--bleu);font-size:13px;text-align:center}
+.carte-etat{color:#f5f5f7;background:rgba(18,19,23,.9)}
+
+/* Préparateurs */
+.prepa-liste{display:grid;gap:12px}
+.prepa-carte{display:flex;align-items:center;gap:14px;width:100%;padding:16px;text-align:left;color:#f5f5f7;font:inherit}
+.prepa-logo{flex:0 0 56px;width:56px;height:56px;border-radius:18px;background:#fff;display:grid;place-items:center;overflow:hidden}
+.prepa-logo img{max-width:44px;max-height:44px;object-fit:contain;border-radius:0!important}
+.prepa-carte span.t{flex:1;min-width:0;display:grid;gap:2px}
+.prepa-carte b{font-stretch:112%;font-size:16px}
+.prepa-carte small{color:#9a9aa2;font-size:13px}
+.prepa-carte em{font-style:normal;color:var(--bleu);font-size:13px;white-space:nowrap}
+.prepa-tete{display:flex;align-items:center;gap:14px;margin:8px 0 18px}
+.prepa-tete h2{margin:0}
+.prepa-signes{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.prepa-signes li,.prepa-modeles button{background:var(--s1);border:1px solid var(--filet);border-radius:var(--r);padding:12px 16px}
+.prepa-photos{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+.prepa-photos a{flex:0 0 82%;scroll-snap-align:start;color:#9a9aa2;font-size:12px;text-decoration:none}
+.prepa-photos img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;margin-bottom:6px}
+.prepa-modeles{display:grid;gap:8px}
+.prepa-modeles button{display:flex;justify-content:space-between;gap:10px;color:#f5f5f7;font:inherit;text-align:left;min-height:50px;align-items:center}
+.prepa-modeles small{color:#9a9aa2;white-space:nowrap}
 
 /* Placement d'un spot sur la carte */
-.lieu-aide{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.lieu-aide.manque button:first-child{background:#f5f5f7;color:#000;border-color:#f5f5f7}
+.lieu-aide{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.lieu-aide.manque button:first-child{background:#f5f5f7!important;color:#07080a!important}
 .serie-lieu,.serie-place{margin-top:6px;display:inline-block}
 .pointer{position:fixed;inset:0;z-index:2000;background:#f1f0ec}
 .pointer-carte{position:absolute!important;inset:0}
-.pointer-repere{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-33px 0 0 -13px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#16181d;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.4);pointer-events:none;box-sizing:border-box}
+.pointer-repere{position:absolute;left:50%;top:50%;width:28px;height:28px;margin:-35px 0 0 -14px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#16181d;border:3px solid #fff;box-shadow:0 2px 10px rgba(0,0,0,.4);pointer-events:none;box-sizing:border-box}
 .pointer-cherche{position:absolute;z-index:2;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));display:flex;gap:8px}
-.pointer-cherche input{flex:1;min-width:0;background:#000;color:#fff;border:0;border-radius:var(--coin);padding:11px 12px;font:inherit;font-size:16px}
-.pointer-cherche button,.pointer-raccourcis button{background:#000;color:#fff;border-color:#000}
-.pointer-bas{position:absolute;z-index:2;left:0;right:0;bottom:0;background:#000;color:#f5f5f7;padding:12px 12px calc(12px + env(safe-area-inset-bottom));display:grid;gap:10px}
+.pointer-cherche input{flex:1;min-width:0;border-radius:var(--r-rond)!important;color:#fff;font:inherit;font-size:16px}
+.pointer-bas{position:absolute;z-index:2;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));background:var(--s1);color:#f5f5f7;padding:16px;border-radius:28px;box-shadow:0 14px 40px rgba(0,0,0,.35);display:grid;gap:12px}
 .pointer-etat{margin:0;font-size:13px}
 .pointer-raccourcis{display:flex;flex-wrap:wrap;gap:8px}
-.pointer-raccourcis button{border:1px solid #3a3a3c}
 .pointer .serie-valider{width:100%;margin:0;position:static}
-.pointer .maplibregl-ctrl-bottom-right{bottom:150px}
+.pointer .maplibregl-ctrl-bottom-right{bottom:190px}
 .carte-filtres{overflow-x:auto;scrollbar-width:none}
 .carte-filtres::-webkit-scrollbar{display:none}
 .carte-filtres button{flex:none}
-.carte-placer{background:#f5f5f7!important;color:#000!important}
+.carte-placer{background:#f5f5f7!important;color:#07080a!important}
+
+/* Le dessin d'accueil se fond dans le fond ; rien ne reste caché sous la barre flottante. */
+main{padding-bottom:calc(120px + env(safe-area-inset-bottom))!important}
+body.plein-carte main{padding:0!important}
+body.plein-carte .carte-bas{bottom:calc(100px + env(safe-area-inset-bottom))}
+.viz,.duel,.card{margin-bottom:14px!important}
+#ajout .photo-box .pi{position:static!important;margin:0!important}

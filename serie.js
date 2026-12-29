@@ -77,6 +77,7 @@ async function ajouter(fichiers) {
     file = file.then(async () => { if (lignes.includes(l)) await reconnaitre(l); l.enCours = false; compter(); });
   }
 }
+window.SGSerie = (fichiers) => { ecran.hidden = false; ajouter(fichiers); };
 [galerie, appareil].forEach((i) => (i.onchange = () => { const f = [...i.files]; i.value = ""; ajouter(f); }));
 function enregistrer() {
   let n = 0;

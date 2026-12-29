@@ -44,10 +44,10 @@ async function manche() {
   });
 }
 $("vue-guides").innerHTML = L.map(([t, l]) => `<details class="guide"><summary>${t}</summary><ul>${l.map((x) => `<li>${x}</li>`).join("")}</ul></details>`).join("");
-document.querySelector(".segment").addEventListener("click", (e) => {
+document.querySelector("#enc .segment").addEventListener("click", (e) => {
   const b = e.target.closest("[data-vue]"); if (!b) return;
-  document.querySelectorAll(".segment button").forEach((x) => x.classList.toggle("on", x === b));
-  ["modeles", "jeu", "guides"].forEach((v) => $("vue-" + v).classList.toggle("hidden", v !== b.dataset.vue));
+  document.querySelectorAll("#enc .segment button").forEach((x) => x.classList.toggle("on", x === b));
+  ["modeles", "prepa", "jeu", "guides"].forEach((v) => $("vue-" + v).classList.toggle("hidden", v !== b.dataset.vue));
   if (b.dataset.vue === "jeu" && !lance) { lance = true; manche(); }
 });
 })();
