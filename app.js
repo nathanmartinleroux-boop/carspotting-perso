@@ -139,7 +139,7 @@ $("gv-save").addEventListener("click", () => { const k = $("gv-key").value.trim(
 $("gv-clear").addEventListener("click", () => { localStorage.removeItem("spotgarage_gv_key"); gvState(); });
 
 /* ---------- Export en un seul fichier ---------- */
-const APP_FILES = ["style.css", "enc.css", "premium.css", "club.css", "nav.css", "atelier.css", "cars-data.js", "data/brands.js", "data/logos.js", "data/specs.js", "data/complete.js", "data/models-2.js", "data/models-3.js", "data/models-4.js", "data/models-5.js", "data/models-6.js", "data/models-7.js", "populaires.js", "data/models-8.js", "data/models-9.js", "data/models-10.js", "rarity.js", "app.js", "data/preparateurs.js", "recognition.js", "fiche.js", "ui.js", "extras.js", "detourage.js", "vitrines.js", "serie.js", "recup.js", "edit.js", "verre.js", "types.js", "vitrines.js", "serie.js", "verre.js", "types.js", "apprendre.js", "data/fixes-2.js", "stats.js", "club.js", "carte.js", "nav.js"];
+const APP_FILES = ["style.css", "enc.css", "premium.css", "club.css", "nav.css", "atelier.css", "cars-data.js", "data/brands.js", "data/logos.js", "data/specs.js", "data/complete.js", "data/models-2.js", "data/models-3.js", "data/models-4.js", "data/models-5.js", "data/models-6.js", "data/models-7.js", "populaires.js", "data/models-8.js", "data/models-9.js", "data/models-10.js", "rarity.js", "app.js", "data/preparateurs.js", "recognition.js", "fiche.js", "ui.js", "extras.js", "detourage.js", "vitrines.js", "serie.js", "recup.js", "edit.js", "verre.js", "types.js", "vitrines.js", "serie.js", "verre.js", "types.js", "apprendre.js", "data/fixes-2.js", "stats.js", "club.js", "carte.js", "lieu.js", "nav.js"];
 $("btn-download").addEventListener("click", async () => {
   const btn = $("btn-download"), old = btn.textContent; btn.disabled = true; btn.textContent = "Préparation du fichier…";
   try {
@@ -215,7 +215,8 @@ async function applyExif(file) {
   let gps = x.gps && x.gps.every(Number.isFinite) ? x.gps : null, source = "de la photo";
   if (!gps && x.dt && aLInstant(x.dt)) { gps = await positionActuelle(); source = "de ta position"; }
   if (tour !== photoEnCours) return;
-  if (!gps) { $("lieu-src").textContent = "Pas de position dans ce fichier. Sur Android, choisis la photo depuis « Fichiers » ou « Parcourir » (dossier DCIM), pas depuis Google Photos."; return; }
+  window.dispatchEvent(new CustomEvent("sg:lieu", { detail: !!gps }));
+  if (!gps) { $("lieu-src").textContent = "Cette photo est arrivée sans position : Google Photos et la galerie la retirent. Place le point sur la carte."; return; }
   window.spotGps = gps.map((v) => +v.toFixed(5)); window.spotVerif = !!x.dt;
   $("lieu-src").textContent = "Position trouvée, recherche du quartier…";
   let lieu = ""; try { lieu = await lieuDe(gps); } catch (e) {}
@@ -224,7 +225,7 @@ async function applyExif(file) {
   $("lieu-src").textContent = "Point GPS " + source + " placé sur la carte.";
 }
 /* Sur Android, le sélecteur de photos efface la position : un type en plus ouvre le sélecteur de fichiers. */
-if (/Android/i.test(navigator.userAgent)) $("input-gal").accept = "image/*,application/octet-stream";
+if (/Android/i.test(navigator.userAgent)) $("input-gal").accept = "image/*,application/pdf";
 
 const CATS = ["Sportive", "Luxe", "Classique", "Quotidienne"];
 const toks = (s) => norm(s).replace(/[^a-z0-9]+/g, " ").trim().split(/\s+/).filter(Boolean);

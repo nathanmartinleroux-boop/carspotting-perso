@@ -18,6 +18,8 @@ const charger = () => biblio || (biblio = new Promise((ok, ko) => {
   document.head.append(l, s);
 }));
 
+window.SGCarte = { charger, style: () => style() };
+
 /* Le style d'origine est clair et chargé : on garde sa géométrie, on refait les couleurs et on retire les icônes. */
 async function style() {
   const s = await (await fetch(STYLE)).json();
@@ -86,6 +88,8 @@ async function placer(b, etat) {
 }
 
 async function rendre() {
+  const entete = document.querySelector("header");
+  if (entete) panneau.style.top = entete.getBoundingClientRect().height + "px"; /* l'en-tête varie selon le téléphone */
   const boite = el("div", "carte-fond"), filtres = el("div", "puces carte-filtres"), etat = el("span", "carte-etat"), bas = el("div", "carte-bas");
   fiche0 = el("div", "carte-fiches"); fiche0.hidden = true; etat.setAttribute("role", "status");
   ["Tout", "Rare et plus", "Très rare et plus", "Légendaire"].forEach((nom, k) => {
@@ -96,6 +100,12 @@ async function rendre() {
     filtres.append(b);
   });
   compter(etat); bas.append(etat);
+  const sans = store.items.filter((i) => !bonGps(i.gps));
+  if (sans.length) bas.append(bouton("carte-placer", `${sans.length} à placer`, async () => {
+    const i = sans[0], r = await SGLieu.choisir({ date: i.date, heure: i.heure, sauf: i.id, titre: [`${i.marque} ${i.modele}`, i.date && dateFr(i.date)].filter(Boolean).join(", ") });
+    if (!r) return;
+    i.gps = r.gps; if (r.lieu) i.lieu = r.lieu; save(); rendre();
+  }));
   if (store.items.some((i) => !bonGps(i.gps) && i.lieu)) { const b = bouton("puce", "Placer mes anciens spots", () => placer(b, etat)); bas.append(b); }
   bas.append(bouton("puce", "Autour de moi", () => navigator.geolocation?.getCurrentPosition((p) => carte?.flyTo({ center: [p.coords.longitude, p.coords.latitude], zoom: 13 }), () => { etat.textContent = "Position refusée ou indisponible"; }, { timeout: 12000 })));
   carte?.remove(); carte = null;

@@ -2,7 +2,7 @@
 (() => {
 const el = (tag, cls, texte) => { const n = document.createElement(tag); if (cls) n.className = cls; if (texte !== undefined) n.textContent = texte; return n; };
 const bouton = (cls, texte, agir) => { const b = el("button", cls, texte); b.type = "button"; b.onclick = agir; return b; };
-const saisie = (accept, attrs) => { const i = el("input"); i.type = "file"; i.accept = accept === "image/*" && !attrs.capture && /Android/i.test(navigator.userAgent) ? "image/*,application/octet-stream" : accept; i.hidden = true; Object.entries(attrs).forEach(([k, v]) => i.setAttribute(k, v)); document.body.appendChild(i); return i; };
+const saisie = (accept, attrs) => { const i = el("input"); i.type = "file"; i.accept = accept === "image/*" && !attrs.capture && /Android/i.test(navigator.userAgent) ? "image/*,application/pdf" : accept; i.hidden = true; Object.entries(attrs).forEach(([k, v]) => i.setAttribute(k, v)); document.body.appendChild(i); return i; };
 const galerie = saisie("image/*", { multiple: "" }), appareil = saisie("image/*", { capture: "environment" });
 const ecran = el("div", "serie"); ecran.hidden = true; ecran.setAttribute("role", "dialog"); ecran.setAttribute("aria-label", "Spots en série");
 const liste = el("div", "serie-liste"), etat = el("p", "help"); etat.setAttribute("role", "status");
@@ -30,10 +30,23 @@ async function infos(f) {
   if (o.gps) try { o.lieu = await lieuDe(o.gps); } catch (e) {}
   return o;
 }
+/* Sans position : un bouton par photo, le point choisi sert aussi aux photos prises dans l'heure. */
+function proposerLieu(l) {
+  const b = bouton("puce serie-lieu", "Placer sur la carte", async () => {
+    const r = await SGLieu.choisir({ date: l.info.date, heure: l.info.heure }); if (!r) return;
+    const t = (i) => Date.parse(i.date + "T" + (i.heure || "12:00"));
+    lignes.filter((x) => x === l || (x.info && !x.info.gps && Math.abs(t(x.info) - t(l.info)) <= 36e5)).forEach((x) => {
+      x.info.gps = r.gps; x.info.lieu = r.lieu; x.info.verif = false;
+      x.carte.querySelector(".serie-lieu")?.replaceWith(el("small", "serie-place", r.lieu || "Point placé"));
+    });
+  });
+  l.sous.after(b);
+}
 async function reconnaitre(l) {
   try {
     l.info = await infos(l.fichier);
     l.sous.textContent = [dateFr(l.info.date), l.info.lieu].filter(Boolean).join(", ");
+    if (!l.info.gps) proposerLieu(l);
     const key = GEM_KEY(); if (!key) throw new Error("clé Gemini absente");
     if (!SGScans.prendre()) throw new Error("5 scans IA par jour atteints");
     let r; try { r = await identifier([{ text: PROMPT }, { inline_data: { mime_type: "image/jpeg", data: await photoB64(l.photo, 1024) } }], key); } catch (e) { SGScans.rendre(); throw e; }

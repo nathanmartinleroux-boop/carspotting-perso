@@ -32,3 +32,24 @@ nav[aria-label=Navigation] .tab{border-radius:0!important;background:none!import
 .revue button{display:block;width:100%;min-height:40px;border:0;border-bottom:1px solid var(--filet);background:none;color:#f5f5f7;text-align:left;font:inherit;font-size:14px}
 .voir-photos{display:block;margin-top:8px;color:#9fd3ff;font-size:13px;text-align:center}
 .carte-etat{color:#f5f5f7;background:#000;padding:6px 10px;border-radius:var(--coin)}
+
+/* Placement d'un spot sur la carte */
+.lieu-aide{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.lieu-aide.manque button:first-child{background:#f5f5f7;color:#000;border-color:#f5f5f7}
+.serie-lieu,.serie-place{margin-top:6px;display:inline-block}
+.pointer{position:fixed;inset:0;z-index:2000;background:#f1f0ec}
+.pointer-carte{position:absolute!important;inset:0}
+.pointer-repere{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-33px 0 0 -13px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#16181d;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.4);pointer-events:none;box-sizing:border-box}
+.pointer-cherche{position:absolute;z-index:2;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));display:flex;gap:8px}
+.pointer-cherche input{flex:1;min-width:0;background:#000;color:#fff;border:0;border-radius:var(--coin);padding:11px 12px;font:inherit;font-size:16px}
+.pointer-cherche button,.pointer-raccourcis button{background:#000;color:#fff;border-color:#000}
+.pointer-bas{position:absolute;z-index:2;left:0;right:0;bottom:0;background:#000;color:#f5f5f7;padding:12px 12px calc(12px + env(safe-area-inset-bottom));display:grid;gap:10px}
+.pointer-etat{margin:0;font-size:13px}
+.pointer-raccourcis{display:flex;flex-wrap:wrap;gap:8px}
+.pointer-raccourcis button{border:1px solid #3a3a3c}
+.pointer .serie-valider{width:100%;margin:0;position:static}
+.pointer .maplibregl-ctrl-bottom-right{bottom:150px}
+.carte-filtres{overflow-x:auto;scrollbar-width:none}
+.carte-filtres::-webkit-scrollbar{display:none}
+.carte-filtres button{flex:none}
+.carte-placer{background:#f5f5f7!important;color:#000!important}

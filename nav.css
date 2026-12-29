@@ -37,7 +37,7 @@ header nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width
 body.plein-carte{overflow:hidden}
 body.plein-carte main{padding:0;max-width:none}
 #carte.active{display:block;position:fixed;left:0;right:0;top:64px;bottom:0;animation:none;transform:none}
-#carte .carte-fond{position:absolute;inset:0;background:#0b0c0f}
+#carte .carte-fond{position:absolute;inset:0;background:#f1f0ec}
 .carte-filtres{position:absolute;z-index:2;top:10px;left:12px;right:12px;flex-wrap:nowrap}
 .carte-bas{position:absolute;z-index:2;left:12px;right:12px;bottom:calc(88px + env(safe-area-inset-bottom));display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .carte-bas button,.carte-etat{min-height:36px;padding:7px 14px;border-radius:99px;border:1px solid #2c2c2e;background:rgba(10,11,14,.85);color:#fff;font-size:13px}

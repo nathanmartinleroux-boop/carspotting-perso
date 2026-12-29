@@ -56,6 +56,9 @@ async function modifier(id) {
       } catch (e) {}
       lieu.value = texte.slice(0, 80); i.gps = [+c.latitude.toFixed(5), +c.longitude.toFixed(5)]; etat.textContent = "Point GPS mis à jour.";
     }, () => { etat.textContent = "Position refusée ou introuvable."; }, { enableHighAccuracy: true, timeout: 15000 });
+  }), bouton("puce", "Placer sur la carte", async () => {
+    const r = await SGLieu.choisir({ depart: i.gps, date: i.date, heure: i.heure, sauf: i.id }); if (!r) return;
+    i.gps = r.gps; if (r.lieu) lieu.value = r.lieu; etat.textContent = "Point placé : enregistre pour le garder.";
   }), etat);
   const date = champ("Date", i.date, "date"), heure = champ("Heure", i.heure, "time"), notes = champ("Description", i.notes, "zone", 2000);
 
